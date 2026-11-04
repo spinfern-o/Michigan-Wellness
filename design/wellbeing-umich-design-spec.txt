@@ -1,0 +1,177 @@
+U-M WELL-BEING COLLECTIVE (wellbeing.umich.edu): DESIGN SPEC FOR FIGMA
+Pulled from the live site's computed styles and its theme stylesheet on 2026-11-03.
+Use these values so the quiz prototype looks like it already belongs on wellbeing.umich.edu.
+
+==================================================================
+1. COLORS (exact values from the theme CSS)
+==================================================================
+Core brand
+  Michigan Blue    #00274C   footer, mobile-menu overlay, nav links, headings on light backgrounds
+  Michigan Maize   #FFCB05   events band, skip link, hover states, menu links on blue
+  Page background  #FFFDF5   warm cream body background (not pure white)
+  White            #FEFFFF   text on blue; the site uses an off-by-one white, so #FFFFFF is fine
+
+Neutrals
+  Body text        #373D40   most common text color (about 100 elements on the home page)
+  Dark grey        #25292B
+  Charcoal grey    #4D4C4C
+  Slate grey       #5B656A   secondary text
+  Light grey bg    #ECECE6   warm section background
+  Pale grey bg     #ECEEEF   cool section background
+
+Accents (used sparingly)
+  Soft blue        #0069CC   text links
+  Orange           #C84E0E   tag/label accent
+
+Model of Well-being petal colors
+  Sampled from the official graphic at /wp-content/uploads/2024/06/Wellbeing.png, so the values are approximate.
+  The site does not publish which petal maps to which dimension. Ask the brand portal (section 6) before
+  labeling petals by dimension.
+    Top            #5792CD  (blue)
+    Top-right      #B663A7  (purple)
+    Right          #00B093  (teal-green)
+    Bottom-right   #CFDE3E  (lime)
+    Bottom         #374D7A  (navy)
+    Bottom-left    #F47930  (orange)
+    Left           #FEC946  (yellow)
+    Top-left       #47C4D9  (cyan)
+  The petals are semi-transparent, so the overlaps form darker blends.
+
+Contrast checks (WCAG 2.1; AA needs 4.5:1 for body text and 3:1 for large text)
+  Maize on Blue          9.89  PASS
+  Blue on White         15.06  PASS
+  Body #373D40 on White 11.03  PASS
+  Slate grey on White    5.98  PASS
+  Soft blue on White     5.39  PASS (links)
+  Orange on White        4.61  PASS, barely
+  Maize on White         1.52  FAIL. Never put maize text on white; use maize only as a fill behind blue text.
+  Petal colors: most of them FAIL as text on white. Use them as fills, icons and chips with blue or dark text.
+
+==================================================================
+2. TYPOGRAPHY
+==================================================================
+Typeface: Freight Sans Pro ("freight-sans-pro"), served from Adobe Fonts (Typekit kit ydc3jey).
+  The site loads weights 400 (regular), 500 (medium), 600 (semibold) and 700 (bold).
+  In Figma: activate Freight Sans Pro from Adobe Fonts (a U-M Adobe license includes it).
+    Fallback: Source Sans 3 or Inter.
+  Everything on the site, headings and body alike, is set in this one family.
+
+Type scale as observed (size / weight / line height)
+  Display numeral   192 / 600 / 192
+  H1 hero            40 / 600 / 50    white, over a photo
+  H2 section/card    32 / 600 / 40
+  Menu link (mobile) 26 / 600         maize on blue overlay
+  Lead / large body  20 / 400 / 28    (also 20 / 400 / 30)
+  Card title         20 / 600 / 28
+  Body               16 / 400 / 24    the most common style
+  Nav link           16 / 600         Michigan Blue
+  Label / eyebrow    14 / 600 / 20
+  Fine print         12 / 400 / 16
+  Text-link CTA      14 / 600 / 20    UPPERCASE, with a 2px maize underline rule and a trailing arrow
+                                     (maize text on blue cards, blue text on cream)
+  Headings are title case with no uppercase. Large white card headings use -0.8px letter-spacing.
+
+==================================================================
+3. LAYOUT AND SPACING
+==================================================================
+Built with WordPress and Tailwind CSS. The spacing unit is 4px (Tailwind's scale).
+  Breakpoints / container max widths: 640, 768, 1024, 1280, 1536
+  Hero grid: 12 columns with a 28px gutter (gap-7)
+  Prose width: 65ch. Content widths: 1024 (max-w-5xl) and 1152 (max-w-6xl)
+  Common paddings: 8, 12, 16, 24, 32, 40 / section padding-y 48, 96, 144
+  Header: 28px top and bottom padding
+  Events band: maize background, 40px side padding, 72px top, 48px bottom
+  Footer: Michigan Blue, white text, 36px top, 80px bottom
+Corner radius: square almost everywhere. The only rounded shapes are 9999px pills
+(carousel dots: 2px white border, filled when active; round maize arrow buttons) and the 4px search field.
+Borders: 1px or 2px rules, often Michigan Blue or Maize.
+
+Figma frames to use: Desktop 1440 wide (container 1280), Tablet 768, Mobile 375 (16px side gutter).
+
+==================================================================
+4. COMPONENTS SEEN ON THE SITE
+==================================================================
+- Skip link: maize background, blue text, 8px vertical padding.
+- Header: Well-Being Collective signature logo on the left. Nav: About · Progress · Stories & News ·
+  Tools & Resources · Mattering at Michigan (16/600, blue). On mobile a "menu" button opens a
+  full-screen Michigan Blue overlay with 26/600 maize links and a white "Close" button.
+- Hero: full-width photo, white 40/600 H1:
+  "Supporting the well-being of our people, places and planet"
+- Feature carousel: large photo cards, each with a white 32/600 H2 over the image. Pill dots and
+  previous/next buttons. Cards: Our Common Agenda, Well-being for U-M Faculty, The Okanagan Charter,
+  Continuum of Care, Vision 2034: Look to Michigan for Health, Our Progress.
+- Tools & Resources and Stories & News sections: photo cards (490x275 crops), fading in on scroll.
+- "Upcoming Campus Wellness Events" band: maize background, 150x150 event thumbnails.
+- Section sub-nav: "In this section" and "On this page" link lists (seen on Tools & Resources).
+- Resource list item: bold linked name, then a one-line description. This is the closest
+  existing pattern to our quiz results.
+  Example: "UHC Counseling and Psychological Services (CAPS)": "Confidential; for after-hours
+  urgent support, call and press 0; ..."
+- Search field: 1px #C0C6C9 border, 4px radius, 16px text (the one rounded rectangle on the site).
+- Content cards: blue (#00274C) blocks with white 32/600 headings and maize CTA links, mixed with
+  photo cards and a maize "Goals & Progress" stat card (giant 192px numeral).
+- Carousel arrows: 42px circles, maize fill.
+- Hover pattern: groups switch to a maize background with blue text and fill.
+- Footer: Michigan Blue, white text, inverse logo.
+
+==================================================================
+5. INFORMATION ARCHITECTURE (where the quiz could live)
+==================================================================
+Top nav: About / Progress / Stories & News / Tools & Resources / Mattering at Michigan
+Tools & Resources sub-pages:
+  Mental Health Continuum of Care · Mental Health Posters · Model of Well-being · Well-being Toolkit
+Best fit: a new "Find Your Resources" item under Tools & Resources, next to the Well-being
+Toolkit. Its resource list is already split into "Resources for Students" and
+"Resources for Faculty & Staff", which matches the quiz's student and employee paths.
+"Mattering at Michigan" (/mattering/) is a newer section. Our pitch's "people feel they
+matter" story fits there too, so link to it from the quiz.
+
+==================================================================
+6. MODEL OF WELL-BEING (official wording, 2025 shared definitions)
+==================================================================
+U-M uses the word "dimensions," not "petals." Adopted in 2016. In 2025 one set of definitions
+replaced the separate student and employee versions, and a revised graphic was released.
+  Physical       Supporting vitality, strength, and energy through health-promoting behaviors.
+  Mental         Experiencing and managing a range of stressors, thoughts, and emotions in everyday life.
+  Environmental  Affirming the coexistence between ourselves and the places in which we live, work, and learn.
+  Financial      Developing and strengthening knowledge and skills for making sound financial decisions.
+  Occupational   Striving for satisfaction in academic or professional work.
+  Social         Feeling a sense of belonging and cultivating connections.
+  Intellectual   Embracing opportunity and curiosity around knowledge, skills, and ideas.
+  Spiritual      Exploring a sense of purpose and meaning beyond ourselves.
+Brand use: the graphic has a brand portal and style guide in the Digital Asset Collaborative.
+Send usage questions to the Model of Well-being contact on
+https://wellbeing.umich.edu/tools-resources/model-of-well-being/ (the address is obfuscated on the page).
+Don't redraw or recolor the graphic. Request the official files.
+
+==================================================================
+7. VOICE
+==================================================================
+Warm and plain, and community-first ("our people, places and planet"). Short descriptions that start
+with a verb or a benefit ("Support your body, mind and mood..."). Confidential services say
+"Confidential;" first. Cross-campus phrasing: "students, faculty, and staff."
+
+==================================================================
+8. HOW TO APPLY THIS TO THE QUIZ PROTOTYPE (for Haiyue / Arjun)
+==================================================================
+- Header and footer: copy the site's header and its blue footer so the quiz feels native.
+- Page background: cream #FFFDF5, not white.
+- Start screen: blue H1 on cream, plus a 20/400 lead line and a disclaimer in 14px slate grey.
+  Primary button: maize fill with blue 16/600 text, square corners.
+  Secondary button: 2px blue outline.
+- Question screen: one question per screen, 20/600 question text, and options as full-width
+  bordered rows (1px #D1D5DB, 2px blue when selected). A progress bar with a blue fill on a
+  pale grey track. A "Need to talk to someone now? Call or text 988." line in the footer of every screen.
+- Results: one card per dimension. Use the dimension's petal color as a 6px left bar or a chip
+  only, never as text color. Resource rows follow the site's pattern (bold linked name plus a
+  one-line description). Phrase results as options: "Here are some options," never "You should."
+- Crisis screen: plain cream background, NO alarm red, NO warning icons. Blue heading and large
+  tap-to-call buttons (maize fill, blue text). Always show a "Continue the quiz" button.
+  Copy comes from reports/UMich wellbeing quiz safety brief.md, Deliverable 4.
+- Accessibility: WCAG 2.1 AA (U-M's federal deadline is Apr 26, 2027). 44px minimum tap
+  targets, visible focus outline (the site uses a maize outline), and never rely on color alone.
+
+Files in this folder
+  wellbeing-umich-design-spec.txt      this file
+  figma-style-guide.pdf                tokens, type, components and quiz screen mockups (vector; drag into Figma)
+  site-captures/*.pdf and *.png        full-page captures of the live pages, for reference
