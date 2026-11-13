@@ -1,0 +1,904 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Well-being Resource Finder</title>
+<meta name="description" content="A short, anonymous quiz that points U-M students, faculty and staff to existing well-being resources.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Oswald:wght@400;500&display=swap">
+<style>
+:root{
+  --cream:#FFFDF6; --cream-2:#F5EFDD; --navy:#0F2449; --navy-2:#1B3460; --maize:#FFCB05; --maize-soft:#FFF3C4;
+  --ink:#0F2449; --text:#1D2939; --muted:#4F5B6B; --rule:#E3DCC8; --on-navy:#FFFFFF; --on-navy-muted:#C6CEDB;
+  --care:#8A2E20;
+  --petal:#6A96CB; --petal-ink:#FFFFFF; --petal-soft:#EEF2F8;
+  --font:"Source Sans 3","Source Sans Pro","Segoe UI",system-ui,-apple-system,sans-serif;
+  --cond:"Oswald","Arial Narrow","Roboto Condensed",sans-serif;
+  --serif:Georgia,"Times New Roman",serif;
+  --ease:cubic-bezier(.22,.8,.24,1);
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--cream);color:var(--text);font-family:var(--font);font-size:18px;line-height:1.5;min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0;border-radius:0}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--navy);outline-offset:3px}
+.qhead :focus-visible,.band :focus-visible{outline-color:var(--maize)}
+.skip{position:absolute;left:-999px;top:8px;background:var(--maize);color:var(--navy);padding:8px 12px;font-weight:700;z-index:70}
+.skip:focus{left:12px}
+
+.bar{position:sticky;top:0;z-index:30;background:var(--cream);padding-top:env(safe-area-inset-top,0px)}
+.bar-in{max-width:1200px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:20px 32px}
+.brand{display:flex;align-items:center;gap:14px;text-align:left;min-width:0;color:var(--navy)}
+.markbox{position:relative;width:52px;height:52px;flex:none}
+.markbox svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;transition:opacity .3s,transform .4s var(--ease)}
+.blockm{opacity:0;transform:scale(.7)}
+.home .blockm,.flying .blockm,.flying-home .blockm{opacity:1;transform:none}
+.home .mark,.flying .mark,.flying-home .mark{opacity:0}
+.flying-home .blockm{opacity:0;transition:none}
+.brand .rule{width:1.5px;height:50px;background:var(--navy);flex:none}
+.wordmark b{display:block;font-family:var(--cond);font-weight:400;font-size:29px;line-height:1;text-transform:uppercase;letter-spacing:.01em;color:var(--navy)}
+.wordmark small{display:block;font-family:var(--serif);font-size:13px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;margin-top:3px;color:var(--navy)}
+.bar-nav{display:flex;align-items:center;gap:32px;flex:none}
+.helpbox{display:flex;align-items:center;justify-content:space-between;gap:28px;min-width:220px;padding:12px 18px;border:1.5px solid #9AA3B0;border-radius:3px;background:#fff;color:var(--navy);font-weight:700;font-size:18px}
+.helpbox:hover{border-color:var(--navy);box-shadow:inset 0 -3px 0 var(--maize)}
+@media (max-width:900px){.bar-in{padding:14px 16px}.wordmark b{font-size:22px}.markbox{width:42px;height:42px}.brand .rule{height:40px}.bar-nav{gap:16px}.helpbox{min-width:0;gap:10px;padding:10px 12px;font-size:16px}}
+@media (max-width:640px){.brand .rule,.wordmark{display:none}}
+
+.notice{max-width:1200px;margin:0 auto;padding:0 32px;font-size:14px;color:var(--muted)}
+.notice p{margin:6px 0 0}
+.pill{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;background:var(--maize);color:var(--navy);padding:1px 8px}
+@media (max-width:900px){.notice{padding:0 16px}}
+
+.stage{max-width:1200px;margin:0 auto;padding:24px 32px 80px;position:relative}
+@media (max-width:900px){.stage{padding:16px 16px 64px}}
+.screen{position:relative}
+
+.qhead{background:var(--navy);color:var(--on-navy);padding:44px 48px 46px;position:relative;overflow:hidden}
+.qhead .eyebrow{margin:0 0 14px;font-size:15px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--maize);display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+.qhead .eyebrow span{display:inline-flex;align-items:center;gap:8px;color:var(--on-navy)}
+.qhead .eyebrow span::before{content:"";width:1.5px;height:14px;background:var(--on-navy-muted)}
+.qhead .eyebrow span.dimchip::before{display:none}
+.qhead h2{color:var(--on-navy);margin:0;max-width:30ch}
+.qhead h2 label{cursor:text}
+h1,h2,h3{color:var(--ink);font-weight:700;line-height:1.1;margin:0;text-wrap:balance;letter-spacing:-.005em}
+h1{font-size:clamp(40px,5.4vw,70px)}
+h2{font-size:clamp(30px,3.8vw,46px)}
+h1:focus,h2:focus{outline:none}
+@media (max-width:640px){.qhead{padding:28px 22px 30px}.qhead .eyebrow{flex-direction:column;align-items:flex-start;gap:4px}.qhead .eyebrow span::before{display:none}}
+
+.progress{display:flex;gap:4px;margin:0 0 30px}
+.progress i{flex:1;height:6px;background:var(--rule);transition:background .4s}
+.progress i.on{background:var(--maize)}
+.lead{font-size:21px;color:var(--text);margin:0 0 26px;max-width:62ch}
+.lead.big{font-size:23px;margin:34px 0 0}
+.nav{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:34px}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;font-weight:700;font-size:19px;padding:15px 30px;transition:background .2s,color .2s,box-shadow .2s}
+.btn.primary{background:var(--navy);color:#fff;box-shadow:inset 0 -4px 0 var(--maize)}
+.btn.primary:hover{background:var(--maize);color:var(--navy);box-shadow:inset 0 -4px 0 var(--navy)}
+.btn.primary[disabled]{background:#AEB6C3;box-shadow:none;color:#fff;cursor:not-allowed}
+.btn.line{border:2px solid var(--navy);color:var(--navy);padding:13px 28px}
+.btn.line:hover{background:var(--navy);color:#fff}
+.btn.big{font-size:21px;padding:18px 36px}
+.link{font-weight:600;font-size:19px;color:var(--navy);text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}
+.link:hover{text-decoration-color:var(--maize);text-decoration-thickness:3px}
+
+.band{background:var(--navy);padding:34px 48px 40px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 56px;list-style:none;margin:0}
+.band.one{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:760px){.band,.band.one{grid-template-columns:1fr;padding:22px 22px 28px;gap:4px}}
+.choice{display:flex;align-items:flex-start;gap:14px;text-align:left;width:100%;padding:16px 0 15px;color:var(--on-navy);font-weight:700;font-size:19px;line-height:1.3;border-bottom:3px solid var(--on-navy);transition:color .2s,border-color .2s}
+.choice:hover{border-bottom-color:var(--maize)}
+.choice[aria-pressed="true"]{color:var(--maize);border-bottom-color:var(--maize)}
+.choice .tick{flex:none;width:22px;height:22px;margin-top:1px;border:2px solid currentColor;display:grid;place-items:center;transition:background .2s,border-color .2s}
+.choice:not(.multi) .tick{border-radius:50%}
+.choice .tick svg{width:14px;height:14px;opacity:0;transform:scale(.5);transition:all .25s var(--ease);color:var(--navy)}
+.choice[aria-pressed="true"] .tick{background:var(--maize);border-color:var(--maize)}
+.choice[aria-pressed="true"] .tick svg{opacity:1;transform:none}
+.choice .cl{flex:1;min-width:0}
+.choice .sub{display:block;margin-top:3px;color:var(--on-navy-muted);font-size:16px;font-weight:400}
+.choice .dots{display:inline-flex;gap:3px;margin-top:5px;flex:none}
+.choice .dots i{width:11px;height:11px}
+.choice.else{grid-column:1/-1;border-bottom-color:rgb(255 255 255 / .45)}
+.choice.else:hover,.choice.else[aria-pressed="true"]{border-bottom-color:var(--maize)}
+
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:42px;align-items:stretch}
+.heroblock{background:var(--navy);padding:52px 48px 48px;display:flex;flex-direction:column;justify-content:center;min-height:440px}
+.heroblock h1{color:#fff;font-size:clamp(38px,4.6vw,62px)}
+.herolead{color:#DCE2EB;font-size:21px;margin:18px 0 30px;max-width:40ch}
+.btn.cta{align-self:flex-start;gap:16px;background:var(--maize);color:var(--navy);font-size:clamp(20px,2vw,25px);padding:22px 32px;box-shadow:0 0 0 0 rgb(255 203 5 / .5);animation:ctaPulse 2.6s ease-out 1.2s 2}
+.btn.cta svg{transition:transform .25s var(--ease)}
+.btn.cta:hover{background:#fff;color:var(--navy)}
+.btn.cta:hover svg{transform:translateX(5px)}
+@keyframes ctaPulse{0%{box-shadow:0 0 0 0 rgb(255 203 5 / .55)}70%{box-shadow:0 0 0 18px rgb(255 203 5 / 0)}100%{box-shadow:0 0 0 0 rgb(255 203 5 / 0)}}
+@media (prefers-reduced-motion:reduce){.btn.cta{animation:none}}
+@media (min-width:1000px){.btn.cta{white-space:nowrap}}
+.herotime{margin:14px 0 0;color:var(--on-navy-muted);font-size:15px;font-weight:600;letter-spacing:.03em;text-transform:uppercase}
+.heroart{display:grid;place-items:center;background:var(--cream-2);min-height:440px;width:100%}
+.heroart .hero-flower{transition:transform .5s var(--ease)}
+.heroart:hover .hero-flower{transform:rotate(22.5deg) scale(1.04)}
+.hero-flower{width:min(300px,78%);height:auto;overflow:visible}
+h2.sect{font-size:clamp(30px,3.4vw,40px);margin:52px 0 22px}
+.band.points{grid-template-columns:repeat(3,minmax(0,1fr))}
+.band.points li{color:#fff;font-weight:700;font-size:18px;text-transform:uppercase;letter-spacing:.02em;line-height:1.35;padding-bottom:14px;border-bottom:3px solid #fff;align-self:start}
+@media (max-width:760px){.hero{grid-template-columns:1fr;gap:0}.heroblock{min-height:0;padding:30px 22px 32px}.herolead{font-size:18px;margin:12px 0 22px}.btn.cta{align-self:stretch;justify-content:space-between;white-space:normal;text-align:left;padding:18px 22px}.heroart{min-height:220px}.heroart .hero-flower{width:170px}.band.points{grid-template-columns:1fr;gap:18px}.btn.big{width:100%}}
+
+textarea{width:100%;min-height:150px;font:inherit;font-size:20px;color:var(--ink);background:#fff;border:2px solid var(--navy);border-radius:0;padding:16px 18px;resize:vertical}
+textarea:focus{outline:none;box-shadow:inset 0 -4px 0 var(--maize)}
+.boxnote{margin:10px 0 0;font-size:16px;color:var(--muted)}
+
+.flowerq{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:44px;align-items:center}
+@media (max-width:820px){.flowerq{grid-template-columns:1fr;gap:18px}}
+.flower{width:100%;height:auto;display:block;overflow:visible;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.flower .pg{transition:transform .45s var(--ease)}
+.flower .petal{transition:fill-opacity .35s var(--ease)}
+.flower .lbl{font-family:var(--font);font-size:15px;font-weight:600;fill:var(--navy);pointer-events:auto;cursor:pointer}
+.flower .lbl.on{font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.flower .hit{cursor:pointer;outline:none}
+.flower .hit path{fill:transparent}
+.flower .hit:focus-visible path{stroke:var(--navy);stroke-width:2;stroke-dasharray:5 4}
+.flower .outlines{pointer-events:none}
+.flower .outlines g{transition:transform .45s var(--ease)}
+.flower .ol{fill:none;stroke:var(--navy);stroke-width:3.5;stroke-linejoin:round;opacity:0;transition:opacity .18s}
+.flower .ol.hov{opacity:1}
+.flower .petal.hov{fill-opacity:.97}
+.flower .lbl.hov{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.pi{flex:none;display:inline-block}
+.flower .badge{transition:transform .45s var(--ease),opacity .3s;pointer-events:none}
+.flower .badge text{font-family:var(--font);font-weight:700;font-size:13px;text-anchor:middle;dominant-baseline:central}
+.flower .core{pointer-events:none}
+.flower .core circle{fill:var(--cream)}
+.flower .core text{font-family:var(--font);font-weight:700;font-size:12px;text-anchor:middle;fill:var(--navy)}
+.peek{background:#fff;border-left:6px solid var(--navy);padding:14px 18px;min-height:96px}
+.peek b{display:flex;align-items:center;gap:10px;color:var(--navy);font-size:21px}
+.peek b i{width:16px;height:16px}
+.peek span{display:block;color:var(--muted);font-size:17px;margin-top:2px}
+h3.mini{font-size:15px;text-transform:uppercase;letter-spacing:.06em;margin:24px 0 4px}
+.picklist{list-style:none;margin:0;padding:0}
+.picklist li{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:3px solid var(--navy);animation:rise .3s var(--ease)}
+.picklist .sw{flex:none;width:18px;height:18px}
+.picklist .nm{flex:1;min-width:0;font-weight:700;font-size:20px;color:var(--navy);line-height:1.2}
+.picklist .tag{display:block;font-size:12.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:1px}
+.picklist li:first-child .tag{color:var(--navy)}
+.picklist .mk{flex:none;font-size:15px;font-weight:600;color:var(--navy);text-decoration:underline;text-underline-offset:3px}
+.picklist .mk:hover{text-decoration-color:var(--maize);text-decoration-thickness:3px}
+.picklist .x{flex:none;width:34px;height:34px;display:grid;place-items:center;color:var(--navy)}
+.picklist .x:hover{background:var(--cream-2)}
+.picklist li.empty{color:var(--muted);font-size:17px;border-bottom-color:var(--rule);animation:none}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}}
+
+.petalhead{position:absolute;right:48px;top:50%;width:150px;height:150px;transform:translateY(-50%);overflow:visible}
+.tinted .qhead h2{padding-right:190px}
+.dimchip{color:var(--maize)!important}
+.dimchip i{width:14px;height:14px;display:inline-block}
+@media (max-width:640px){.petalhead{width:72px;height:72px;right:16px;top:16px;transform:none}.tinted .qhead h2{padding-right:0}.tinted .qhead .eyebrow{padding-right:80px}}
+
+.care .carehead{background:var(--navy);padding:40px 48px;border-bottom:6px solid var(--maize)}
+.care .carehead h2{color:#fff}
+.care .lead{margin-top:26px}
+.lines{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:8px 0 0}
+@media (max-width:760px){.lines{grid-template-columns:1fr}.care .carehead{padding:28px 22px}}
+.cline{display:grid;gap:4px;align-content:start;background:#fff;border-top:6px solid var(--navy);padding:16px 20px 18px}
+.cline .nm{color:var(--navy);font-weight:700;font-size:15px;text-transform:uppercase;letter-spacing:.04em}
+.cline b{font-size:28px;color:var(--navy);user-select:all;line-height:1.15}
+.cline span{color:var(--muted);font-size:16px}
+
+.rhead{margin-bottom:30px}
+.rhead svg{position:absolute;right:48px;top:50%;width:150px;height:150px;transform:translateY(-50%);background:var(--cream);padding:16px}
+.rhead h2{padding-right:180px}
+@media (max-width:640px){.rhead svg{width:72px;height:72px;right:16px;top:18px;transform:none;padding:8px}.rhead h2{padding-right:0}.rhead .eyebrow{padding-right:72px}}
+.inline-select{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:17px;color:var(--text);margin:0 0 22px}
+select,input[type=number]{font:inherit;font-size:16px;color:var(--navy);background:#fff;border:2px solid var(--navy);border-radius:0;padding:7px 10px}
+input[type=number]{width:80px}
+.results{display:grid;gap:18px}
+.res{position:relative;background:#fff;border:1px solid var(--rule);padding:24px 28px 24px 38px;display:grid;gap:10px}
+.res .strip{position:absolute;left:0;top:0;bottom:0;width:10px;display:flex;flex-direction:column}
+.res .strip i{flex:1}
+.res h3{font-size:27px}
+.res .unit{color:var(--muted);font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-top:-4px}
+.res p{margin:0;font-size:19px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;border:1.5px solid var(--navy);color:var(--navy);padding:3px 10px}
+.chip.login{background:var(--maize-soft);border-color:var(--maize)}
+.why{font-size:16px;color:var(--muted)}
+.visit{justify-self:start;font-weight:700;font-size:19px;color:var(--navy);text-decoration:underline;text-decoration-color:var(--maize);text-decoration-thickness:3px;text-underline-offset:5px}
+.visit:hover{text-decoration-color:var(--navy)}
+.small{font-size:15px;color:var(--muted)}
+.browse{margin-top:46px}
+.browse>summary{cursor:pointer;list-style:none;font-size:clamp(26px,3vw,34px);font-weight:700;color:var(--navy);display:flex;align-items:center;gap:14px}
+.browse>summary::-webkit-details-marker{display:none}
+.browse>summary::after{content:"+";font-size:30px;line-height:1;transition:transform .3s var(--ease)}
+.browse[open]>summary::after{transform:rotate(45deg)}
+.groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:2px;margin-top:18px;background:var(--navy);padding:26px 34px 30px;column-gap:44px;row-gap:22px}
+.group h4{margin:0 0 8px;font-size:17px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:#fff;display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:3px solid #fff}
+.group h4 i{width:13px;height:13px}
+.group ul{margin:0;padding:0;list-style:none;font-size:16px}
+.group li{margin:7px 0;color:var(--on-navy-muted)}
+.group a{color:#fff;font-weight:600;text-underline-offset:3px}
+.group a:hover{color:var(--maize)}
+.group .small{color:var(--on-navy-muted)}
+.res-plain .groups{margin-top:0}
+.disclaim{font-size:16px;color:var(--muted);margin-top:26px;max-width:70ch}
+
+.sheet{position:fixed;inset:0;z-index:60;background:rgb(15 36 73 / .55);display:grid;place-items:center;padding:16px}
+.sheet .screen{max-width:880px;width:100%;max-height:90vh;overflow:auto;background:var(--cream);padding:0 0 26px}
+.sheet .screen h2{background:var(--navy);color:#fff;padding:32px 36px;border-bottom:6px solid var(--maize)}
+.sheet .lines,.sheet .small,.sheet .nav{margin-left:28px;margin-right:28px}
+.sheet .lines{margin-top:24px}
+@media (max-width:640px){.sheet .screen h2{padding:24px 20px}.sheet .lines,.sheet .small,.sheet .nav{margin-left:16px;margin-right:16px}}
+
+.fx{position:fixed;inset:0;z-index:55;pointer-events:none}
+.fx > *{position:fixed;will-change:transform,opacity}
+
+.notice{padding-block:0;padding-left:max(32px,env(safe-area-inset-left,0px));padding-right:max(32px,env(safe-area-inset-right,0px))}
+@media (max-width:900px){.notice{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}}
+</style>
+</head><body>
+<a class="skip" href="#stage">Skip to the quiz</a>
+
+<header class="bar">
+  <div class="bar-in">
+    <button class="brand" type="button" data-act="home" aria-label="Well-being Resource Finder, back to start">
+      <span class="markbox">
+        <svg class="blockm" id="blockM" viewBox="-4 -18 108 108" aria-hidden="true"><path d="M0 0H30L50 30L70 0H100V16H92V56H100V72H62V56H70V36L50 64L30 36V56H38V72H0V56H8V16H0Z" fill="#FFCB05"/></svg>
+        <svg class="mark" id="mark" viewBox="-104 -104 208 208" aria-hidden="true"></svg>
+      </span>
+      <span class="rule" aria-hidden="true"></span>
+      <span class="wordmark"><b>Well-being Resource Finder</b><small>University of Michigan</small></span>
+    </button>
+    <nav class="bar-nav" aria-label="Quiz tools">
+      <button class="helpbox" id="helpBtn" type="button">Need help now?<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 006.6 6.6l2.2-2.2a1 1 0 011-.25 11.4 11.4 0 003.6.6 1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.45.6 3.6a1 1 0 01-.25 1z" fill="currentColor"/></svg></button>
+    </nav>
+  </div>
+</header>
+
+<div class="notice" id="banner"><p><span class="pill">Demo</span> An early version shared for feedback. Questions and resources may change.</p></div>
+
+<main id="stage" class="stage" aria-live="polite"></main>
+
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheetTitle"></div>
+<div class="fx" id="fx" aria-hidden="true"></div>
+
+<script>
+const DIMS = {
+  physical:{label:"Physical", tile:"Your body: sleep, food, movement, health care", family:"body"},
+  mental:{label:"Mental", tile:"Stress, feelings, and how you're coping", family:"inner"},
+  environmental:{label:"Environmental", tile:"Where you live, work, and study, and the planet", family:"body"},
+  financial:{label:"Financial", tile:"Money, costs, and planning ahead", family:"livelihood"},
+  occupational:{label:"Occupational", tile:"Classes, your job, or your career path", family:"livelihood"},
+  social:{label:"Social", tile:"Friends, belonging, and relationships", family:"connection"},
+  intellectual:{label:"Intellectual", tile:"Learning, curiosity, and new skills", family:"livelihood"},
+  spiritual:{label:"Spiritual", tile:"Purpose, meaning, values, or faith", family:"inner"}
+};
+const DIM_ORDER = ["physical","mental","environmental","financial","occupational","social","intellectual","spiritual"];
+const FAMILY_TEMPLATE = {
+  body:"This is also affecting my health, sleep, or where I live",
+  inner:"This is also affecting how I'm feeling",
+  connection:"This is also affecting my relationships",
+  livelihood:"This is also tied to money, school, or work"
+};
+const ROLES = [
+  {id:"undergrad", label:"Undergraduate student", aud:["student"], wording:"student"},
+  {id:"grad", label:"Graduate or professional student", aud:["student"], wording:"student"},
+  {id:"faculty", label:"Faculty", aud:["campus_employee"], wording:"employee"},
+  {id:"staff", label:"Staff", aud:["campus_employee"], wording:"employee"},
+  {id:"mm", label:"Michigan Medicine employee", aud:["med_employee"], wording:"employee"},
+  {id:"both", label:"Student and employee", aud:["student","campus_employee"], wording:"both"},
+  {id:"pns", label:"Prefer not to say", aud:["student","campus_employee","med_employee"], wording:"both"}
+];
+const o = (id,label)=>({id,label});
+const Q3 = {
+  physical:{stem:"Which part of your physical health is on your mind?",
+    student:[o("sleep","Sleep"),o("food_eating","Food and eating"),o("movement","Movement"),o("medical_care","Medical care"),o("substances","Alcohol, tobacco or other substances"),o("sexual_health","Sexual health")],
+    employee:[o("sleep","Sleep"),o("food_eating","Food and eating"),o("movement","Movement"),o("medical_care","Medical care"),o("substances","Alcohol, tobacco or other substances"),o("sexual_health","Sexual health"),o("workstation","Comfort at my desk or workstation")]},
+  mental:{stem:"What's been on your mind most?",
+    student:[o("stress_workload","Stress or workload"),o("mood","Mood"),o("recent_event","Something that happened recently"),o("hard_to_describe","Not sure how to describe it")]},
+  environmental:{stem:"Which surroundings are on your mind?",
+    student:[o("living_situation","My living situation"),o("campus_spaces","Spaces on campus"),o("climate","Climate and the planet")],
+    employee:[o("living_situation","My home or living situation"),o("workspace_commute","My workspace or commute"),o("climate","Climate and the planet")]},
+  financial:{stem:"Which part of money is on your mind?",
+    student:[o("paying_school_housing","Paying for school or housing"),o("day_to_day_money","Day-to-day money"),o("planning_ahead","Planning ahead")],
+    employee:[o("benefits_costs","Benefits and health costs"),o("day_to_day_money","Day-to-day money"),o("planning_ahead","Planning ahead, like savings or retirement")]},
+  occupational:{stem:"Which part of your school or work life is on your mind?",
+    student:[o("keeping_up_classes","Keeping up with classes"),o("major_career","Choosing a major or career path"),o("job_internship","Finding a job or internship"),o("balancing_school_family","Balancing school with work or family")],
+    employee:[o("workload_balance","Workload or balance"),o("work_situation","A situation with someone at work"),o("career_growth","Growing my career"),o("caregiving_balance","Balancing work with caregiving or family")]},
+  social:{stem:"Which part of connection is on your mind?",
+    student:[o("belonging","Belonging and fitting in"),o("friendships","Friendships"),o("relationships","Relationships with family, a partner, or roommates"),o("identity_community","Finding a community that shares my identity or background")],
+    employee:[o("belonging","Belonging and fitting in"),o("friendships","Friendships"),o("relationships","Relationships with family, a partner, or coworkers"),o("identity_community","Finding a community that shares my identity or background")]},
+  spiritual:{stem:"What's on your mind about meaning or purpose?",
+    student:[o("purpose","Purpose and direction"),o("faith_practice","Faith or religious practice"),o("values_questions","Values and big questions"),o("loss_change","A loss or big life change"),o("quiet_reflection","A quiet place to reflect")]},
+  intellectual:{stem:"What would you like more of?",
+    student:[o("learning_new","Learning something new"),o("challenge","Feeling challenged"),o("creative","Creative outlets"),o("study_skills","Study skills and academic support")],
+    employee:[o("learning_new","Learning something new"),o("challenge","Feeling challenged"),o("creative","Creative outlets"),o("professional_dev","Training or professional development")]}
+};
+const BRIDGES = {
+  "mental|occupational":{label:"Stress from classes or work", tags:["stress_workload","keeping_up_classes","workload_balance"]},
+  "mental|financial":{label:"Stress about money", tags:["stress_workload","day_to_day_money","paying_school_housing"]},
+  "mental|social":{label:"Feeling disconnected from people", tags:["mood","belonging","friendships"]},
+  "mental|physical":{label:"Trouble sleeping or taking care of myself", tags:["sleep","mood"]},
+  "financial|occupational":{label:"Paying for school while working, or pay and job worries", tags:["paying_school_housing","job_internship","day_to_day_money"]},
+  "occupational|physical":{label:"Workload is affecting my sleep or health", tags:["workload_balance","keeping_up_classes","sleep"]},
+  "social|environmental":{label:"Getting along with roommates or neighbors", tags:["relationships","living_situation"]},
+  "spiritual|mental":{label:"Searching for meaning during a hard time", tags:["purpose","loss_change","mood"]}
+};
+const SUPPORT = [
+  {id:"talk", label:"Talk to someone"},
+  {id:"self", label:"Try something on my own"},
+  {id:"connect", label:"Connect with people"},
+  {id:"practical", label:"Practical help", sub:"Money, accommodations, logistics"},
+  {id:"unsure", label:"Not sure"}
+];
+const PACE = [{id:"now",label:"Right now"},{id:"week",label:"This week"},{id:"exploring",label:"Just exploring"}];
+const SPEED_LABEL = {immediate:"Available right away", within_days:"Usually within days", ongoing:"Ongoing or self-paced"};
+const SUPPORT_LABEL = {talk:"Talk to someone", self:"On your own", connect:"With other people", practical:"Practical help"};
+
+const CRISIS = [
+  {name:"988 Suicide & Crisis Lifeline", how:"Call or text 988", note:"Free and confidential, any time. Chat at 988lifeline.org."},
+  {name:"CAPS (students)", how:"734-764-8312", note:"Counseling and Psychological Services, any time of day or night."},
+  {name:"Emergency", how:"911", note:"If you or someone else is in immediate danger."}
+];
+
+const CRISIS_PHRASES = ["suicid","kill myself","end my life","end it all","want to die","wanna die","dont want to be alive","don't want to be alive","dont want to live","don't want to live","hurt myself","harm myself","self harm","self-harm","no reason to live","better off without me","better off dead"];
+
+const TR = "https://wellbeing.umich.edu/tools-resources";
+const R = (id,name,unit,aud,dims,subs,support,speed,diff,url,login)=>({id,name,unit,aud,dims,subs,support,speed,diff,url:url||TR,linkPending:!url,login:!!login});
+const S=["student"], E=["campus_employee","med_employee"], A=["student","campus_employee","med_employee"];
+const RESOURCES = [
+  R("caps","Counseling (CAPS)","University Health & Counseling",S,["mental","social","spiritual"],["stress_workload","mood","recent_event","hard_to_describe","relationships","loss_change"],["talk"],"within_days","Confidential counseling, workshops and groups with licensed clinicians.","https://uhc.umich.edu/"),
+  R("caps_urgent","CAPS 24/7 phone support","University Health & Counseling",S,["mental"],["mood","recent_event","hard_to_describe"],["talk"],"immediate","A counselor answers the phone at any hour, without an appointment.","https://uhc.umich.edu/"),
+  R("embedded","A counselor in your school or college","CAPS embedded counselors",S,["mental","occupational"],["stress_workload","keeping_up_classes","major_career"],["talk"],"within_days","A CAPS clinician based in your own school, who knows its pressures.","https://uhc.umich.edu/embedded-counselors"),
+  R("coaching","Wellness coaching","Wolverine Wellness",S,["mental","physical","occupational"],["sleep","stress_workload","movement","keeping_up_classes","food_eating"],["talk","self"],"within_days","One-on-one coaching to set your own goals for sleep, stress or habits. Not therapy.","https://wolverinewellness.umich.edu/"),
+  R("aod","Alcohol and other drug support","Wolverine Wellness",S,["physical"],["substances"],["talk","self"],"within_days","Private, judgment-free conversations about your own use, at your own pace.","https://wolverinewellness.umich.edu/"),
+  R("uhs","Medical care at University Health","University Health & Counseling",S,["physical"],["medical_care","sexual_health","sleep"],["talk","practical"],"within_days","Medical visits, sexual health care and prescriptions for students.","https://uhc.umich.edu/"),
+  R("ebi","Eating and body image support","CAPS",S,["physical","mental"],["food_eating","mood"],["talk"],"within_days","Clinicians who focus on eating and body image, with no judgment.","https://uhc.umich.edu/"),
+  R("finaid","Financial aid advising","Office of Financial Aid",S,["financial"],["paying_school_housing","planning_ahead"],["practical","talk"],"within_days","Help with aid packages, emergency funding and paying for school."),
+  R("food","Free groceries","Maize & Blue Cupboard",S,["financial","physical"],["day_to_day_money","food_eating"],["practical"],"immediate","Free groceries and essentials for students, no questions asked."),
+  R("housing","Housing help","Housing and off-campus housing offices",S,["environmental","social"],["living_situation","relationships"],["practical","talk"],"within_days","Help with roommate conflicts, room changes and finding a place to live."),
+  R("career","Career advising","University Career Center",S,["occupational"],["major_career","job_internship","career_growth"],["talk","practical"],"within_days","Advisors for choosing a direction, resumes and internship searches."),
+  R("academic","Tutoring and writing help","Academic support centers",S,["intellectual","occupational"],["study_skills","keeping_up_classes","challenge"],["practical","self"],"within_days","Drop-in tutoring and writing consultations for any class."),
+  R("orgs","Student organizations","Student Life",S,["social","intellectual"],["belonging","friendships","creative","learning_new"],["connect"],"ongoing","Over a thousand groups where people share an interest."),
+  R("identity","Identity-based centers","Student Life (e.g., Trotter MESA, Spectrum Center)",S,["social"],["identity_community","belonging"],["connect","talk"],"ongoing","Community, mentoring and events centered on shared identities."),
+  R("wsn","Peer support groups","Wolverine Support Network",S,["social","mental"],["belonging","mood","friendships","stress_workload"],["connect"],"ongoing","Weekly student-led groups to talk with peers. Not clinical care."),
+  R("spiritual_life","Religious and spiritual life","Student Life",S,["spiritual"],["faith_practice","purpose","values_questions","quiet_reflection"],["connect","self"],"ongoing","Faith communities, interfaith programs and reflection rooms."),
+  R("sapac","Confidential support for sexual and relationship violence","SAPAC",S,["social","mental"],["relationships","recent_event"],["talk"],"immediate","Confidential advocates, including a 24-hour line. You decide what happens next."),
+  R("fascco","Counseling for faculty and staff (FASCCO)","University Human Resources",["campus_employee"],["mental","social","occupational","spiritual"],["stress_workload","mood","recent_event","hard_to_describe","relationships","work_situation","loss_change","workload_balance"],["talk"],"within_days","Free, confidential counseling for employees and their families."),
+  R("ocwr","Counseling and Workplace Resilience","Michigan Medicine",["med_employee"],["mental","occupational","social"],["stress_workload","mood","recent_event","hard_to_describe","work_situation","workload_balance","relationships"],["talk"],"within_days","Confidential counseling for Michigan Medicine faculty, staff and learners."),
+  R("mhealthy","MHealthy programs","University Human Resources",E,["physical","financial","mental"],["movement","food_eating","sleep","substances","planning_ahead","day_to_day_money","stress_workload"],["self","connect"],"ongoing","Self-paced programs and classes on activity, nutrition, sleep, money and stress.","https://hr.umich.edu/benefits-wellness/health/mhealthy",true),
+  R("ergo","Ergonomics consultations","MHealthy",E,["physical","environmental"],["workstation","workspace_commute"],["practical"],"within_days","An expert looks at your workstation and suggests adjustments.","https://hr.umich.edu/benefits-wellness/health/mhealthy"),
+  R("benefits","Benefits help","University Human Resources",E,["financial"],["benefits_costs","planning_ahead"],["practical","talk"],"within_days","Answers about health plans, costs and retirement savings."),
+  R("childcare","Child and family care","University Human Resources",E,["occupational","financial"],["caregiving_balance","balancing_school_family"],["practical"],"within_days","Child care, elder care and backup care resources."),
+  R("ombuds","Ombuds","Confidential, informal conflict help",A,["occupational","social"],["work_situation","relationships"],["talk"],"within_days","A neutral person to talk through a conflict and your options, off the record."),
+  R("learning","Learning and professional development","University Human Resources",E,["intellectual","occupational"],["professional_dev","career_growth","learning_new","challenge"],["self","connect"],"ongoing","Courses and programs for building skills at work."),
+  R("naturerx","Nature Rx","Matthaei Botanical Gardens & Nichols Arboretum",A,["environmental","mental","spiritual"],["campus_spaces","climate","quiet_reflection","stress_workload","living_situation"],["self","connect"],"ongoing","Time in nature on campus, on your own or on guided walks.","https://mbgna.umich.edu/nature-rx"),
+  R("rec","Recreation and fitness","Michigan Recreation",A,["physical","social"],["movement","belonging","friendships"],["self","connect"],"ongoing","Gyms, classes and intramural sports, including the Hadley Center."),
+  R("sustain","Sustainability involvement","Campus sustainability programs",A,["environmental","social"],["climate","belonging"],["connect"],"ongoing","Ways to act on climate concerns alongside others on campus."),
+  R("arts","Arts and creative programs","Michigan ArtsRx and campus arts",A,["intellectual","mental","social"],["creative","learning_new","mood"],["connect","self"],"ongoing","Hands-on arts activities, concerts and creative workshops."),
+  R("chaplain","Spiritual care","Michigan Medicine Spiritual Care",["med_employee","campus_employee"],["spiritual"],["loss_change","faith_practice","purpose"],["talk"],"immediate","Chaplains of many traditions, including on-call support.")
+];
+
+const CFG = {W3:3, W4:2, W5:1, BRIDGE_BONUS:0.5, TIE_MARGIN:1, CAP:3};
+const PACE_FIT = {now:{immediate:1,within_days:.3,ongoing:0}, week:{immediate:.7,within_days:1,ongoing:.3}, exploring:{immediate:.5,within_days:.7,ongoing:1}};
+
+const PETAL_COLOR = {
+  physical:"#6A96CB", mental:"#A866A6", environmental:"#4FAD97", financial:"#D3DE5C",
+  occupational:"#3E4E7B", social:"#E5823D", intellectual:"#F4C75E", spiritual:"#6CC0D6"
+};
+const PETAL_SOLID = {
+  physical:"#4E97CF", mental:"#9F4994", environmental:"#4BA588", financial:"#CEDB51",
+  occupational:"#213C6A", social:"#E27438", intellectual:"#F5C751", spiritual:"#53B7CF"
+};
+</script>
+<script>
+(function(){
+"use strict";
+
+const STEPS = ["landing","role","q1","q2","q3","q4","q5","results"];
+const QSTEPS = ["role","q1","q2","q3","q4","q5"];
+const S0 = ()=>({step:"landing", role:null, q1:"", crisis:false, dims:[], q3:null, q4:[], q5:null});
+let st = S0();
+let busy = false;
+let autoTimer = null;
+
+const $ = s=>document.querySelector(s);
+const stage = $("#stage"), fx = $("#fx");
+const esc = s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const role = ()=>ROLES.find(r=>r.id===st.role);
+const reduced = ()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
+const wait = ms=>new Promise(r=>setTimeout(r,ms));
+
+function q3Options(){
+  const d = st.dims[0]; if(!d) return [];
+  const bank = Q3[d]; const w = role()?.wording||"student";
+  let opts;
+  if(w==="employee") opts = bank.employee||bank.student;
+  else if(w==="both"){ opts=[...bank.student]; (bank.employee||[]).forEach(e=>{ if(!opts.some(x=>x.id===e.id)) opts.push(e)}); }
+  else opts = bank.student;
+  const list = opts.map(x=>({id:x.id,label:x.label,tags:[x.id],dims:[d],kind:"core"}));
+  const seenFam = new Set();
+  st.dims.slice(1).forEach(side=>{
+    const key = d+"|"+side, fam = DIMS[side].family;
+    if(BRIDGES[key]) { list.push({id:"bridge_"+key,label:BRIDGES[key].label,tags:BRIDGES[key].tags,dims:[d,side],kind:"bridge"}); seenFam.add(fam); }
+    else if(!seenFam.has(fam)) { seenFam.add(fam); list.push({id:"tmpl_"+key,label:FAMILY_TEMPLATE[fam],tags:[],dims:[d,side],kind:"template"}); }
+  });
+  return list;
+}
+function eligible(){ const aud = role()?.aud||ROLES[6].aud; return RESOURCES.filter(r=>r.aud.some(a=>aud.includes(a))); }
+function scoreOne(r){
+  const q = st.q3; let q3=0, bonus=0;
+  if(q && q!=="else"){
+    if(q.kind==="template") q3 = r.dims.includes(q.dims[0]) ? .5 : 0;
+    else q3 = q.tags.some(t=>r.subs.includes(t)) ? 1 : 0;
+    if(q.kind!=="core" && q.dims.every(dd=>r.dims.includes(dd)) && q3>0) bonus = CFG.BRIDGE_BONUS;
+  }
+  const sel = st.q4.filter(x=>x!=="unsure");
+  const q4 = sel.length===0 ? .5 : (sel.some(x=>r.support.includes(x)) ? 1 : 0);
+  const q5 = st.q5 ? PACE_FIT[st.q5][r.speed] : 0;
+  const total = CFG.W3*(q3+bonus) + CFG.W4*q4 + CFG.W5*q5;
+  return {r,q3,bonus,q4,q5,total};
+}
+function ranked(){ return eligible().map(scoreOne).sort((a,b)=>b.total-a.total || a.r.name.localeCompare(b.r.name)); }
+function topResults(all){
+  const pool = all.filter(x=>x.q3>0); if(!pool.length) return [];
+  const best = pool[0].total;
+  return pool.filter(x=>best-x.total<=CFG.TIE_MARGIN).slice(0,CFG.CAP);
+}
+function crisisMatch(text){
+  const t = " "+text.toLowerCase().replace(/[’`]/g,"'").replace(/[^a-z' -]/g," ").replace(/\s+/g," ")+" ";
+  const t2 = t.replace(/'/g,"");
+  return CRISIS_PHRASES.some(p=>t.includes(p)||t2.includes(p.replace(/'/g,"")));
+}
+
+function inkFor(hex){
+  const n=parseInt(hex.slice(1),16), c=[n>>16&255,n>>8&255,n&255].map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});
+  return (.2126*c[0]+.7152*c[1]+.0722*c[2]) > .18 ? "#00274C" : "#FFFFFF";
+}
+function petalVars(d){
+  const c = PETAL_COLOR[d];
+  return `--petal:${c};--petal-ink:${inkFor(c)};--petal-soft:color-mix(in srgb, ${c} 14%, var(--surface))`;
+}
+
+const PH = 50, PR = PH/Math.SQRT2;
+const PETAL_D = `M0 0L${-PH/2} ${-PH/2}A${PR.toFixed(3)} ${PR.toFixed(3)} 0 0 1 ${-PH/2} ${-1.5*PH}L0 ${-2*PH}L${PH/2} ${-1.5*PH}A${PR.toFixed(3)} ${PR.toFixed(3)} 0 0 1 ${PH/2} ${-PH/2}Z`;
+const ang = i => i*Math.PI/4 - Math.PI/2;
+const pt = (i,d)=>[Math.cos(ang(i))*d, Math.sin(ang(i))*d];
+const f2 = n=>n.toFixed(2);
+let clipN = 0;
+
+function petalG(d,i,op,extra=""){
+  const [bx,by]=pt(i,PH);
+  return `<g class="pg" data-pg="${d}"${extra}><path class="petal" data-petal="${d}" d="${PETAL_D}" transform="rotate(${i*45})" fill="${PETAL_COLOR[d]}" fill-opacity="${op}"/><circle class="pbody" data-body="${d}" cx="${f2(bx)}" cy="${f2(by)}" r="${f2(PR)}" fill="none"/></g>`;
+}
+function flowerLayers(opFor){
+  const id = "wbclip"+(++clipN), last = DIM_ORDER.length-1, dl = DIM_ORDER[last];
+  
+  return `<clipPath id="${id}"><path d="${PETAL_D}" transform="rotate(${(last-1)*45})"/></clipPath>`
+    + [last,0,1,2,3,4,5,6].map(i=>petalG(DIM_ORDER[i],i,opFor(DIM_ORDER[i]))).join("")
+    + petalG(dl,last,opFor(dl),` clip-path="url(#${id})"`);
+}
+
+function flowerArt(selected){
+  const any = selected.length>0;
+  return flowerLayers(d=> !any ? .93 : selected.includes(d) ? .95 : .16);
+}
+
+function flowerPicker(){
+  let badges="", hits="";
+  DIM_ORDER.forEach((d,i)=>{
+    const [lx,ly]=pt(i,112);
+    const a0=ang(i)-Math.PI/8, a1=ang(i)+Math.PI/8, R=150;
+    const wedge=`M0 0L${f2(Math.cos(a0)*R)} ${f2(Math.sin(a0)*R)}A${R} ${R} 0 0 1 ${f2(Math.cos(a1)*R)} ${f2(Math.sin(a1)*R)}Z`;
+    const cx=Math.cos(ang(i)), cy=Math.sin(ang(i));
+    const anchor = cx>.3?"start":cx<-.3?"end":"middle";
+    const base = cy<-.5?"auto":cy>.5?"hanging":"central";
+    badges+=`<g class="badge" data-badge="${d}" style="opacity:0"><rect x="-10" y="-10" width="20" height="20" fill="#0F2449"/><text fill="#FFFFFF"></text></g>`;
+    hits+=`<g class="hit" role="button" tabindex="0" data-dim="${d}" aria-pressed="false" aria-label="${DIMS[d].label}: ${esc(DIMS[d].tile)}">
+      <path d="${wedge}"/><text class="lbl" data-lbl="${d}" x="${f2(lx)}" y="${f2(ly)}" text-anchor="${anchor}" dominant-baseline="${base}">${DIMS[d].label}</text></g>`;
+  });
+  return `<svg class="flower" id="picker" viewBox="-222 -134 444 268" role="group" aria-label="Model of Well-being flower with eight petals">
+    <g class="petals">${flowerLayers(()=>.93)}</g>
+    <g class="outlines">${DIM_ORDER.map((d,i)=>`<g data-og="${d}"><path class="ol" data-ol="${d}" d="${PETAL_D}" transform="rotate(${i*45})"/></g>`).join("")}</g>${badges}
+    <g class="core"><circle r="15"/><text id="coreN" y="1" dominant-baseline="central">0</text></g>
+    ${hits}</svg>`;
+}
+
+function updatePicker(){
+  const svg = $("#picker"); if(!svg) return;
+  const any = st.dims.length>0, full = st.dims.length>=3;
+  DIM_ORDER.forEach((d,i)=>{
+    const k = st.dims.indexOf(d), on = k>=0;
+    const [ox,oy] = pt(i, on?7:0);
+    svg.querySelectorAll(`[data-petal="${d}"]`).forEach(c=>c.setAttribute("fill-opacity", on ? .95 : full ? .14 : any ? .26 : .93));
+    svg.querySelectorAll(`[data-pg="${d}"],[data-og="${d}"]`).forEach(g=>g.style.transform = `translate(${f2(ox)}px,${f2(oy)}px)`);
+    const b = svg.querySelector(`[data-badge="${d}"]`), [bx,by]=pt(i, on?78:70);
+    b.style.transform = `translate(${f2(bx)}px,${f2(by)}px) scale(${on?1:.4})`; b.style.opacity = on?1:0;
+    if(on) b.querySelector("text").textContent = k+1;
+    svg.querySelector(`[data-lbl="${d}"]`).classList.toggle("on", on);
+    const h = svg.querySelector(`.hit[data-dim="${d}"]`);
+    h.setAttribute("aria-pressed", on);
+    h.setAttribute("aria-label", `${DIMS[d].label}: ${DIMS[d].tile}${on?(k===0?". Selected, biggest focus":". Selected, also on my mind"):""}`);
+  });
+  $("#coreN").textContent = `${st.dims.length}/3`;
+  $("#picks").innerHTML = picksList();
+  const nx = stage.querySelector('[data-act="next"]'); if(nx) nx.disabled = !any;
+  updateMark();
+}
+function picksList(){
+  const rows = st.dims.map((d,k)=>`<li>
+    ${petalIcon(d,22,"sw")}
+    <span class="nm"><span class="tag">${k===0?"1 · Biggest focus":(k+1)+" · Also on my mind"}</span>${DIMS[d].label}</span>
+    ${k>0?`<button type="button" class="mk" data-primary="${d}">Make biggest focus</button>`:""}
+    <button type="button" class="x" data-dim="${d}" aria-label="Remove ${DIMS[d].label}"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="2"/></svg></button></li>`);
+  if(st.dims.length===0) rows.push(`<li class="empty">Choose a petal to set your biggest focus.</li>`);
+  else if(st.dims.length<3) rows.push(`<li class="empty">You can add ${3-st.dims.length===1?"one more":"up to two more"}.</li>`);
+  return rows.join("");
+}
+function peek(d){
+  const p = $("#peek"); if(!p) return;
+  if(!d){ p.innerHTML = `<b>Eight dimensions of well-being</b><span>Hover over or select a petal to see what it covers.</span>`; return; }
+  p.innerHTML = `<b>${petalIcon(d,20)}${DIMS[d].label}</b><span>${esc(DIMS[d].tile)}</span>`;
+}
+
+function petalIcon(d,size=16,cls="pi"){
+  return `<svg class="${cls}" width="${size}" height="${size}" viewBox="0 0 20 20" aria-hidden="true"><path d="M20 0V10A10 10 0 0 1 10 20H0V10A10 10 0 0 1 10 0Z" fill="${PETAL_SOLID[d]}"/></svg>`;
+}
+function updateMark(){ $("#mark").innerHTML = flowerArt(st.dims); }
+
+const TICK = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>`;
+function progress(){
+  const i = QSTEPS.indexOf(st.step); if(i<0) return "";
+  return `<div class="progress" role="img" aria-label="Question ${i+1} of ${QSTEPS.length}">${QSTEPS.map((_,k)=>`<i class="${k<=i?'on':''}"></i>`).join("")}</div>`;
+}
+function qhead(eyebrow, title, extra=""){
+  const i = QSTEPS.indexOf(st.step);
+  return `<div class="qhead" data-st>${extra}<p class="eyebrow">${i>=0?`Question ${i+1} of ${QSTEPS.length}`:""}${eyebrow?`<span>${eyebrow}</span>`:""}</p><h2>${title}</h2></div>${progress()}`;
+}
+function nav(canNext, nextLabel="Next", hideBack=false){
+  return `<div class="nav" data-st>${hideBack?"<span></span>":`<button class="link" type="button" data-act="back">Back</button>`}
+    <button class="btn primary" type="button" data-act="next" ${canNext?"":"disabled"}>${nextLabel}</button></div>`;
+}
+function choice(id,label,on,multi,sub,extra="",dots=""){
+  return `<button type="button" class="choice ${multi?'multi':''} ${extra}" aria-pressed="${on}" data-pick="${esc(id)}" data-st>
+    <span class="tick">${TICK}</span><span class="cl">${esc(label)}${sub?`<span class="sub">${esc(sub)}</span>`:""}</span>${dots}</button>`;
+}
+function crisisLines(){
+  return `<div class="lines">${CRISIS.map(c=>`<div class="cline" data-st><span class="nm">${esc(c.name)}</span><b>${esc(c.how)}</b><span>${esc(c.note)}</span></div>`).join("")}</div>`;
+}
+function petalHead(d){
+  const i = DIM_ORDER.indexOf(d);
+  
+  return `<svg class="petalhead" id="petalhead" viewBox="0 -70.71 70.71 70.71" aria-hidden="true"><path d="${PETAL_D}" transform="rotate(45)" fill="#FFFDF6"/><path d="${PETAL_D}" transform="rotate(45)" fill="${PETAL_COLOR[d]}" fill-opacity=".93"/><circle id="petalbody" cx="35.36" cy="-35.36" r="${f2(PR)}" fill="none"/></svg>`;
+}
+
+function view(){
+  const step = st.crisis ? "crisis" : st.step;
+  if(step==="landing") return {cls:"landing", html:`
+    <div class="hero">
+      <div class="heroblock" data-st>
+        <h1>Find support that fits what's on your mind.</h1>
+        <p class="herolead">A few short questions, then a few options to choose from. Everything here points to resources that already exist on campus.</p>
+        <button class="btn cta" type="button" data-act="next">Find the right resource for you<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6"/></svg></button>
+        <p class="herotime">About 2 minutes · Anonymous</p>
+      </div>
+      <button class="heroart" type="button" data-act="next" data-st aria-label="Start the quiz"><svg class="hero-flower" id="heroFlower" viewBox="-104 -104 208 208" aria-hidden="true">${flowerArt([])}</svg></button>
+    </div>
+    <h2 class="sect" data-st>Before you start</h2>
+    <ul class="band points" data-st><li>No account, and nothing you answer is saved.</li><li>We'll never tell you what you should do. You choose.</li><li>Not a diagnosis, and not a substitute for care.</li></ul>`};
+  if(step==="role") return {html:`${qhead("Before we start","Which describes you?")}
+      <p class="lead" data-st>This only decides which resources you're eligible for. You can change it later.</p>
+      <div class="choices band">${ROLES.map(r=>choice(r.id,r.label,st.role===r.id)).join("")}</div>${nav(!!st.role)}`};
+  if(step==="q1") return {html:`${qhead("Optional",`<label for="q1">How are you today?</label>`)}
+      <p class="lead" data-st>A sentence or two, if you'd like. You can skip this.</p>
+      <div data-st><textarea id="q1" maxlength="400" placeholder="Type here, or skip">${esc(st.q1)}</textarea>
+      <p class="boxnote">This box isn't read or answered by anyone. If you need help now, call or text 988.</p></div>
+      ${nav(true, st.q1.trim()?"Next":"Skip")}`};
+  if(step==="crisis") return {cls:"care", html:`<div class="carehead"><h2>Support is available right now</h2></div>
+      <p class="lead" data-st>If you're going through something hard, you don't have to wait for a quiz. These are free and confidential, and someone will answer.</p>
+      ${crisisLines()}
+      <div class="nav" data-st><span></span><button class="btn primary" type="button" data-act="continue">Continue the quiz</button></div>`};
+  if(step==="q2") return {html:`${qhead("Choose up to 3","What's taking up the most room in your life right now?")}
+      <p class="lead" data-st>Your first choice is your biggest focus. Others are “also on my mind.”</p>
+      <div class="flowerq"><div class="flowerwrap" data-st>${flowerPicker()}</div>
+        <div class="picks" data-st><div class="peek" id="peek"></div><h3 class="mini">Your choices</h3><ol class="picklist" id="picks" aria-label="Your choices"></ol></div></div>
+      ${nav(st.dims.length>0)}`, after:()=>{ updatePicker(); peek(st.dims[0]); }};
+  if(step==="q3"){
+    const d=st.dims[0], opts=q3Options();
+    const dots = x=> x.kind==="core" ? "" : `<span class="dots" aria-hidden="true">${x.dims.map(dd=>petalIcon(dd,13)).join("")}</span>`;
+    return {cls:"tinted", vars:petalVars(d), html:`${qhead(`<span class="dimchip" id="dimchip">${petalIcon(d,16)}${DIMS[d].label}</span>`, esc(Q3[d].stem), petalHead(d))}
+      <p class="lead" data-st>Pick the one that fits best.</p>
+      <div class="choices band">${opts.map(x=>choice(x.id,x.label,!!(st.q3&&st.q3.id===x.id),false,null,x.kind!=="core"?"bridge":"",dots(x))).join("")}
+      ${choice("else","Something else",st.q3==="else",false,"We'll show options by area instead","else")}</div>${nav(!!st.q3)}`};
+  }
+  if(step==="q4") return {html:`${qhead("Choose any","What kind of support sounds good?")}<p class="lead" data-st>Pick as many as you like.</p>
+      <div class="choices band">${SUPPORT.map(s=>choice(s.id,s.label,st.q4.includes(s.id),true,s.sub)).join("")}</div>${nav(st.q4.length>0)}`};
+  if(step==="q5") return {html:`${qhead("Last question","How soon would you like to get started?")}<p class="lead" data-st>There's no wrong answer.</p>
+      <div class="choices band one">${PACE.map(p=>choice(p.id,p.label,st.q5===p.id)).join("")}</div>${nav(!!st.q5,"See options")}`};
+  if(step==="results") return {html:renderResults()};
+}
+
+function cardFor(x){
+  const r=x.r, q=st.q3;
+  const why = q&&q!=="else" ? `You're seeing this because you chose “${esc(q.label)}”.` : `Listed under ${r.dims.map(d=>DIMS[d].label).join(", ")}.`;
+  const strip = (r.dims.filter(d=>st.dims.includes(d)).length?r.dims.filter(d=>st.dims.includes(d)):r.dims.slice(0,1));
+  return `<article class="res" data-st><span class="strip" aria-hidden="true">${strip.map(d=>`<i style="background:${PETAL_SOLID[d]}"></i>`).join("")}</span>
+    <h3>${esc(r.name)}</h3><div class="unit">${esc(r.unit)}</div><p>${esc(r.diff)}</p>
+    <div class="chips"><span class="chip">${SPEED_LABEL[r.speed]}</span>${r.support.map(s=>`<span class="chip">${SUPPORT_LABEL[s]}</span>`).join("")}${r.login?`<span class="chip login">Needs U-M login</span>`:""}</div>
+    <div class="why">${why}</div>
+    <div><a class="visit" href="${esc(r.url)}" target="_blank" rel="noopener">Visit their page</a></div></article>`;
+}
+function browseGroups(dims){
+  const scored = eligible().map(scoreOne);
+  return `<div class="groups">${dims.map(d=>{ const items = scored.filter(x=>x.r.dims.includes(d)).sort((a,b)=>(CFG.W4*b.q4+CFG.W5*b.q5)-(CFG.W4*a.q4+CFG.W5*a.q5)||a.r.name.localeCompare(b.r.name));
+    return `<div class="group"><h4>${petalIcon(d,16)}${DIMS[d].label}</h4><ul>${items.map(x=>`<li><a href="${esc(x.r.url)}" target="_blank" rel="noopener">${esc(x.r.name)}</a> <span class="small">· ${esc(x.r.unit)}${x.r.login?" · needs U-M login":""}</span></li>`).join("")||'<li class="small">Nothing listed yet for this group.</li>'}</ul></div>`}).join("")}</div>`;
+}
+function renderResults(){
+  const all = ranked(); const top = st.q3==="else" ? [] : topResults(all);
+  const roleSel = `<label class="inline-select" for="roleEdit" data-st>Showing resources for <select id="roleEdit">${ROLES.map(r=>`<option value="${r.id}" ${r.id===st.role?"selected":""}>${esc(r.label)}</option>`).join("")}</select></label>`;
+  const head = (t,l)=>`<div class="qhead rhead" data-st><svg viewBox="-104 -104 208 208" aria-hidden="true">${flowerArt(st.dims)}</svg><p class="eyebrow">Your options</p><h2>${t}</h2></div><p class="lead" data-st>${l}</p>`;
+  let body;
+  if(top.length) body = `${head("These all fit what you told us.","Here's how they differ. Pick whichever feels right, or none.")}${roleSel}<div class="results">${top.map(cardFor).join("")}</div>`;
+  else body = `${head("Here are options by area.","We're showing resources by dimension because you weren't sure of your focus.")}${roleSel}<div class="res-plain" data-st>${browseGroups(st.dims.length?st.dims:DIM_ORDER)}</div>`;
+  return `${body}
+    <details class="browse" data-st><summary>Browse all eight dimensions</summary>${browseGroups(DIM_ORDER)}</details>
+    <p class="disclaim" data-st>This tool doesn't diagnose anything and isn't a substitute for care. If you need help now, call or text 988, or use the “Need help now?” button at the top of any screen.</p>
+    <div class="nav" data-st><button class="link" type="button" data-act="back">Back</button><button class="btn line" type="button" data-act="restart">Start over</button></div>`;
+}
+
+function paint(){
+  const v = view();
+  stage.innerHTML = `<section class="screen ${v.cls||""}" style="${v.vars||""}">${v.html}</section>`;
+  if(v.after) v.after();
+  const ta=$("#q1"); if(ta) ta.addEventListener("input",e=>{st.q1=e.target.value; const b=stage.querySelector('[data-act="next"]'); if(b) b.textContent=st.q1.trim()?"Next":"Skip";});
+  const h = stage.querySelector("h1,h2"); if(h) h.tabIndex=-1;
+  updateMark();
+  document.body.classList.toggle("home", st.step==="landing" && !st.crisis);
+  busy=false;   
+  const ae=document.activeElement; if(!ae||ae===document.body||!ae.isConnected) focusHead();
+  return stage.firstElementChild;
+}
+function focusHead(){ const h=stage.querySelector("h1,h2"); if(h) h.focus({preventScroll:true}); }
+
+const anim = (el,kf,o)=> el ? el.animate(kf,Object.assign({fill:"both",easing:"cubic-bezier(.22,.8,.24,1)"},o)).finished.catch(()=>{}) : Promise.resolve();
+function staggerIn(scr, base=60, gap=45, dy=14){
+  const items=[...scr.querySelectorAll("[data-st]")];
+  return Promise.all(items.map((el,i)=>anim(el,[{opacity:0,transform:`translateY(${dy}px)`},{opacity:1,transform:"none"}],{duration:420,delay:base+i*gap}).then(()=>{ el.getAnimations().forEach(a=>a.cancel()); })));
+}
+function clearAnims(el){ if(el) el.getAnimations({subtree:true}).forEach(a=>a.cancel()); }
+function scrollTop(){ window.scrollTo({top:0,behavior:"instant"}); }
+
+async function slideOut(dir){
+  const old=stage.firstElementChild; if(!old) return;
+  await anim(old,[{opacity:1,transform:"none"},{opacity:0,transform:`translateX(${dir*-48}px) scale(.985)`}],{duration:220,easing:"cubic-bezier(.5,0,.75,0)"});
+}
+async function slideIn(dir){
+  const scr=paint(); scrollTop();
+  const a=anim(scr,[{opacity:0,transform:`translateX(${dir*48}px)`},{opacity:1,transform:"none"}],{duration:380});
+  await Promise.all([a, staggerIn(scr)]); clearAnims(scr);
+}
+async function fadeSwap(ms=220){
+  await anim(stage.firstElementChild,[{opacity:1},{opacity:0}],{duration:ms});
+  const scr=paint(); scrollTop();
+  await anim(scr,[{opacity:0},{opacity:1}],{duration:ms*1.6}); clearAnims(scr);
+}
+
+function bloom(scr){
+  const gs=[...scr.querySelectorAll("#picker .pg")];
+  gs.forEach((g,i)=>anim(g,[{transform:"scale(0) rotate(-60deg)",opacity:0},{transform:"none",opacity:1}],{duration:700,delay:120+i*55,easing:"cubic-bezier(.34,1.4,.5,1)"}).then(()=>g.getAnimations().forEach(a=>a.cancel())));
+  const lb=[...scr.querySelectorAll("#picker .lbl")];
+  lb.forEach((t,i)=>anim(t,[{opacity:0},{opacity:1}],{duration:400,delay:380+i*55}).then(()=>t.getAnimations().forEach(a=>a.cancel())));
+}
+
+async function flyToMark(){
+  const hero=$("#heroFlower"), mark=$("#mark"), old=stage.firstElementChild;
+  const a=hero.getBoundingClientRect(), b=mark.getBoundingClientRect();
+  const clone=hero.cloneNode(true); clone.removeAttribute("id");
+  Object.assign(clone.style,{left:a.left+"px",top:a.top+"px",width:a.width+"px",height:a.height+"px",transformOrigin:"50% 50%"});
+  fx.appendChild(clone); hero.style.visibility="hidden";
+  document.body.classList.add("flying");   
+  const s=b.width/a.width;
+  const dx=(b.left+b.width/2)-(a.left+a.width/2), dy=(b.top+b.height/2)-(a.top+a.height/2);
+  const fly=anim(clone,[{transform:"none"},{transform:`translate(${dx}px,${dy}px) scale(${s}) rotate(180deg)`}],{duration:700,easing:"cubic-bezier(.65,0,.35,1)"});
+  await anim(old,[{opacity:1,transform:"none"},{opacity:0,transform:"translateY(-16px) scale(.98)"}],{duration:300,delay:120});
+  const scr=paint(); scrollTop();
+  const inn=Promise.all([anim(scr,[{opacity:0,transform:"translateY(24px)"},{opacity:1,transform:"none"}],{duration:420}), staggerIn(scr,80)]);
+  await fly;
+  document.body.classList.remove("flying");  
+  await wait(260); clone.remove();
+  await inn; clearAnims(scr);
+}
+
+async function flyHome(dir){
+  const mark=$("#mark"), b=mark.getBoundingClientRect();
+  await slideOut(dir);
+  document.body.classList.add("flying-home");
+  const scr=paint(); scrollTop();
+  const hero=$("#heroFlower"); hero.style.visibility="hidden";
+  const a=hero.getBoundingClientRect();
+  const clone=document.createElementNS("http://www.w3.org/2000/svg","svg");
+  clone.setAttribute("viewBox","-104 -104 208 208"); clone.innerHTML=flowerArt([]);
+  Object.assign(clone.style,{left:a.left+"px",top:a.top+"px",width:a.width+"px",height:a.height+"px",transformOrigin:"50% 50%"});
+  fx.appendChild(clone);
+  const s=b.width/a.width, dx=(b.left+b.width/2)-(a.left+a.width/2), dy=(b.top+b.height/2)-(a.top+a.height/2);
+  const inn=Promise.all([anim(scr,[{opacity:0},{opacity:1}],{duration:380}), staggerIn(scr,120)]);
+  requestAnimationFrame(()=>document.body.classList.remove("flying-home"));  
+  await anim(clone,[{transform:`translate(${dx}px,${dy}px) scale(${s}) rotate(180deg)`},{transform:"none"}],{duration:720,easing:"cubic-bezier(.65,0,.35,1)"});
+  hero.style.visibility=""; clone.remove();
+  await inn; clearAnims(scr);
+}
+
+function coverScale(rect){
+  const cx=rect.left+rect.width/2, cy=rect.top+rect.height/2, W=innerWidth, H=innerHeight;
+  const far=Math.max(Math.hypot(cx,cy),Math.hypot(W-cx,cy),Math.hypot(cx,H-cy),Math.hypot(W-cx,H-cy));
+  return far/(rect.width/2)*1.05;
+}
+function makeDisc(rect,color,opacity=1){
+  const d=document.createElement("div");
+  Object.assign(d.style,{left:rect.left+"px",top:rect.top+"px",width:rect.width+"px",height:rect.height+"px",borderRadius:"50%",background:color,opacity});
+  fx.appendChild(d); return d;
+}
+
+async function zoomIntoPetal(){
+  const d=st.dims[0], svg=$("#picker"), old=stage.firstElementChild;
+  const petal=svg.querySelector(`[data-body="${d}"]`), pr=petal.getBoundingClientRect(), sr=svg.getBoundingClientRect();
+  const color=PETAL_COLOR[d];
+  svg.style.transformOrigin=`${pr.left+pr.width/2-sr.left}px ${pr.top+pr.height/2-sr.top}px`;
+  const others=[...old.querySelectorAll("[data-st]")].filter(el=>!el.contains(svg));
+  others.forEach(el=>anim(el,[{opacity:1},{opacity:0}],{duration:220}));
+  anim(svg,[{transform:"none",opacity:1},{transform:"scale(2.6)",opacity:0}],{duration:620,easing:"cubic-bezier(.6,0,.4,1)"});
+  const disc=makeDisc(pr,color,.95);
+  await anim(disc,[{transform:"scale(1)",opacity:.95},{transform:`scale(${coverScale(pr)})`,opacity:1}],{duration:640,delay:80,easing:"cubic-bezier(.7,0,.3,1)"});
+  const scr=paint(); scrollTop();
+  const ph=$("#petalhead"), hr=$("#petalbody").getBoundingClientRect();
+  ph.style.opacity="0";
+  const tx=(hr.left+hr.width/2)-(pr.left+pr.width/2), ty=(hr.top+hr.height/2)-(pr.top+pr.height/2), s=hr.width/pr.width;
+  const shrink=anim(disc,[{transform:`scale(${coverScale(pr)})`,opacity:1},{transform:`translate(${tx}px,${ty}px) scale(${s})`,opacity:.95}],{duration:720,easing:"cubic-bezier(.7,0,.3,1)"});
+  const inn=staggerIn(scr,260,50);
+  anim($("#dimchip"),[{transform:"translateY(6px)",opacity:0},{transform:"none",opacity:1}],{duration:400,delay:520});
+  await shrink; ph.style.opacity=""; disc.remove();
+  await inn; clearAnims(scr);
+}
+
+async function zoomOutToFlower(){
+  const d=st.dims[0], ph=$("#petalhead"), old=stage.firstElementChild;
+  const hr=$("#petalbody").getBoundingClientRect(); ph.style.visibility="hidden";
+  [...old.querySelectorAll("[data-st]")].forEach(el=>anim(el,[{opacity:1},{opacity:0}],{duration:200}));
+  const disc=makeDisc(hr,PETAL_COLOR[d],.95);
+  await anim(disc,[{transform:"scale(1)",opacity:.95},{transform:`scale(${coverScale(hr)})`,opacity:1}],{duration:560,easing:"cubic-bezier(.7,0,.3,1)"});
+  const scr=paint(); scrollTop();
+  const svg=$("#picker"), petal=svg.querySelector(`[data-body="${d}"]`), pr=petal.getBoundingClientRect(), sr=svg.getBoundingClientRect();
+  svg.style.transformOrigin=`${pr.left+pr.width/2-sr.left}px ${pr.top+pr.height/2-sr.top}px`;
+  const tx=(pr.left+pr.width/2)-(hr.left+hr.width/2), ty=(pr.top+pr.height/2)-(hr.top+hr.height/2), s=pr.width/hr.width;
+  anim(svg,[{transform:"scale(2.6)",opacity:0},{transform:"none",opacity:1}],{duration:680,delay:120,easing:"cubic-bezier(.3,0,.2,1)"}).then(()=>svg.getAnimations().forEach(a=>a.cancel()));
+  const shrink=anim(disc,[{transform:`scale(${coverScale(hr)})`,opacity:1},{transform:`translate(${tx}px,${ty}px) scale(${s})`,opacity:0}],{duration:680,easing:"cubic-bezier(.7,0,.3,1)"});
+  await Promise.all([shrink, staggerIn(scr,200,40)]); disc.remove(); clearAnims(scr);
+}
+
+async function toResults(){
+  const old=stage.firstElementChild;
+  const picked=old.querySelector('.choice[aria-pressed="true"]');
+  if(picked) anim(picked,[{transform:"none"},{transform:"scale(1.03)"},{transform:"scale(1)"}],{duration:260});
+  await anim(old,[{opacity:1,transform:"none"},{opacity:0,transform:"scale(.94)"}],{duration:300,delay:120,easing:"cubic-bezier(.5,0,.75,0)"});
+  const scr=paint(); scrollTop();
+  const rf=scr.querySelector(".rhead svg");
+  if(rf) [...rf.querySelectorAll(".pg")].forEach((g,i)=>anim(g,[{transform:"scale(0) rotate(-90deg)"},{transform:"none"}],{duration:650,delay:100+i*45,easing:"cubic-bezier(.34,1.4,.5,1)"}));
+  await Promise.all([anim(scr,[{opacity:0},{opacity:1}],{duration:300}), staggerIn(scr,150,90,26)]); clearAnims(scr);
+}
+
+async function transition(from, to, dir){
+  busy=true; clearTimeout(autoTimer);
+  try{
+    if(reduced()){ await fadeSwap(120); return; }
+    if(from==="landing" && to==="role") return await flyToMark();
+    if(to==="landing" && from!=="landing") return await flyHome(dir<0?dir:-1);
+    if(from==="q2" && to==="q3") return await zoomIntoPetal();
+    if(from==="q3" && to==="q2"){ return await zoomOutToFlower(); }
+    if(to==="results" && dir>0) return await toResults();
+    if(from==="crisis" || to==="crisis"){ await fadeSwap(300); if(to==="q2") bloom(stage.firstElementChild); return; }
+    await slideOut(dir);
+    if(to==="q2"){ const scr=paint(); scrollTop(); bloom(scr); await Promise.all([anim(scr,[{opacity:0,transform:`translateX(${dir*48}px)`},{opacity:1,transform:"none"}],{duration:380}),staggerIn(scr)]); clearAnims(scr); return; }
+    await slideIn(dir);
+  } finally { busy=false; }
+}
+
+function go(delta){
+  if(busy) return;
+  const from = st.crisis ? "crisis" : st.step;
+  if(st.step==="q1" && delta>0 && st.q1.trim() && crisisMatch(st.q1)){ st.crisis=true; st.step="q2"; return transition("q1","crisis",1); }
+  let i=STEPS.indexOf(st.step)+delta; i=Math.max(0,Math.min(STEPS.length-1,i));
+  if(STEPS[i]===st.step) return;
+  st.step=STEPS[i];
+  if(st.step==="q4" && st.q3===null) st.step="q3";
+  return transition(from, st.step, delta);
+}
+function autoNext(){ clearTimeout(autoTimer); autoTimer=setTimeout(()=>go(1), reduced()?150:420); }
+
+function setPressed(id){
+  stage.querySelectorAll("[data-pick]").forEach(b=>{
+    const on = st.step==="q4" ? st.q4.includes(b.dataset.pick)
+      : st.step==="role" ? st.role===b.dataset.pick
+      : st.step==="q3" ? (b.dataset.pick==="else" ? st.q3==="else" : !!(st.q3&&st.q3!=="else"&&st.q3.id===b.dataset.pick))
+      : st.q5===b.dataset.pick;
+    b.setAttribute("aria-pressed", on);
+  });
+  const nx=stage.querySelector('[data-act="next"]');
+  if(nx) nx.disabled = !(st.step==="role"?st.role : st.step==="q3"?st.q3 : st.step==="q4"?st.q4.length : st.q5);
+  const b=stage.querySelector(`[data-pick="${CSS.escape(id)}"]`);
+  if(b && !reduced()) anim(b.querySelector(".tick"),[{transform:"scale(.6)"},{transform:"scale(1.15)"},{transform:"none"}],{duration:320,fill:"none"});
+ 
+}
+
+function toggleDim(d){
+  const i=st.dims.indexOf(d);
+  if(i>=0) st.dims.splice(i,1);
+  else if(st.dims.length<3) st.dims.push(d);
+  else { 
+    const c=$(`#picker [data-petal="${d}"]`);
+    if(c && !reduced()) anim(c.parentNode,[{transform:"rotate(0)"},{transform:"rotate(3deg)"},{transform:"rotate(-3deg)"},{transform:"rotate(0)"}],{duration:300,fill:"none"});
+    const p=$("#peek"); if(p){ p.innerHTML=`<b>You've chosen three</b><span>Tap one of your petals to remove it, then choose another.</span>`; }
+    return;
+  }
+  st.q3=null; updatePicker(); peek(d);
+  const c=$(`#picker [data-petal="${d}"]`);
+  if(c && !reduced() && i<0) anim(c.parentNode,[{transform:"scale(1)"},{transform:"scale(1.08)"},{transform:"scale(1)"}],{duration:380,fill:"none",easing:"cubic-bezier(.34,1.56,.64,1)"});
+}
+
+function openHelp(){
+  const s=$("#sheet");
+  s.innerHTML=`<div class="screen care"><h2 id="sheetTitle">Support is available right now</h2>${crisisLines()}
+    <div class="nav"><span></span><button class="btn primary" type="button" data-close>Close</button></div></div>`;
+  s.hidden=false; s.querySelector("[data-close]").focus();
+  if(!reduced()){ anim(s,[{opacity:0},{opacity:1}],{duration:200,fill:"none"}); anim(s.firstElementChild,[{transform:"translateY(40px)",opacity:0},{transform:"none",opacity:1}],{duration:380,fill:"none"}); }
+}
+function closeHelp(){ $("#sheet").hidden=true; $("#helpBtn").focus(); }
+
+document.addEventListener("click",e=>{
+  const hit=e.target.closest("#picker .hit");
+  if(hit){ toggleDim(hit.dataset.dim); return; }
+  const t=e.target.closest("button"); if(!t) return;
+  if(t.id==="helpBtn") return openHelp();
+  if(t.dataset.close!==undefined) return closeHelp();
+  const act=t.dataset.act;
+  if(act==="next") return go(1);
+  if(act==="back") return go(-1);
+  if(act==="home"){ if(busy||st.step==="landing"&&!st.crisis) return; st=S0(); return transition("x","landing",-1); }
+  if(act==="continue"){ if(busy) return; st.crisis=false; st.step="q2"; return transition("crisis","q2",1); }
+  if(act==="restart"){ if(busy) return; st=S0(); return transition("results","landing",-1); }
+  if(t.dataset.primary){ const d=t.dataset.primary; st.dims=[d,...st.dims.filter(x=>x!==d)]; st.q3=null; updatePicker(); peek(d); return; }
+  if(t.dataset.dim){ toggleDim(t.dataset.dim); return; }
+  if(t.dataset.pick!==undefined && !busy){ const id=t.dataset.pick;
+    if(st.step==="role"){ st.role=id; setPressed(id); autoNext(); }
+    else if(st.step==="q3"){ st.q3 = id==="else" ? "else" : q3Options().find(x=>x.id===id); setPressed(id); autoNext(); }
+    else if(st.step==="q4"){ if(id==="unsure") st.q4 = st.q4.includes("unsure")?[]:["unsure"];
+      else { st.q4=st.q4.filter(x=>x!=="unsure"); st.q4 = st.q4.includes(id)?st.q4.filter(x=>x!==id):[...st.q4,id]; } setPressed(id); }
+    else if(st.step==="q5"){ st.q5=id; setPressed(id); autoNext(); }
+  }
+});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"){ if(!$("#sheet").hidden) return closeHelp(); }
+  const hit=e.target.closest&&e.target.closest("#picker .hit");
+  if(hit && (e.key==="Enter"||e.key===" ")){ e.preventDefault(); toggleDim(hit.dataset.dim); }
+  if(hit && /^Arrow/.test(e.key)){ e.preventDefault();
+    const hs=[...document.querySelectorAll("#picker .hit")], i=hs.indexOf(hit), n=(e.key==="ArrowRight"||e.key==="ArrowDown")?1:-1;
+    hs[(i+n+hs.length)%hs.length].focus(); }
+});
+
+function hoverPetal(d){
+  const svg=$("#picker"); if(!svg) return;
+  svg.querySelectorAll(".hov").forEach(el=>el.classList.remove("hov"));
+  if(d) svg.querySelectorAll(`[data-ol="${d}"],[data-petal="${d}"],[data-lbl="${d}"]`).forEach(el=>el.classList.add("hov"));
+}
+document.addEventListener("pointerover",e=>{ const h=e.target.closest&&e.target.closest("#picker .hit"); if(h){ peek(h.dataset.dim); hoverPetal(h.dataset.dim); } });
+document.addEventListener("focusin",e=>{ const h=e.target.closest&&e.target.closest("#picker .hit"); if(h){ peek(h.dataset.dim); hoverPetal(h.dataset.dim); } });
+document.addEventListener("focusout",e=>{ if(e.target.closest&&e.target.closest("#picker .hit")) hoverPetal(null); });
+document.addEventListener("pointerout",e=>{ if(e.target.closest&&e.target.closest("#picker") && !(e.relatedTarget&&e.relatedTarget.closest&&e.relatedTarget.closest("#picker .hit"))){ peek(st.dims[0]); hoverPetal(null); } });
+document.addEventListener("change",e=>{
+  if(e.target.id==="roleEdit"){ st.role=e.target.value; paint(); }
+});
+$("#sheet").addEventListener("click",e=>{ if(e.target.id==="sheet") closeHelp(); });
+
+const setBarH=()=>document.documentElement.style.setProperty("--barh",$(".bar").offsetHeight+2+"px");
+setBarH(); addEventListener("resize",setBarH);
+
+const first=paint();
+if(!reduced()) staggerIn(first,100,70).then(()=>clearAnims(first));
+})();
+</script>
+</body></html>
