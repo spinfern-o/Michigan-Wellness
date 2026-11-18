@@ -2,7 +2,7 @@
 
 Student-built MVP for helping University of Michigan students and employees find an appropriate place to start among existing well-being resources.
 
-The current product is a static, browser-only prototype. It does not require a login, send questionnaire answers to a server, or use a production AI model.
+The current product is a static, browser-only resource-navigation and outreach prototype. It does not perform a clinical assessment, provide treatment, require a login, send questionnaire answers to a server, or use a production AI model.
 
 ## Open the MVP
 
@@ -16,15 +16,17 @@ The published prototype URL is documented in [`app/frontend/mvp/README.md`](app/
 
 - audience filtering for undergraduate, graduate/professional, faculty, staff, Michigan Medicine, and combined student/employee users;
 - an optional Q1 free-text check performed locally in the browser using fixed, pre-written safety phrases;
-- the pitch-deck questionnaire flow: audience screener followed by Q1 through Q5;
-- deterministic, fixed-rule resource matching;
-- up to three suggested resources, with ties handled consistently;
+- the pitch-deck questionnaire flow: audience screener followed by Q1 through Q5, framed as resource navigation rather than diagnosis;
+- deterministic, reviewable answer-to-resource matching with explicit cross-dimensional bridge rules;
+- up to three suggested resources that have a positive Q3 mapping and finish within one point of the strongest match;
 - a full resource directory available without completing the questionnaire;
 - a fixed urgent-help screen and persistent urgent-help access;
 - no login, database, analytics pipeline, server-side answer collection, or runtime AI model;
 - in-memory answers that disappear when the page is refreshed or closed.
 
-The current matching weights and safety-language list are prototype values and require the professional review described in the technical documents.
+Reviewer Mode presents the fixed scoring contract, bridge behavior, sample cases, and a row-by-row score table for committee review. The current mappings, point values, resource inventory, and safety-language list remain prototype values requiring professional approval.
+
+The public copy uses qualitative social-norm language only. Any numeric campus norm requires an approved U-M source, defined population, content owner, and review date. A proposed governance model asks one staff ambassador or subject-matter reviewer for each well-being dimension to review its questions, mappings, resources, and norms language.
 
 ## Repository structure
 
