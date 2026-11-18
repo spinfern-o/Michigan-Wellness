@@ -9,7 +9,6 @@ The current product is a static, browser-only prototype. It does not require a l
 No installation or build step is required.
 
 1. Open [`app/frontend/mvp/index.html`](app/frontend/mvp/index.html) in a modern browser.
-2. Alternatively, open the root [`MVP/index.html`](MVP/index.html) compatibility path.
 
 The published prototype URL is documented in [`app/frontend/mvp/README.md`](app/frontend/mvp/README.md).
 
@@ -45,7 +44,7 @@ app/
     └── source-materials/    Original project source materials
 ```
 
-Root-level compatibility links preserve the earlier paths, including `index.html`, `pitch-deck/`, `wellness-diagnostic/`, `design/`, `reports/`, `research_notes/`, and the companion brief PDF. Root links are also provided for the MVP and both technical documents.
+Project files live under `app/` so the repository root stays small and unambiguous. The repository does not use root-level symbolic links; use the paths shown above.
 
 ## Technical documents
 
@@ -83,19 +82,14 @@ Any future CNN or other classifier research should remain separate from producti
 
 ## Repository integrity after reorganization
 
-Before this README was updated, all 25 files tracked in the original Git `HEAD` were checked by comparing each original Git blob hash with the content hash resolved through its current path. The result was:
+Before the reorganization was committed, all 25 files tracked in the original Git `HEAD` were checked by comparing each original Git blob hash with the content at its reorganized destination. There were 0 content-hash mismatches. Existing project files were moved into `app/` without rewriting their internal contents; this README was intentionally updated to document the new layout.
 
-- 25 original tracked files checked;
-- 0 content-hash mismatches;
-- 0 missing original paths;
-- 0 broken compatibility links.
-
-This README is the only original tracked file intentionally edited after that verification. Existing files were reorganized by moving them into `app/`; their internal contents were not rewritten. Compatibility links keep prior paths resolvable.
+Temporary root-level compatibility links used during the reorganization have now been removed so GitHub displays only the real directory structure. Historical files remain available at their corresponding locations under `app/`.
 
 ## Validation performed
 
 - original tracked-file content/hash comparison against Git `HEAD`;
-- compatibility-link and old-path resolution check;
+- reorganized-file destination and content verification;
 - JavaScript syntax check for `app/frontend/mvp/app.js`;
 - PDF render and visual review of the frontend and backend technical documents.
 
