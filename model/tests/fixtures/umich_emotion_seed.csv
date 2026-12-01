@@ -1,0 +1,21 @@
+text,labels,split
+i got the job and i am thrilled,joy,train
+the bus was late again and i am furious,anger,train
+i heard a loud bang behind me and jumped,surprise,train
+the meeting is at noon in the library,neutral,train
+my friend moved away and i feel lonely,sadness,train
+the milk smelled rotten and it was disgusting,disgust,train
+i am nervous about tomorrow's exam,fear,train
+we had a great picnic in the park,joy,train
+i am annoyed that the printer keeps jamming,anger,train
+i will pick up groceries after class,neutral,train
+what a lovely surprise party,joy;surprise,dev
+the long line made me angry,anger,dev
+i walked to the library today,neutral,dev
+i am worried about the storm tonight,fear,dev
+i miss my old neighborhood,sadness,dev
+the soup tasted gross,disgust,dev
+we won the game and i am so happy,joy,test
+the lecture starts at three,neutral,test
+i am upset about the broken laptop,sadness,test
+that rude comment made me mad,anger,test

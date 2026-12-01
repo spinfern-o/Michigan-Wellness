@@ -27,7 +27,12 @@ def load_goemotions(root: Path, split: str) -> list[tuple[str, list[float]]]:
 
 def load_emotion_seed(path: Path, split: str) -> list[tuple[str, list[float]]]:
     with open(path, newline="") as f:
-        return [(r["text"], _multihot(r["labels"].split(";"))) for r in csv.DictReader(f) if r["split"] == split]
+        rows = [r for r in csv.DictReader(f) if r["split"] == split]
+    for r in rows:
+        bad = set(r["labels"].split(";")) - set(LABELS)
+        if bad:
+            raise ValueError(f"unknown label(s) {sorted(bad)} in row {r['text']!r}")
+    return [(r["text"], _multihot(r["labels"].split(";"))) for r in rows]
 
 
 def _crisis_rows(path: Path, split: str) -> list[tuple[str, float]]:

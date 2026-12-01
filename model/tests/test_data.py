@@ -40,3 +40,12 @@ def test_emotion_seed(tmp_path):
     p = tmp_path / "s.csv"
     p.write_text("text,labels,split\nhello,joy;sadness,train\nbye,anger,dev\n")
     assert load_emotion_seed(p, "train") == [("hello", [0, 0, 0, 1, 1, 0, 0])]
+
+
+def test_emotion_seed_unknown_label_raises(tmp_path):
+    import pytest
+
+    p = tmp_path / "s.csv"
+    p.write_text("text,labels,split\nhello there,joyy,train\n")
+    with pytest.raises(ValueError, match="joyy"):
+        load_emotion_seed(p, "train")
