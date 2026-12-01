@@ -51,7 +51,9 @@ def test_cli_emotion_and_crisis_keep_both_metrics(tmp_path):
     m = json.loads((tmp_path / "m.json").read_text())
     assert set(m["emotion"]["per_label_f1"]) >= {"anger", "neutral"}
     assert m["crisis"]["n_test_pos"] == 22 and 0 < m["crisis"]["threshold"] < 1
-    assert m["crisis"]["test_recall"] == 1.0
+    assert set(m["crisis"]) == {"threshold", "dev_recall", "n_dev_pos", "test_recall", "test_fpr", "n_test_pos"}
+    assert m["crisis"]["dev_recall"] == 1.0 and m["crisis"]["n_dev_pos"] >= 20
+    assert 0 <= m["crisis"]["test_recall"] <= 1 and 0 <= m["crisis"]["test_fpr"] <= 1  # measured, not asserted to be 1.0
     assert (tmp_path / "ck" / "vocab.json").exists() and (tmp_path / "ck" / "crisis.pt").exists()
 
 

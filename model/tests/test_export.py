@@ -69,9 +69,10 @@ def test_real_export_refuses_without_enough_crisis_positives(tmp_path):
     m.write_text(json.dumps({"emotion": {}}))
     with pytest.raises(ValueError, match="crisis"):
         export_all(tmp_path / "o", metrics=m)
-    m.write_text(json.dumps({"crisis": {"n_test_pos": 19, "threshold": 0.3}}))
-    with pytest.raises(ValueError, match="20"):
-        export_all(tmp_path / "o", metrics=m)
+    for dev, test in ((19, 25), (25, 19)):
+        m.write_text(json.dumps({"crisis": {"n_dev_pos": dev, "n_test_pos": test, "threshold": 0.3}}))
+        with pytest.raises(ValueError, match="20"):
+            export_all(tmp_path / "o", metrics=m)
 
 
 def test_parity_ids_use_real_vocab(bundle):
