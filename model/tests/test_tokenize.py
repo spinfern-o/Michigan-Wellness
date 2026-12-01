@@ -12,3 +12,5 @@ def test_encode_pad_truncate_unk():
 def test_save_load_roundtrip(tmp_path):
     v = Vocab.build(["a a b b"], size=10, min_count=1); v.save(tmp_path / "v.json")
     assert Vocab.load(tmp_path / "v.json").tokens == v.tokens
+def test_vocab_size_counts_words_only():
+    assert Vocab.build(["b a a", "b a c"], size=1, min_count=1).tokens == ["<pad>", "<unk>", "a"]

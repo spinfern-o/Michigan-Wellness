@@ -27,7 +27,7 @@ class Vocab:
     def build(cls, texts: Iterable[str], size: int = 20000, min_count: int = 2) -> "Vocab":
         counts = Counter(t for x in texts for t in tokenize(x))
         kept = sorted((t for t, c in counts.items() if c >= min_count), key=lambda t: (-counts[t], t))
-        return cls(["<pad>", "<unk>"] + kept[: size - 2])
+        return cls(["<pad>", "<unk>"] + kept[:size])
 
     def encode(self, text: str, max_len: int = 64) -> list[int]:
         ids = [self.index.get(t, UNK) for t in tokenize(text)][:max_len]
