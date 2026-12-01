@@ -15,6 +15,7 @@ afterEach(() => vi.restoreAllMocks());
 
 describe('classifier', () => {
   it('matches Python probabilities', async () => {
+    expect(parity).toHaveLength(11);
     const c = await createClassifier({ loadBytes, loadJson });
     for (const e of parity) {
       const r = await c.classify(e.text);
@@ -65,5 +66,24 @@ describe('classifier', () => {
     const bad = async () => { throw new Error('404'); };
     expect(await createClassifier({ loadBytes: bad, loadJson })).toBeNull();
     expect(await createClassifier({ loadBytes, loadJson: bad })).toBeNull();
+  });
+
+  it('resolves zeros without running when text is undefined or null', async () => {
+    const c = await createClassifier({ loadBytes, loadJson });
+    for (const t of [undefined, null]) {
+      const r = await c.classify(t);
+      expect(r.crisisScore).toBe(0);
+      expect(Object.values(r.emotions)).toEqual(Array(7).fill(0));
+    }
+  });
+
+  it('resolves null when meta is invalid', async () => {
+    const meta = await loadJson('meta.json');
+    const bad = [{ crisisThreshold: 0 }, { crisisThreshold: 1 }, { crisisThreshold: '0.5' }, { crisisThreshold: NaN },
+      { labels: meta.labels.slice(1) }, { maxLen: 32 }];
+    for (const o of bad) {
+      const lj = async (n) => (n === 'meta.json' ? { ...meta, ...o } : loadJson(n));
+      expect(await createClassifier({ loadBytes, loadJson: lj }), JSON.stringify(o)).toBeNull();
+    }
   });
 });
