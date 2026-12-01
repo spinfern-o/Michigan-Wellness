@@ -83,6 +83,7 @@ def main(argv=None):
     ap.add_argument("--out", type=Path, default=Path("checkpoints"))
     ap.add_argument("--metrics", type=Path, default=Path("export/metrics.json"))
     ap.add_argument("--glove", type=Path, default=Path(".cache/glove.6B.100d.txt"))
+    ap.add_argument("--device", default=None)
     a = ap.parse_args(argv)
     torch.manual_seed(13)
     random.seed(13)
@@ -110,7 +111,7 @@ def main(argv=None):
     model = TextCNN(len(vocab.tokens), len(labels), load_glove(a.glove, vocab))
     tr, dv, te = (_tensors(rows[s], vocab) for s in ("train", "dev", "test"))
     monitor = "macro_f1" if a.task == "emotion" else "bce"
-    res = fit(model, tr, dv, lr=1e-3, epochs=10, patience=2, monitor=monitor)
+    res = fit(model, tr, dv, lr=1e-3, epochs=10, patience=2, monitor=monitor, device=a.device)
     save_ckpt(model, a.out / f"{a.task}.pt", labels, vpath)
 
     p = _predict(model, te[0])
