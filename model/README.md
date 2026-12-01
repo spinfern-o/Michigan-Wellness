@@ -1,0 +1,38 @@
+# Q1 classifier (model/)
+
+Two small CNNs read the optional Q1 free text on the student's device: an emotion network and a crisis network. They output numbers only. Neither has been tested on U-M data yet.
+
+## Run
+
+All commands run from `model/`.
+
+```
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/python -m pytest -q                      # Python tests
+(cd web && npm install && npx vitest run)          # JS tests (ONNX parity, route, tokenizer)
+.venv/bin/python scripts/download.py               # GoEmotions + GloVe into .cache/
+.venv/bin/python -m qcnn.train --task emotion      # -> checkpoints/emotion.pt, export/metrics.json
+.venv/bin/python -m qcnn.finetune                  # optional: fine-tune on data/umich_emotion_seed.csv
+.venv/bin/python -m qcnn.train --task crisis       # -> checkpoints/crisis.pt (threshold picked on dev)
+.venv/bin/python -m qcnn.export --fixture          # tiny test bundle -> web/test/fixtures/ (for parity tests only)
+.venv/bin/python -m qcnn.export                    # real bundle -> web/public/
+```
+
+The real export refuses to run unless `export/metrics.json` has a crisis entry with at least 20 positives in both dev and test (`n_dev_pos`, `n_test_pos`). The crisis threshold is chosen on dev positives; test recall and FPR are reported as measured.
+
+The crisis model ships only after CAPS has reviewed its training examples.
+
+## Hosting
+
+The export writes `emotion.onnx`, `crisis.onnx`, `vocab.json` and `meta.json` (plus `parity.json`) to `model/web/public/`. The default loaders in `web/src/classify.js` fetch `/model/emotion.onnx`, `/model/crisis.onnx`, `/model/vocab.json` and `/model/meta.json`. Serve `public/` at `/model/`, or pass custom `loadBytes` / `loadJson` to `createClassifier`. If any file fails to load, `createClassifier` resolves `null` and the quiz falls back to fixed rules plus keywords.
+
+## Writing the seed CSVs
+
+`data/umich_emotion_seed.csv` and `data/crisis_seed.csv` are empty (header only) until the team writes rows and CAPS reviews the crisis rows. Rules for the crisis file:
+
+- Negatives (label 0) must include sad, stressed and idiom-style sentences the team writes (for example "this exam is killing me", "I'm dead tired after finals"), not only neutral text. Otherwise the model learns "sad means crisis" or "team writing style means crisis".
+- Write positives and negatives in the same style and length range.
+- Dev and test each need at least 20 positives.
+- No real student text, ever.
+
+After filling the seeds, delete `checkpoints/vocab.json` and retrain the emotion and crisis models together. They share one vocabulary, and the exported bundle uses it.
