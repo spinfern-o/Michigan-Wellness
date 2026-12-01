@@ -52,4 +52,15 @@ describe('route', () => {
     expect(ids(route({ ...A, audience: 'prefer-not-to-say' }, [mk('g', { audience: ['employee'] })], opts))).toEqual(['g']));
   test('no eligible candidates gives empty options', () =>
     expect(route(A, [mk('f', { campus: ['flint'] })], opts)).toEqual({ screen: 'results', options: [] }));
+  test('emotion term is capped at 1', () => {
+    const rs = [mk('y', { emotions: ['sadness', 'anger', 'fear', 'disgust'] }), mk('x', { subtopics: ['anxiety'] })];
+    const model = { emotions: { ...Z, sadness: 1, anger: 1, fear: 1, disgust: 1 }, crisisScore: 0 };
+    expect(ids(route(A, rs, { ...opts, model }))).toEqual(['x', 'y']);
+  });
+  test('q4 not-sure never earns the support bonus', () => {
+    const rs = [mk('a'), mk('z', { supportType: ['not-sure'] })];
+    expect(ids(route({ ...A, q4: 'not-sure' }, rs, opts))).toEqual(['a', 'z']);
+  });
+  test('crisis wins over something-else', () =>
+    expect(route({ ...A, q3: 'something-else' }, R, { ...opts, keywordHit: true }).screen).toBe('crisis'));
 });

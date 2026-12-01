@@ -7,7 +7,7 @@ export function route(answers, resources, { keywordHit, model, crisisThreshold }
   const score = (r) => {
     let s = 0;
     if (r.subtopics.includes(answers.q3)) s += 3;
-    if (r.supportType.includes(answers.q4)) s += 2;
+    if (answers.q4 !== 'not-sure' && r.supportType.includes(answers.q4)) s += 2;
     if (r.speed.includes(answers.q5)) s += 1;
     if (model) {
       const sum = r.emotions.filter((e) => e !== 'neutral').reduce((t, e) => t + (model.emotions[e] || 0), 0);
