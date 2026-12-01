@@ -9,7 +9,7 @@
     "neutral"
   ],
   "maxLen": 64,
-  "crisisThreshold": 0.51,
+  "crisisThreshold": 0.52,
   "version": "fixture",
-  "opset": 17
+  "opset": 20
 }

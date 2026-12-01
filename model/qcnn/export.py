@@ -12,7 +12,6 @@ from qcnn.tokenize import Vocab, tokenize
 from qcnn.train import main as train_main
 
 MAX_LEN = 64
-OPSET = 17
 HERE = Path(__file__).resolve().parent.parent
 FIXTURES = HERE / "tests" / "fixtures"
 PARITY_TEXTS = ["", "   ", "🙂🙂", "I CAN’T do this anymore", "this exam is killing me lol",
@@ -29,9 +28,10 @@ def predict(model, vocab: Vocab, text: str) -> list[float]:
 
 
 def _to_onnx(model, path: Path) -> int:
-    torch.onnx.export(model.eval(), (torch.zeros(1, MAX_LEN, dtype=torch.int64),), str(path),
-                      input_names=["ids"], output_names=["probs"], opset_version=OPSET, dynamo=False)
-    return OPSET
+    prog = torch.onnx.export(model.eval(), (torch.zeros(1, MAX_LEN, dtype=torch.int64),),
+                             input_names=["ids"], output_names=["probs"], dynamo=True)
+    prog.save(str(path))
+    return prog.model.opset_imports[""]
 
 
 def _write(out: Path, emo_pt: Path, cri_pt: Path, threshold: float, version: str) -> None:
@@ -65,6 +65,11 @@ def fixture_export(out: Path) -> None:
     global _fixture_ckpts
     tmp = Path(tempfile.mkdtemp())
     _fixture_ckpts = tmp / "ck"
+    from qcnn.data import _crisis_rows, load_emotion_seed, load_goemotions
+    _fixture_ckpts.mkdir(parents=True)
+    texts = [t for t, _ in load_goemotions(FIXTURES / "goemotions_tiny", "train") + load_emotion_seed(FIXTURES / "umich_emotion_seed.csv", "train")]
+    texts += [t for t, _ in _crisis_rows(FIXTURES / "crisis_seed.csv", "train")] + PARITY_TEXTS
+    Vocab.build(texts, min_count=1).save(_fixture_ckpts / "vocab.json")  # train.main reuses an existing vocab
     for task in ("emotion", "crisis"):
         train_main(["--task", task, "--cache", str(FIXTURES / "goemotions_tiny"), "--seed-dir", str(FIXTURES),
                     "--out", str(_fixture_ckpts), "--metrics", str(tmp / "m.json"), "--glove", str(FIXTURES / "glove_tiny.txt")])
