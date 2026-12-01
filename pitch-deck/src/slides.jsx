@@ -180,7 +180,7 @@ export const slides = [
     say: 'Walk the table; do not read it. The prototype is on hand.',
     notes: [
       'Purpose: make the quiz feel short, safe and non-clinical.',
-      'Q1 is optional. A small on-device model reads it for crisis language and an emotion estimate; nothing is stored. Q2: up to three dimensions, one biggest focus. Choosing dimensions does not change the score. Q3: tailored follow-up. Q4: support type. Q5: pace.',
+      'Q1 is optional. Two small on-device models read it, one for crisis language and one for emotion; nothing is stored. Q2: up to three dimensions, one biggest focus. Choosing dimensions does not change the score. Q3: tailored follow-up. Q4: support type. Q5: pace.',
       '“Something else” is a button. People still answer Q4 and Q5 and get browse-by-dimension results with an explanatory message.',
       'No offices are named in any question.',
       'Do not claim a completion time until real users have been timed.',
@@ -196,7 +196,7 @@ export const slides = [
           size={21}
           rows={[
             ['Who are you?', 'Undergraduate · Graduate/professional · Faculty · Staff · Michigan Medicine employee · Student and employee · Prefer not to say', 'Filters by audience only. Not stored.'],
-            ['Q1', 'How are you today? (optional, 1–2 sentences)', 'Not stored. Read on your device for crisis language and an emotion estimate.'],
+            ['Q1', 'How are you today? (optional, 1–2 sentences)', 'Not stored. Read on your device for crisis language and emotion.'],
             ['Q2', 'What’s taking up the most room right now? Choose up to 3, and mark one as your biggest focus.', 'Routing only. Does not change the score.'],
             ['Q3', 'A short, neutral follow-up for the biggest focus, always with a “Something else” button', 'Scored, and carries the most weight.'],
             ['Q4', 'What kind of support sounds good? Talk to someone · On my own · Connect with people · Practical help · Not sure', 'Scored.'],
@@ -210,7 +210,7 @@ export const slides = [
   // 5
   {
     title: 'How a recommendation is made', bg: 'cream',
-    say: '“Fixed rules decide what you see. A small model only adds an emotion estimate.”',
+    say: '“Fixed rules decide what you see. Two small models on your device add crisis checks and break ties between equal matches.”',
     notes: [
       'Purpose: answer “how does a person get from answers to a recommendation, and who validated that?”',
       'Every resource carries tags: dimension, sub-topic, support type, speed, audience, campus.',
@@ -240,7 +240,7 @@ export const slides = [
           <Arrow />
           <Glass tone="navy" className="p-10 flex flex-col justify-center">
             <CardHead>Tag matching</CardHead>
-            <Body>Each resource is tagged once by dimension, sub-topic, support type, speed, audience, campus and emotion. The score is a fixed, written-down weighted match of your answers plus the emotion estimated from Q1, and the same inputs always give the same results.</Body>
+            <Body>Each resource is tagged once by dimension, sub-topic, support type, speed, audience, campus and emotion. The score is a fixed, written-down weighted match of your answers. The emotion estimated from Q1 only breaks ties between equally scored resources, and the same inputs always give the same results.</Body>
             <p className="mt-5 text-[19px] text-maize">The weights are placeholders, to be set with professional reviewers.</p>
           </Glass>
           <Arrow />
@@ -270,14 +270,14 @@ export const slides = [
     say: 'Lead with: “Nothing in this tool writes text.” Then crisis handling.',
     notes: [
       'Purpose: put the room’s biggest worry to rest. Nothing in this tool can say the wrong thing.',
-      'Fixed rules decide every recommendation; one small on-device model adds an emotion estimate and a crisis check, and the tool never talks.',
+      'Fixed rules decide every recommendation; two small on-device models break ties and add a crisis check, and the tool never talks.',
       'Every word is pre-written and reviewed, so the tool cannot affirm self-harm or say anything unexpected.',
       'Crisis language in Q1 triggers a fixed screen with 988, CAPS and emergency resources, and the person can continue. A crisis link is on every screen. Detection is a backstop, not a guarantee. Say so plainly.',
       'A permanent note under the Q1 box: “This box isn’t read or answered by anyone. If you need help now, call or text 988.”',
       'Options, never directives. No severity labels, no diagnosis, and a short disclaimer.',
       'Minimal data: nothing is stored in the MVP. Later data only if a privacy review allows it.',
       'Reviews we are asking for: clinical, privacy, legal (FERPA, health data), IT security, and counsel sign-off. We are not lawyers; present these as questions, not approvals.',
-      'The on-device model never writes text, and emotion adds at most 1 point while a Q3 match is worth 3. Later growth: anonymous trends only.',
+      'The on-device models never write text, and emotion only breaks ties between equally scored resources. Neither model has been tested on U-M data yet. Later growth: retraining on U-M data, more questions, anonymous trends.',
       'On-device checking of Q1: the prototype owner must confirm this is buildable before we claim it. [Verify]',
       'Keep exact data-handling detail for the notes and Q&A; the slide stays general on that point, as decided.',
     ],
@@ -287,7 +287,7 @@ export const slides = [
         <Title className="mb-10">Nothing in this tool can say the wrong thing.</Title>
         <div className="grid grid-cols-3 gap-7">
           {[
-            ['Fixed rules decide', 'Every recommendation is a weighted lookup. A small model on your device adds an emotion estimate; it never writes text.'],
+            ['Fixed rules decide', 'Every recommendation is a weighted lookup. Small models on your device break ties between equal matches and add a crisis check; they never write text.'],
             ['Every word is pre-written', 'Every word is written and reviewed ahead of time. Nothing is generated on the fly.'],
             ['Crisis screen', 'Crisis language in Q1 shows a fixed screen with 988, CAPS and emergency help. The person can continue.'],
             ['Help on every screen', 'Detection is a backstop, not a guarantee, so a crisis link is always visible.'],
@@ -300,7 +300,7 @@ export const slides = [
             </Glass>
           ))}
         </div>
-        <Strip>One small model runs on your device. It flags crisis language and estimates emotion from Q1, it never writes a reply, and nothing you type leaves your device.</Strip>
+        <Strip>Two small models run on your device. They flag crisis language and estimate emotion from Q1, they never write a reply, and nothing you type leaves your device.</Strip>
       </div>
     ),
   },
@@ -434,7 +434,7 @@ export const slides = [
     say: '“Start small and safe. Grow with the people who use it.”',
     notes: [
       'Purpose: show how the project grows and adapts and what it will need, without dates.',
-      'Growth points log: deeper question bank; sister campuses and wider audiences; safer uses of the Q1 reflection; AI for anonymous trends only; a feedback form; all-of-campus Spiritual and Environmental resources; possibly a small local crisis-detection model.',
+      'Growth points log: deeper question bank; sister campuses and wider audiences; safer uses of the Q1 reflection; retraining the on-device classifier on U-M data once CAPS-reviewed examples exist; anonymous trends only; a feedback form; all-of-campus Spiritual and Environmental resources.',
       'What we will need from people: reviewers, privacy and legal guidance, the app team, and local teams.',
       'Student turnover: a documented handoff and a recruiting plan for new student maintainers. Units own their own pages. (The team still needs to confirm this.)',
       'How we keep adapting: reviews when new resources arrive and every few months, and a feedback form later.',
@@ -448,9 +448,9 @@ export const slides = [
           cols={['20%', '50%', '30%']}
           size={22}
           rows={[
-            ['1 · MVP', 'Quiz and suggestions for Ann Arbor students and employees on the Tools & Resources page. It runs on fixed rules plus one small on-device model, and stores nothing.', 'Clinical review; privacy and legal review; action team approval'],
+            ['1 · MVP', 'Quiz and suggestions for Ann Arbor students and employees on the Tools & Resources page. It runs on fixed rules plus two small on-device models, and stores nothing.', 'Clinical review; privacy and legal review; action team approval'],
             ['2 · Michigan App', 'The same tool, added to the app’s Well-Being tab. Anonymous usage data and a feedback form, if privacy review allows.', 'App team agreement; privacy sign-off'],
-            ['3 · Deeper', 'A bigger question bank, all-of-campus resources and more audiences. Any further AI is for anonymous trends only.', 'Usage evidence; clinician-validated test data'],
+            ['3 · Deeper', 'A bigger question bank, all-of-campus resources and more audiences. Growth is retraining on U-M data, more questions and anonymous trends.', 'Usage evidence; clinician-validated test data'],
             ['4 · Beyond Ann Arbor', 'Flint and Dearborn, then peer institutions with less funding.', 'Local resource lists; partner buy-in'],
           ]}
         />
@@ -514,8 +514,8 @@ export const slides = [
           size={22}
           rows={[
             ['What happens when someone types something alarming?', 'A fixed, pre-written screen with 988 and CAPS appears. The tool never writes a reply, so it can’t affirm self-harm.'],
-            ['How is this not ChatGPT making decisions?', 'It isn’t a chatbot. A small classifier on your device scores Q1, a published scoring table decides, and nothing generates text.'],
-            ['AI is too agreeable on health topics.', 'That risk comes from generative AI, which we don’t use. Our model outputs scores, never words.'],
+            ['How is this not ChatGPT making decisions?', 'It isn’t a chatbot. Two small classifiers on your device score Q1, a published scoring table decides, emotion only breaks ties, and nothing generates text.'],
+            ['AI is too agreeable on health topics.', 'That risk comes from generative AI, which we don’t use. Our models output scores, never words.'],
             ['What if the detection misses something?', 'It can. That’s why a crisis link is on every screen, a permanent note sits under the box, and professionals review the phrase list and the model’s test cases.'],
             ['What do you store?', 'Nothing in the MVP. There are no accounts and no saved answers.'],
             ['Is this medical advice?', 'No. It doesn’t diagnose or assess severity. It points to existing university resources.'],
