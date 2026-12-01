@@ -34,9 +34,9 @@ def pick_threshold(scores: list[float], labels: list[int]) -> float:
 
 
 def fit(model, train, dev, *, lr: float, epochs: int, patience: int,
-        monitor: Literal["macro_f1", "bce"], batch: int = 64) -> dict:
+        monitor: Literal["macro_f1", "bce"], batch: int = 64, device: str | None = None) -> dict:
     """train/dev are (ids LongTensor [N,L], targets FloatTensor [N,K]). Restores the best state."""
-    dev_ = "mps" if torch.backends.mps.is_available() else "cpu"
+    dev_ = device or ("mps" if torch.backends.mps.is_available() else "cpu")
     model.to(dev_)
     opt = torch.optim.Adam(model.parameters(), lr=lr)
     g = torch.Generator().manual_seed(13)

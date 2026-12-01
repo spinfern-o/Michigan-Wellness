@@ -10,7 +10,7 @@ from qcnn.tokenize import Vocab
 from qcnn.train import _predict, _tensors, fit, macro_f1
 
 
-def finetune(ckpt_in: Path, seed_csv: Path, ckpt_out: Path) -> dict:
+def finetune(ckpt_in: Path, seed_csv: Path, ckpt_out: Path, device: str | None = None) -> dict:
     """Fine-tune on U-M seed rows. The vocab is never rebuilt: unseen words stay UNK."""
     rows = {s: load_emotion_seed(seed_csv, s) for s in ("train", "dev", "test")}
     for s in ("train", "dev"):
@@ -20,7 +20,7 @@ def finetune(ckpt_in: Path, seed_csv: Path, ckpt_out: Path) -> dict:
     model, ck = load_ckpt(ckpt_in)
     vocab = Vocab.load(ck["vocab_path"])
     tr, dv = (_tensors(rows[s], vocab) for s in ("train", "dev"))
-    res = fit(model, tr, dv, lr=1e-4, epochs=5, patience=2, monitor="macro_f1")
+    res = fit(model, tr, dv, lr=1e-4, epochs=5, patience=2, monitor="macro_f1", device=device)
     save_ckpt(model, ckpt_out, ck["labels"], ck["vocab_path"])
     out = {"best_dev": res["best"], "epochs": res["epochs"]}
     if rows["test"]:

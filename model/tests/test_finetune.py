@@ -10,7 +10,7 @@ from qcnn.data import LABELS, load_emotion_seed
 from qcnn.finetune import finetune
 from qcnn.model import TextCNN, load_ckpt, save_ckpt
 from qcnn.tokenize import Vocab
-from qcnn.train import _tensors
+from qcnn.train import _tensors, macro_f1
 
 SEED = Path(__file__).parent / "fixtures" / "umich_emotion_seed.csv"
 
@@ -26,17 +26,18 @@ def ckpt(tmp_path):
 
 def test_finetune_writes_ckpt_with_same_vocab(ckpt):
     out = ckpt / "out.pt"
-    finetune(ckpt / "in.pt", SEED, out)
-    assert load_ckpt(out)[1]["vocab_path"] == load_ckpt(ckpt / "in.pt")[1]["vocab_path"]
+    finetune(ckpt / "in.pt", SEED, out, device="cpu")
+    assert load_ckpt(out)[1]["vocab_path"] == str(ckpt / "vocab.json")
 
 
-def test_dev_loss_not_worse(ckpt):
+def test_best_dev_matches_saved_ckpt_and_weights_changed(ckpt):
     out = ckpt / "out.pt"
-    finetune(ckpt / "in.pt", SEED, out)
-    vocab = Vocab.load(ckpt / "vocab.json")
-    x, y = _tensors(load_emotion_seed(SEED, "dev"), vocab)
-    loss = lambda p: torch.nn.functional.binary_cross_entropy(load_ckpt(p)[0](x), y).item()
-    assert loss(out) <= loss(ckpt / "in.pt")
+    res = finetune(ckpt / "in.pt", SEED, out, device="cpu")
+    x, y = _tensors(load_emotion_seed(SEED, "dev"), Vocab.load(ckpt / "vocab.json"))
+    m_out, m_in = load_ckpt(out)[0], load_ckpt(ckpt / "in.pt")[0]
+    with torch.no_grad():
+        assert macro_f1(m_out(x), y) == pytest.approx(res["best_dev"])
+    assert any(not torch.equal(a, b) for a, b in zip(m_out.state_dict().values(), m_in.state_dict().values()))
 
 
 def test_header_only_seed_exits_without_ckpt(ckpt):
