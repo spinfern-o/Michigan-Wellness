@@ -450,7 +450,7 @@ export const slides = [
           rows={[
             ['1 · MVP', 'Quiz and suggestions for Ann Arbor students and employees on the Tools & Resources page. It runs on fixed rules plus one small on-device model, and stores nothing.', 'Clinical review; privacy and legal review; action team approval'],
             ['2 · Michigan App', 'The same tool, added to the app’s Well-Being tab. Anonymous usage data and a feedback form, if privacy review allows.', 'App team agreement; privacy sign-off'],
-            ['3 · Deeper', 'A bigger question bank, all-of-campus resources and more audiences. AI for anonymous trends only.', 'Usage evidence; clinician-validated test data'],
+            ['3 · Deeper', 'A bigger question bank, all-of-campus resources and more audiences. Any further AI is for anonymous trends only.', 'Usage evidence; clinician-validated test data'],
             ['4 · Beyond Ann Arbor', 'Flint and Dearborn, then peer institutions with less funding.', 'Local resource lists; partner buy-in'],
           ]}
         />
@@ -514,8 +514,8 @@ export const slides = [
           size={22}
           rows={[
             ['What happens when someone types something alarming?', 'A fixed, pre-written screen with 988 and CAPS appears. The tool never writes a reply, so it can’t affirm self-harm.'],
-            ['How is this not ChatGPT making decisions?', 'It isn\'t a chatbot. A small classifier on your device scores Q1, a published scoring table decides, and nothing generates text.'],
-            ['AI is too agreeable on health topics.', 'That risk comes from generative AI, which we don\'t use. Our model outputs scores, never words.'],
+            ['How is this not ChatGPT making decisions?', 'It isn’t a chatbot. A small classifier on your device scores Q1, a published scoring table decides, and nothing generates text.'],
+            ['AI is too agreeable on health topics.', 'That risk comes from generative AI, which we don’t use. Our model outputs scores, never words.'],
             ['What if the detection misses something?', 'It can. That’s why a crisis link is on every screen, a permanent note sits under the box, and professionals review the phrase list and the model’s test cases.'],
             ['What do you store?', 'Nothing in the MVP. There are no accounts and no saved answers.'],
             ['Is this medical advice?', 'No. It doesn’t diagnose or assess severity. It points to existing university resources.'],
