@@ -42,6 +42,18 @@ describe('classifier', () => {
     expect(run).toHaveBeenCalledTimes(2);
   });
 
+  it('resolves null when a session run rejects', async () => {
+    const create = ort.InferenceSession.create.bind(ort.InferenceSession);
+    let n = 0;
+    vi.spyOn(ort.InferenceSession, 'create').mockImplementation(async (...a) => {
+      const s = await create(...a);
+      if (n++ === 1) s.run = async () => { throw new Error('boom'); };
+      return s;
+    });
+    const c = await createClassifier({ loadBytes, loadJson });
+    expect(await c.classify('i am happy')).toBeNull();
+  });
+
   it('makes no network request on classify', async () => {
     const c = await createClassifier({ loadBytes, loadJson });
     const f = vi.spyOn(globalThis, 'fetch');

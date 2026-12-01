@@ -24,7 +24,12 @@ export async function createClassifier({ loadBytes, loadJson } = defaults) {
       const tokens = tokenize(text);
       if (!tokens.length) return { emotions: Object.fromEntries(meta.labels.map((l) => [l, 0])), crisisScore: 0 };
       const ids = encode(tokens, index, meta.maxLen);
-      const [e, c] = await Promise.all([run(emotion, ids), run(crisis, ids)]);
+      let e, c;
+      try {
+        [e, c] = await Promise.all([run(emotion, ids), run(crisis, ids)]);
+      } catch {
+        return null; // rules-only fallback
+      }
       return { emotions: Object.fromEntries(meta.labels.map((l, i) => [l, e[i]])), crisisScore: c[0] };
     };
     return { classify, meta };
