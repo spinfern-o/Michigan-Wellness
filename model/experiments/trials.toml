@@ -191,3 +191,32 @@ tokenizer = "sklearn"
 C = 100.0
 use_seed = false
 augment = ["campus_situations.csv", "explicit_feelings.csv", "implied_feelings.csv"]
+
+[[batch]]
+id = 8
+category = "data"
+hypothesis = "t26's weakest labels are joy (0.585) and sadness (0.619): it misses feelings shown through a reaction instead of a feeling word (grinning, snapped, mind went blank) and reads warm or lonely moments as anger, surprise or fear, so blind rows that show every label through reactions, blind joy and sadness rows built from shared people and objects, or both, should teach those cues over topic words."
+[[batch.trial]]
+id = "t29"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "reaction_cues.csv"]
+[[batch.trial]]
+id = "t30"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv"]
+[[batch.trial]]
+id = "t31"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "reaction_cues.csv", "joy_sadness.csv"]
+[[batch.trial]]
+id = "t32"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "explicit_feelings.csv", "reaction_cues.csv", "joy_sadness.csv"]
