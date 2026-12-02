@@ -272,3 +272,32 @@ family = "tfidf_lr"
 tokenizer = "sklearn"
 C = 100.0
 augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv"]
+
+[[batch]]
+id = 11
+category = "data"
+hypothesis = "t39's weakest labels are joy (0.683) and surprise (0.732): sadness fires on joy, surprise and fear rows that mention home, family, childhood or old friends while joy fires on sadness rows about family meals and shows, and 7 low-key rows whose feeling arrives only in a short closing phrase or reaction still score under the cutoff on every label, so blind rows that put home, family and past words under joy, surprise, fear and anger as well as sadness, blind rows with a plain setup and a short trailing feeling for every label, both, or the home rows in place of joy_sadness should stop those words from belonging to sadness and lift the quiet rows."
+[[batch.trial]]
+id = "t40"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "home_and_past.csv"]
+[[batch.trial]]
+id = "t41"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv"]
+[[batch.trial]]
+id = "t42"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "home_and_past.csv", "trailing_feelings.csv"]
+[[batch.trial]]
+id = "t43"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "home_and_past.csv"]
