@@ -456,3 +456,33 @@ id = "t65"
 family = "encoder_lr"
 C = 3.0
 augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+
+[[batch]]
+id = 18
+category = "encoder"
+hypothesis = "t44's errors follow topic words or miss implied feelings, and per-label cutoffs lifted the encoder to 0.808 at C=1 but not at C=10, leaving surprise over-firing (11 false positives at a 0.20 cutoff) and anger and sadness under-firing (6 and 5 misses), so per-label cutoffs at C=0.3 and C=3 should show whether a softer or sharper fit separates those, and balanced class weights with per-label cutoffs at C=1 and C=0.3 should lift the missed anger and sadness rows now that each label picks its own cutoff."
+[[batch.trial]]
+id = "t66"
+family = "encoder_lr"
+C = 0.3
+threshold_mode = "per_label"
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+[[batch.trial]]
+id = "t67"
+family = "encoder_lr"
+C = 3.0
+threshold_mode = "per_label"
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+[[batch.trial]]
+id = "t68"
+family = "encoder_lr"
+class_weight = "balanced"
+threshold_mode = "per_label"
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+[[batch.trial]]
+id = "t69"
+family = "encoder_lr"
+C = 0.3
+class_weight = "balanced"
+threshold_mode = "per_label"
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
