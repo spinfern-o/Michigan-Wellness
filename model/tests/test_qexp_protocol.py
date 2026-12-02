@@ -108,7 +108,7 @@ def test_check_frozen_allows_appends(gated_protocol):
 
 def test_check_frozen_requires_tag(gated_protocol):
     git(gated_protocol["_root"], "tag", "-d", gated_protocol["freeze"]["tag"])
-    with pytest.raises(RuntimeError, match="exp-freeze-1"):
+    with pytest.raises(RuntimeError, match=gated_protocol["freeze"]["tag"]):
         check_frozen(gated_protocol)
 
 
