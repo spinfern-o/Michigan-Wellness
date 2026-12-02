@@ -1,16 +1,30 @@
 """Run a frozen tfidf_lr model in the browser: export it to JSON, score that JSON in Python exactly as
 web/src/tfidf.js does, and write the deploy bundle and parity fixtures."""
+import argparse
+import json
 import math
 import re
+import shutil
 from collections import Counter
+from datetime import date
+from pathlib import Path
 
 import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import FeatureUnion
 
-from qcnn.data import LABELS
-from qcnn.tokenize import tokenize
+from qcnn.data import LABELS, load_emotion_seed
+from qcnn.export import MAX_LEN, PARITY_TEXTS, _to_onnx
+from qcnn.model import load_ckpt
+from qcnn.tokenize import Vocab, tokenize
+from qexp.protocol import load_protocol, resolve, sha256_file
+
+HERE = Path(__file__).resolve().parent.parent
+FIXTURE_CNN = HERE / "web" / "test" / "fixtures"            # tiny CNN bundle the JS tests already use (crisis side)
+FIXTURE_TFIDF = HERE / "web" / "test" / "fixtures-tfidf"    # tiny TF-IDF bundle written by fixture_bundle
+FIXTURE_SEED = HERE / "tests" / "fixtures" / "umich_emotion_seed.csv"
+EMOTION_FILE = "emotion-tfidf.json"
 
 FORMAT = "tfidf_lr/1"
 PY_SPACE = "".join(chr(c) for c in range(0x110000) if chr(c).isspace())  # what str.split() splits on
@@ -100,3 +114,95 @@ def score_exported(doc: dict, texts: list[str]) -> np.ndarray:
 def analyzer_cases(model, texts: list[str]) -> list[dict]:
     an = {name: vec.build_analyzer() for name, vec in _blocks(model)}
     return [{"text": t, **{name: list(f(t)) for name, f in an.items()}} for t in texts]
+
+
+def _opset(onnx_path: Path) -> int:
+    import onnx
+    return next(o.version for o in onnx.load(str(onnx_path)).opset_import if o.domain == "")
+
+
+def _crisis_scores(onnx_path: Path, vocab: Vocab, texts: list[str]) -> list[float]:
+    """Python-side crisis scores from the same ONNX file the browser runs (no tokens -> 0, as classify.js does)."""
+    import onnxruntime as ort
+    sess = ort.InferenceSession(str(onnx_path))
+    return [0.0 if not tokenize(t) else float(sess.run(["probs"], {"ids": np.array([vocab.encode(t, MAX_LEN)], dtype=np.int64)})[0][0][0])
+            for t in texts]
+
+
+def write_bundle(model, out: Path, crisis_onnx: Path, vocab: Path, crisis_threshold: float, version: str,
+                 protocol: dict, parity_texts: list[str]) -> dict[str, str]:
+    """emotion-tfidf.json + crisis.onnx + vocab.json + meta.json + parity.json + analyzer.json; returns {file: sha256}."""
+    b, tol = protocol["browser"], protocol["production"]["ship"]["parity_tolerance"]
+    doc = export_tfidf(model, b["decimals"])
+    blob = json.dumps(doc, ensure_ascii=False, separators=(",", ":")).encode()
+    if len(blob) / 1e6 > b["max_emotion_mb"]:
+        raise ValueError(f"{EMOTION_FILE} is {len(blob) / 1e6:.1f} MB > browser.max_emotion_mb {b['max_emotion_mb']}")
+    emotion = model.predict_proba(parity_texts)
+    drift = float(np.abs(score_exported(doc, parity_texts) - emotion).max())
+    if drift > tol / 10:  # the rounded export must stay well inside the browser parity tolerance
+        raise ValueError(f"exported model drifts {drift:.2e} from Python, more than parity_tolerance/10 = {tol / 10:.0e}")
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / EMOTION_FILE).write_bytes(blob)
+    for src, name in ((Path(crisis_onnx), "crisis.onnx"), (Path(vocab), "vocab.json")):
+        if src.resolve() != (out / name).resolve():
+            shutil.copyfile(src, out / name)
+    meta = {"labels": list(LABELS), "maxLen": MAX_LEN, "crisisThreshold": crisis_threshold, "version": version,
+            "opset": _opset(out / "crisis.onnx"), "emotion": {"type": "tfidf_lr", "file": EMOTION_FILE}, "parityTolerance": tol}
+    (out / "meta.json").write_text(json.dumps(meta, indent=2))
+    v = Vocab.load(out / "vocab.json")
+    crisis = _crisis_scores(out / "crisis.onnx", v, parity_texts)
+    parity = [{"text": t, "ids": v.encode(t, MAX_LEN), "emotion": [float(x) for x in e], "crisis": c}
+              for t, e, c in zip(parity_texts, emotion, crisis)]
+    (out / "parity.json").write_text(json.dumps(parity, indent=1, ensure_ascii=False))
+    (out / "analyzer.json").write_text(json.dumps(analyzer_cases(model, ANALYZER_CASES), indent=1, ensure_ascii=False))
+    return {f.name: sha256_file(f) for f in sorted(out.iterdir()) if f.is_file()}
+
+
+def bundle(name: str, protocol: dict) -> dict[str, str]:
+    """The deploy bundle for frozen candidate `name` in browser.bundle_dir, with the crisis CNN exported to ONNX."""
+    from qexp.data import _csv_rows
+    from qexp.final import load_frozen
+    report = resolve(protocol, protocol["final_dir"]) / "crisis-report.json"
+    if not report.exists():
+        raise RuntimeError(f"{report} missing: run python -m qexp.crisis first (it sets the crisis threshold)")
+    model, _, _ = load_frozen(resolve(protocol, protocol["frozen_dir"]) / name)
+    net, ck = load_ckpt(resolve(protocol, protocol["crisis"]["checkpoint"]))
+    vp = Path(ck["vocab_path"])
+    out = resolve(protocol, protocol["browser"]["bundle_dir"])
+    out.mkdir(parents=True, exist_ok=True)
+    _to_onnx(net, out / "crisis.onnx")
+    dev = [t for t, _ in _csv_rows(resolve(protocol, protocol["data"]["dev_csv"]))]
+    return write_bundle(model, out, out / "crisis.onnx", vp if vp.is_absolute() else resolve(protocol, str(vp)),
+                        json.loads(report.read_text())["threshold"], f"{name} {date.today().isoformat()}", protocol,
+                        PARITY_TEXTS + ANALYZER_CASES + dev)
+
+
+def fixture_bundle(out: Path, protocol: dict) -> None:
+    """A tiny TF-IDF bundle for the JS tests: trained on the seed fixture, crisis side copied from FIXTURE_CNN."""
+    from qexp.models import build
+    rows = load_emotion_seed(FIXTURE_SEED, "train")
+    cfg = {**protocol["defaults"]["tfidf_lr"], "family": "tfidf_lr", "tokenizer": "sklearn", "features": "word+char", "seed": protocol["seed"]}
+    model = build(cfg).fit([t for t, _ in rows], np.array([y for _, y in rows]) > 0.5)
+    threshold = json.loads((FIXTURE_CNN / "meta.json").read_text())["crisisThreshold"]
+    write_bundle(model, out, FIXTURE_CNN / "crisis.onnx", FIXTURE_CNN / "vocab.json", threshold, "fixture-tfidf", protocol,
+                 PARITY_TEXTS + ANALYZER_CASES)
+
+
+def main(argv=None) -> None:
+    ap = argparse.ArgumentParser(prog="python -m qexp.browser")
+    ap.add_argument("--protocol", type=Path, default=None)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("bundle").add_argument("name")
+    sub.add_parser("fixture")
+    a = ap.parse_args(argv)
+    p = load_protocol(a.protocol) if a.protocol else load_protocol()
+    if a.cmd == "bundle":
+        print(json.dumps(bundle(a.name, p), indent=2))
+    else:
+        fixture_bundle(FIXTURE_TFIDF, p)
+        print(FIXTURE_TFIDF)
+
+
+if __name__ == "__main__":
+    main()

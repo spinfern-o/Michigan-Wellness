@@ -1,0 +1,20 @@
+{
+  "labels": [
+    "anger",
+    "disgust",
+    "fear",
+    "joy",
+    "sadness",
+    "surprise",
+    "neutral"
+  ],
+  "maxLen": 64,
+  "crisisThreshold": 0.53,
+  "version": "fixture-tfidf",
+  "opset": 18,
+  "emotion": {
+    "type": "tfidf_lr",
+    "file": "emotion-tfidf.json"
+  },
+  "parityTolerance": 0.0001
+}

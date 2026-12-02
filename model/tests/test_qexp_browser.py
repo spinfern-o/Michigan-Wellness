@@ -48,3 +48,43 @@ def test_analyzer_cases_match_sklearn(tfidf_model):
     rows = analyzer_cases(tfidf_model, ["DON'T   stop", "🙂 a"])
     assert rows[0]["word"] == ["don", "stop", "don stop"] and rows[1]["word"] == []
     assert rows[1]["char"][:4] == [" 🙂", "🙂 ", " 🙂 ", " a"]   # a padded word shorter than n counts once
+
+
+BUNDLE_FILES = {"emotion-tfidf.json", "crisis.onnx", "vocab.json", "meta.json", "parity.json", "analyzer.json"}
+
+
+@pytest.fixture
+def fixture_dir(tmp_path, fixture_protocol):
+    from qexp.browser import fixture_bundle
+    fixture_bundle(tmp_path / "b", fixture_protocol)
+    return tmp_path / "b"
+
+
+def test_fixture_bundle_files(fixture_dir):
+    import json
+    assert {p.name for p in fixture_dir.iterdir()} == BUNDLE_FILES
+    meta = json.loads((fixture_dir / "meta.json").read_text())
+    assert meta["emotion"] == {"type": "tfidf_lr", "file": "emotion-tfidf.json"} and meta["parityTolerance"] == 1e-4
+    assert meta["labels"] == LABELS and meta["maxLen"] == 64
+    assert len(json.loads((fixture_dir / "parity.json").read_text())) == len(PARITY_TEXTS + ANALYZER_CASES)
+
+
+def test_parity_no_token_rows_are_zero(fixture_dir):
+    import json
+    rows = {r["text"]: r for r in json.loads((fixture_dir / "parity.json").read_text())}
+    for t in ("", "   "):
+        assert rows[t]["emotion"] == [0] * 7 and rows[t]["crisis"] == 0
+
+
+def test_bundle_refuses_oversize(tfidf_model, tmp_path, fixture_protocol):
+    from qexp.browser import FIXTURE_CNN, write_bundle
+    fixture_protocol["browser"]["max_emotion_mb"] = 0.001
+    with pytest.raises(ValueError, match="max_emotion_mb"):
+        write_bundle(tfidf_model, tmp_path / "b", FIXTURE_CNN / "crisis.onnx", FIXTURE_CNN / "vocab.json", 0.5, "t",
+                     fixture_protocol, PARITY_TEXTS)
+
+
+def test_bundle_requires_crisis_report(fixture_protocol):
+    from qexp.browser import bundle
+    with pytest.raises(RuntimeError, match="qexp.crisis"):
+        bundle("cand-x", fixture_protocol)
