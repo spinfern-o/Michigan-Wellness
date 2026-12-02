@@ -1,0 +1,15 @@
+{
+  "labels": [
+    "anger",
+    "disgust",
+    "fear",
+    "joy",
+    "sadness",
+    "surprise",
+    "neutral"
+  ],
+  "maxLen": 64,
+  "crisisThreshold": 0.53,
+  "version": "fixture",
+  "opset": 18
+}

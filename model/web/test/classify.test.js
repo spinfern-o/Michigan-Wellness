@@ -1,0 +1,69 @@
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { readFileSync } from 'node:fs';
+import * as ort from 'onnxruntime-web';
+import { createClassifier } from '../src/classify.js';
+
+ort.env.wasm.numThreads = 1;
+ort.env.wasm.wasmPaths = new URL('../node_modules/onnxruntime-web/dist/', import.meta.url).pathname;
+
+const p = (n) => new URL(`./fixtures/${n}`, import.meta.url);
+const loadBytes = async (n) => new Uint8Array(readFileSync(p(n)));
+const loadJson = async (n) => JSON.parse(readFileSync(p(n), 'utf8'));
+const parity = JSON.parse(readFileSync(p('parity.json'), 'utf8'));
+
+afterEach(() => vi.restoreAllMocks());
+
+describe('classifier', () => {
+  it('matches Python probabilities', async () => {
+    const c = await createClassifier({ loadBytes, loadJson });
+    for (const e of parity) {
+      const r = await c.classify(e.text);
+      c.meta.labels.forEach((l, i) => expect(Math.abs(r.emotions[l] - e.emotion[i]), e.text).toBeLessThan(1e-4));
+      expect(Math.abs(r.crisisScore - e.crisis), e.text).toBeLessThan(1e-4);
+    }
+  });
+
+  it('returns zeros and never runs a session when there are no tokens', async () => {
+    const run = vi.fn();
+    const create = ort.InferenceSession.create.bind(ort.InferenceSession);
+    vi.spyOn(ort.InferenceSession, 'create').mockImplementation(async (...a) => {
+      const s = await create(...a);
+      s.run = (...r) => { run(); return ort.InferenceSession.prototype.run.apply(s, r); };
+      return s;
+    });
+    const c = await createClassifier({ loadBytes, loadJson });
+    for (const t of ['', '   ', '🙂']) {
+      const r = await c.classify(t);
+      expect(r.crisisScore).toBe(0);
+      expect(Object.values(r.emotions)).toEqual(Array(7).fill(0));
+    }
+    expect(run).not.toHaveBeenCalled();
+    await c.classify('i feel sad');
+    expect(run).toHaveBeenCalledTimes(2);
+  });
+
+  it('resolves null when a session run rejects', async () => {
+    const create = ort.InferenceSession.create.bind(ort.InferenceSession);
+    let n = 0;
+    vi.spyOn(ort.InferenceSession, 'create').mockImplementation(async (...a) => {
+      const s = await create(...a);
+      if (n++ === 1) s.run = async () => { throw new Error('boom'); };
+      return s;
+    });
+    const c = await createClassifier({ loadBytes, loadJson });
+    expect(await c.classify('i am happy')).toBeNull();
+  });
+
+  it('makes no network request on classify', async () => {
+    const c = await createClassifier({ loadBytes, loadJson });
+    const f = vi.spyOn(globalThis, 'fetch');
+    await c.classify('i am so stressed about exams');
+    expect(f).not.toHaveBeenCalled();
+  });
+
+  it('resolves null when a loader rejects', async () => {
+    const bad = async () => { throw new Error('404'); };
+    expect(await createClassifier({ loadBytes: bad, loadJson })).toBeNull();
+    expect(await createClassifier({ loadBytes, loadJson: bad })).toBeNull();
+  });
+});

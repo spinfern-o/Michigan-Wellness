@@ -1,0 +1,14 @@
+{
+  "name": "qcnn-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "onnxruntime-web": "^1.31.1"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  }
+}
