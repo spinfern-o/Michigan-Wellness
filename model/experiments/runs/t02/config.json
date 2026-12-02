@@ -1,0 +1,37 @@
+{
+  "config": {
+    "use_seed": true,
+    "goemotions_n": 0,
+    "augment": [],
+    "checkpoint": "experiments/runs/baseline/ckpt/emotion_ft.pt",
+    "checkpoint_sha256": "eff492c26bcdceecb881fd567d2a9528780a9151f98d666163d559c8e337feb5",
+    "threshold_mode": "global",
+    "threshold": 0.5,
+    "id": "t02",
+    "family": "cnn_ckpt",
+    "seed": 13
+  },
+  "config_hash": "af7dfa492f09ac4a",
+  "data_version": "a6404459cbfc",
+  "provenance": {
+    "git_commit": "bc3eee78078f641fc975bdccf08cf783921ff6ea",
+    "git_dirty": true,
+    "python": "3.14.7",
+    "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "packages": {
+      "torch": "2.15.0",
+      "scikit-learn": "1.9.1",
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "pandas": "3.1.2",
+      "onnx": "1.23.2",
+      "onnxruntime": "1.32.0",
+      "sentence-transformers": "6.3.0"
+    },
+    "protocol_sha256": "998c05853209fb6aa528faf60a1dac19d7778476d9d5f75c5f6aec99b33107be"
+  },
+  "augment_sha256": {},
+  "excluded": [
+    "00b4b2b3fda3aa60"
+  ]
+}
