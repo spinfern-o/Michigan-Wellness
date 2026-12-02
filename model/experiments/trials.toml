@@ -103,3 +103,32 @@ family = "tfidf_lr"
 tokenizer = "sklearn"
 C = 100.0
 features = "word"
+
+[[batch]]
+id = 5
+category = "linear"
+hypothesis = "t06's false positives come from whole topic words and phrases (Duderstadt, receipt, loading dock, North Campus) and from surprise firing at 0.4-0.9 while true anger and neutral hits sit near the 0.10 cutoff, so char-only features, unigram-only words, char 2-4 grams that cannot memorize whole names, or per-label cutoffs should cut those false positives without losing the low-scoring true hits."
+[[batch.trial]]
+id = "t17"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+features = "char"
+[[batch.trial]]
+id = "t18"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+word_ngram = [1, 1]
+[[batch.trial]]
+id = "t19"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+char_ngram = [2, 4]
+[[batch.trial]]
+id = "t20"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+threshold_mode = "per_label"
