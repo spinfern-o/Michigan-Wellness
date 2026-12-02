@@ -24,7 +24,15 @@ The crisis model ships only after CAPS has reviewed its training examples.
 
 ## Hosting
 
-The export writes `emotion.onnx`, `crisis.onnx`, `vocab.json` and `meta.json` (plus `parity.json`) to `model/web/public/`. The default loaders in `web/src/classify.js` fetch `/model/emotion.onnx`, `/model/crisis.onnx`, `/model/vocab.json` and `/model/meta.json`. Serve `public/` at `/model/`, or pass custom `loadBytes` / `loadJson` to `createClassifier`. If any file fails to load, `createClassifier` resolves `null` and the quiz falls back to fixed rules plus keywords.
+The browser bundle lives in `model/web/public/`, which is gitignored build output. Serve it at `/model/`, or pass custom `loadBytes` / `loadJson` to `createClassifier`. If any file fails to load, `createClassifier` resolves `null` and the quiz falls back to fixed rules plus keywords.
+
+- **TF-IDF emotion model (current):** `.venv/bin/python -m qexp.browser bundle cand-t44` writes these files:
+  - `emotion-tfidf.json` (about 4 MB, about 1 MB gzipped);
+  - `crisis.onnx`, `vocab.json` and `meta.json` (with `"emotion": {"type": "tfidf_lr", "file": "emotion-tfidf.json"}` and `parityTolerance`);
+  - `parity.json` and `analyzer.json`, which are for tests only and don't need to be served.
+
+  `web/src/tfidf.js` scores emotions with no ONNX session; only the crisis model runs ONNX. To re-check that Python and the browser agree and record the result for the production gate, run `.venv/bin/python -m qexp.browser parity cand-t44`.
+- **CNN emotion model (older bundles):** `.venv/bin/python -m qcnn.export` writes `emotion.onnx` instead, and its `meta.json` has no `emotion` field. `classify.js` still runs these bundles.
 
 ## Writing the seed CSVs
 

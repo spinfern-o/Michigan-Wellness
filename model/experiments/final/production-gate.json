@@ -45,8 +45,8 @@
     "required": "CAPS sign-off file"
   },
   "browser_parity": {
-    "status": "blocked",
-    "value": null,
+    "status": "pass",
+    "value": "pass",
     "required": "|python - browser| <= 0.0001"
   },
   "ready": false

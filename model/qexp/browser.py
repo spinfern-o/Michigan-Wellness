@@ -3,10 +3,12 @@ web/src/tfidf.js does, and write the deploy bundle and parity fixtures."""
 import argparse
 import json
 import math
+import os
 import re
 import shutil
+import subprocess
 from collections import Counter
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 import numpy as np
@@ -189,16 +191,40 @@ def fixture_bundle(out: Path, protocol: dict) -> None:
                  PARITY_TEXTS + ANALYZER_CASES)
 
 
+def record_parity(name: str, protocol: dict, run=subprocess.run) -> dict:
+    """Build the bundle, run the browser parity suites on it, and record browser_parity in final/quiz-effect.json."""
+    hashes = bundle(name, protocol)
+    out = resolve(protocol, protocol["browser"]["bundle_dir"])
+    r = run(["npx", "vitest", "run", "test/classify.test.js", "test/tfidf.test.js"], cwd=HERE / "web",
+            env={**os.environ, "QCNN_BUNDLE_DIR": str(out)}, capture_output=True, text=True)
+    parity = out / "parity.json"
+    rec = {"status": "pass" if r.returncode == 0 else "fail", "candidate": name,
+           "tolerance": protocol["production"]["ship"]["parity_tolerance"],
+           "n_texts": len(json.loads(parity.read_text())) if parity.exists() else None, "bundle_sha256": hashes,
+           "at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+    if r.returncode != 0:
+        rec["detail"] = f"{r.stdout}{r.stderr}"[-2000:]
+    path = resolve(protocol, protocol["final_dir"]) / "quiz-effect.json"
+    data = json.loads(path.read_text()) if path.exists() else {}
+    data["browser_parity"] = rec  # other keys (ranking, crisis) are kept
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2))
+    return rec
+
+
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(prog="python -m qexp.browser")
     ap.add_argument("--protocol", type=Path, default=None)
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("bundle").add_argument("name")
     sub.add_parser("fixture")
+    sub.add_parser("parity").add_argument("name")
     a = ap.parse_args(argv)
     p = load_protocol(a.protocol) if a.protocol else load_protocol()
     if a.cmd == "bundle":
         print(json.dumps(bundle(a.name, p), indent=2))
+    elif a.cmd == "parity":
+        print(json.dumps(record_parity(a.name, p), indent=2))
     else:
         fixture_bundle(FIXTURE_TFIDF, p)
         print(FIXTURE_TFIDF)

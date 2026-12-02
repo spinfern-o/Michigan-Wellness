@@ -88,3 +88,40 @@ def test_bundle_requires_crisis_report(fixture_protocol):
     from qexp.browser import bundle
     with pytest.raises(RuntimeError, match="qexp.crisis"):
         bundle("cand-x", fixture_protocol)
+
+
+def _fake_bundle(protocol):
+    import json
+    from qexp.protocol import resolve
+
+    def fake(name, p):
+        out = resolve(p, p["browser"]["bundle_dir"])
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "parity.json").write_text(json.dumps([{"text": "a"}, {"text": "b"}]))
+        return {"parity.json": "abc"}
+    return fake
+
+
+def test_record_parity_writes_status(fixture_protocol, monkeypatch):
+    import json
+    import subprocess
+    import qexp.browser as br
+    from qexp.protocol import resolve
+    monkeypatch.setattr(br, "bundle", _fake_bundle(fixture_protocol))
+    qe = resolve(fixture_protocol, fixture_protocol["final_dir"]) / "quiz-effect.json"
+    qe.parent.mkdir(parents=True, exist_ok=True)
+    qe.write_text(json.dumps({"ranking": {"status": "blocked"}}))
+    for code, want in ((0, "pass"), (1, "fail")):
+        rec = br.record_parity("cand-t44", fixture_protocol, run=lambda *a, **k: subprocess.CompletedProcess(a, code, "out", "err"))
+        data = json.loads(qe.read_text())
+        assert rec["status"] == want == data["browser_parity"]["status"] and data["ranking"] == {"status": "blocked"}
+        assert rec["candidate"] == "cand-t44" and rec["n_texts"] == 2 and rec["tolerance"] == 1e-4 and rec["bundle_sha256"] == {"parity.json": "abc"}
+
+
+def test_gate_reads_recorded_parity(fixture_protocol, monkeypatch):
+    import subprocess
+    import qexp.browser as br
+    from qexp.final import production_gate
+    monkeypatch.setattr(br, "bundle", _fake_bundle(fixture_protocol))
+    br.record_parity("cand-t44", fixture_protocol, run=lambda *a, **k: subprocess.CompletedProcess(a, 0, "", ""))
+    assert production_gate(fixture_protocol)["browser_parity"]["status"] == "pass"
