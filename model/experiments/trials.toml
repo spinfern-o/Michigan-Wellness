@@ -220,3 +220,32 @@ family = "tfidf_lr"
 tokenizer = "sklearn"
 C = 100.0
 augment = ["campus_situations.csv", "implied_feelings.csv", "explicit_feelings.csv", "reaction_cues.csv", "joy_sadness.csv"]
+
+[[batch]]
+id = 9
+category = "data"
+hypothesis = "t30's weakest labels are joy (0.636) and fear (0.706): the joy_sadness rows put everyday people, meals and gifts only under joy, sadness and neutral, so t30 fires joy on anger and disgust rows about those same people and food and misses fear and anger shown through body reactions or repeated slights, so blind anger, disgust, fear and surprise rows built from the same everyday people and objects should move those words off joy and teach the negative cues."
+[[batch.trial]]
+id = "t33"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv"]
+[[batch.trial]]
+id = "t34"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "reaction_cues.csv", "joy_sadness.csv", "negative_contrast.csv"]
+[[batch.trial]]
+id = "t35"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv"]
+[[batch.trial]]
+id = "t36"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "explicit_feelings.csv", "joy_sadness.csv", "negative_contrast.csv"]
