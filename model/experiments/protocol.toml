@@ -2,6 +2,8 @@ schema = 1
 seed = 13
 runs_dir = "experiments/runs"
 trials = "experiments/trials.toml"
+frozen_dir = "experiments/frozen"
+final_dir = "experiments/final"
 
 [data]
 seed_csv = "data/umich_emotion_seed.csv"      # every split is training data
