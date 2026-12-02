@@ -20,4 +20,5 @@ def test_loop_settings_deny_edits_to_every_frozen_path():
     for path in load_protocol()["freeze"]["frozen"]:
         assert any(r.startswith("Edit(") and path in r for r in deny), path
     assert "Read(./model/data/umich_emotion_eval.csv)" in deny
-    assert all(f"Bash(git {c}:*)" in deny for c in ("tag", "push", "reset", "rebase"))
+    assert all(f"Bash(git {c}:*)" in deny for c in ("tag", "push", "reset", "rebase", "restore", "stash", "clean"))
+    assert "Edit(./model/experiments/runs/**)" in deny and "Edit(./model/experiments/final/**)" in deny

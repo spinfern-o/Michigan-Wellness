@@ -116,3 +116,36 @@ def test_check_frozen_rejects_rewritten_history(gated_protocol):
     git(gated_protocol["_root"], "reset", "-q", "--hard", "HEAD~1")  # drop the tagged commit from HEAD's history
     with pytest.raises(RuntimeError, match="rewritten"):
         check_frozen(gated_protocol)
+
+
+def test_check_frozen_rejects_renamed_confirmation(gated_protocol):
+    root = gated_protocol["_root"]
+    c = root / gated_protocol["runs_dir"] / "confirmations.jsonl"
+    c.write_text('{"trial_id": "t1", "passed": false}\n')
+    _commit(root)
+    git(root, "mv", str(c), str(c.with_name("old.jsonl")))
+    _commit(root)
+    with pytest.raises(RuntimeError, match="confirmations.jsonl"):
+        check_frozen(gated_protocol)
+
+
+def test_check_frozen_rejects_new_file_outside_allowed_paths(gated_protocol):
+    (gated_protocol["_root"] / "numpy.py").write_text("raise SystemExit\n")  # would shadow numpy under python -m
+    _commit(gated_protocol["_root"])
+    with pytest.raises(RuntimeError, match="numpy.py"):
+        check_frozen(gated_protocol)
+
+
+def test_check_frozen_rejects_untracked_file_outside_allowed_paths(gated_protocol):
+    (gated_protocol["_root"] / "sitecustomize.py").write_text("")
+    with pytest.raises(RuntimeError, match="sitecustomize.py"):
+        check_frozen(gated_protocol)
+
+
+def test_check_frozen_allows_tests_and_ignored_names(gated_protocol):
+    root = gated_protocol["_root"]
+    (root / "tests").mkdir(exist_ok=True)
+    (root / "tests" / "test_new.py").write_text("")
+    (root / "data" / ".DS_Store").write_text("finder")
+    _commit(root)
+    check_frozen(gated_protocol)

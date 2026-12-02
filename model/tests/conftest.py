@@ -72,6 +72,8 @@ def gated_protocol(fixture_protocol):
     (root / "experiments").mkdir(exist_ok=True)
     (root / "experiments" / "protocol.toml").write_text(PROTOCOL.read_text())
     (root / p["trials"]).write_text("")
+    for name in (".gitignore", p["lock"]):  # mirror the real repo: ignored caches/locks and the pinned environment
+        shutil.copy(PROTOCOL.parent.parent / name, root / name)
     git(root, "add", "-A")
     git(root, "commit", "-qm", "gated")
     git(root, "tag", p["freeze"]["tag"])

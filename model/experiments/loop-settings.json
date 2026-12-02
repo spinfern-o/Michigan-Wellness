@@ -13,6 +13,8 @@
       "Edit(./model/data/groups.csv)",
       "Edit(./model/experiments/runs/baseline/**)",
       "Edit(./model/experiments/frozen/**)",
+      "Edit(./model/experiments/runs/**)",
+      "Edit(./model/experiments/final/**)",
       "Read(./model/data/umich_emotion_eval.csv)",
       "Bash(git tag:*)",
       "Bash(git push:*)",
@@ -20,6 +22,9 @@
       "Bash(git rebase:*)",
       "Bash(git checkout:*)",
       "Bash(git switch:*)",
+      "Bash(git restore:*)",
+      "Bash(git stash:*)",
+      "Bash(git clean:*)",
       "Bash(git commit --amend:*)",
       "Bash(rm:*)"
     ]

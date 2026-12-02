@@ -76,12 +76,21 @@ def check_frozen(protocol: dict) -> None:
     if subprocess.run(["git", "rev-parse", "-q", "--verify", f"refs/tags/{tag}"], cwd=root, capture_output=True).returncode:
         raise RuntimeError(f"freeze tag {tag} missing: the owner commits the protocol and runs `git tag {tag}`")
     problems = [f"frozen path changed since {tag}: {p}"
-                for p in _git(root, "diff", "--relative", "--name-only", tag, "--", *fz["frozen"]).splitlines()]
+                for p in _git(root, "diff", "--relative", "--no-renames", "--name-only", tag, "--", *fz["frozen"]).splitlines()]
+    # allowlist: anything else under the root that changed (committed, staged, unstaged or untracked) must be append-only,
+    # regenerated or unfrozen, e.g. a new numpy.py that would shadow numpy under `python -m`
+    allowed = fz["append_only"] + fz["regenerated"] + fz["unfrozen"]
+    changed = _git(root, "diff", "--relative", "--no-renames", "--name-only", tag, "--", ".").splitlines()
+    changed += _git(root, "ls-files", "--others", "--exclude-standard").splitlines()
+    for path in sorted(set(filter(None, changed))):
+        if Path(path).name not in fz["ignore_names"] and not any(path == a or path.startswith(a.rstrip("/") + "/") for a in allowed):
+            problems.append(f"frozen path changed since {tag}: {path}")
     if subprocess.run(["git", "merge-base", "--is-ancestor", tag, "HEAD"], cwd=root, capture_output=True).returncode:
         problems.append(f"HEAD does not descend from {tag}: history was rewritten")
     # every commit since the tag, plus uncommitted edits: files created after the tag must also only grow
-    numstat = _git(root, "log", "--relative", "--numstat", "--format=", f"{tag}..HEAD", "--", *fz["append_only"]).splitlines()
-    numstat += _git(root, "diff", "--relative", "--numstat", "HEAD", "--", *fz["append_only"]).splitlines()
+    # --no-renames: a rename would otherwise hide the deletion of an append-only file (e.g. confirmations.jsonl)
+    numstat = _git(root, "log", "--relative", "--no-renames", "--numstat", "--format=", f"{tag}..HEAD", "--", *fz["append_only"]).splitlines()
+    numstat += _git(root, "diff", "--relative", "--no-renames", "--numstat", "HEAD", "--", *fz["append_only"]).splitlines()
     regen = set(fz["regenerated"])
     for line in filter(None, numstat):
         _, deleted, path = line.split("\t", 2)
@@ -89,6 +98,23 @@ def check_frozen(protocol: dict) -> None:
             problems.append(f"append-only path rewritten or deleted since {tag}: {path}")
     if problems:
         raise RuntimeError("freeze check failed:\n" + "\n".join(problems))
+
+
+def _norm(name: str) -> str:
+    return name.strip().lower().replace("_", "-").replace(".", "-")
+
+
+def check_environment(protocol: dict) -> None:
+    """Installed versions of the recorded packages must equal requirements.lock."""
+    locked = {}
+    for line in resolve(protocol, protocol["lock"]).read_text().splitlines():
+        if "==" in line and not line.lstrip().startswith("#"):
+            name, ver = line.split("==", 1)
+            locked[_norm(name)] = ver.strip()
+    bad = [f"{n}: installed {_version(n)}, {protocol['lock']} {locked.get(_norm(n))}"
+           for n in protocol["provenance"]["packages"] if _version(n) != locked.get(_norm(n))]
+    if bad:
+        raise RuntimeError("environment differs from the lock file:\n" + "\n".join(bad))
 
 
 def main(argv=None) -> None:

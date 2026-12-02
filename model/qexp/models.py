@@ -166,6 +166,7 @@ class EncoderLinear:
     def __init__(self, cfg: dict, clf=None):
         _require(cfg, self.RULES)
         self.cfg, self.clf = cfg, clf
+        self.write_cache = True  # final.load_frozen turns this off: holdout text must never be cached in the repo
         key = hashlib.sha256(f"{cfg['model']}@{cfg['revision']}".encode()).hexdigest()[:12]
         self.cache = Path(cfg["cache_dir"]) / f"emb-{key}.npz"
 
@@ -181,6 +182,8 @@ class EncoderLinear:
             first = {i: t for i, t in zip(ids, texts)}
             vecs = _embed([first[i] for i in missing], self.cfg["model"], self.cfg["revision"])
             known.update(zip(missing, vecs))
+            if not self.write_cache:
+                return np.array([known[i] for i in ids])
             self.cache.parent.mkdir(parents=True, exist_ok=True)
             all_ids = list(known)
             np.savez(self.cache, ids=np.array(all_ids), vecs=np.array([known[i] for i in all_ids]))

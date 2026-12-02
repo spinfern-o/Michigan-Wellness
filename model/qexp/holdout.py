@@ -140,6 +140,8 @@ def freeze(d: Path, protocol: dict) -> dict:
         if n < protocol["holdout"]["min_support_per_label"]:
             print(f"warning: {l} has {n} positives, below min_support_per_label {protocol['holdout']['min_support_per_label']}")
     path = resolve(protocol, protocol["holdout"]["lock"])
+    if path.exists():  # re-freezing after an edit would bless the changed gold labels
+        raise FileExistsError(f"{path} exists: the holdout is frozen once; changed files must not be re-frozen")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(lock, indent=2))
     return lock

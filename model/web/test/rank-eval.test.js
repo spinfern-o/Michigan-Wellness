@@ -42,4 +42,8 @@ describe('rankEval', () => {
     expect(r.nullHitAt3).toBe(0);
     expect(r.perModel.m.hitAt3).toBe(0);
   });
+
+  test('a scenario without scores is an error, not a rules-only pass', () => {
+    expect(() => rankEval([mk('a')], [{ id: 's1', answers: A, relevant: [] }], { m: {} })).toThrow(/s1/);
+  });
 });

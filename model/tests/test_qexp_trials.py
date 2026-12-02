@@ -217,3 +217,21 @@ def test_report_and_errors(gated_protocol):
     assert "t01" in (runs(gated_protocol) / "LEADERBOARD.md").read_text()
     rows = list(csv.DictReader(open(errors(gated_protocol, "t01"))))
     assert len(rows) == 35 and rows[0]["text"] and int(rows[0]["wrong"]) >= int(rows[-1]["wrong"])
+
+
+@pytest.mark.parametrize("extra,match", [("goemotion_n = 2000\n", "goemotion_n"), ('threshold_mode = "perlabel"\n', "threshold_mode"),
+                                         ("threshold = 0.0\n", "threshold"), ("seed = 1\n", "seed")])
+def test_validate_rejects_bad_trial_keys(gated_protocol, extra, match):
+    write_trials(gated_protocol, [(1, "linear", [("t01", FAST + extra)])])
+    with pytest.raises(ValueError, match=match):
+        validate(gated_protocol)
+
+
+def test_run_batch_refuses_env_not_matching_lock(gated_protocol):
+    lock = resolve(gated_protocol, gated_protocol["lock"])
+    lock.write_text(lock.read_text().replace("scikit-learn==", "scikit-learn==0.0.0+x"))
+    write_trials(gated_protocol, [(1, "linear", [("t01", FAST)])])
+    commit(gated_protocol)
+    git(gated_protocol["_root"], "tag", "-f", gated_protocol["freeze"]["tag"])  # the frozen lock disagrees with the venv
+    with pytest.raises(RuntimeError, match="scikit-learn"):
+        run_batch(gated_protocol)

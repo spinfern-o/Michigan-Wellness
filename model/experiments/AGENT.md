@@ -23,18 +23,16 @@ Act on `next_action`.
 
 ## 3. `confirm`
 
-```
-.venv/bin/python -m qexp.final freeze <confirm_trial> cand-<confirm_trial>
-.venv/bin/python -m qexp.final confirm cand-<confirm_trial>
-```
+1. `.venv/bin/python -m qexp.final freeze <confirm_trial> cand-<confirm_trial>`, then commit `exp: freeze cand-<confirm_trial>`.
+2. `.venv/bin/python -m qexp.final confirm cand-<confirm_trial>`, then commit `exp: confirm <confirm_trial>`.
 
-Commit `exp: confirm <confirm_trial>`. The result is a benchmark macro-F1 and pass/fail, nothing more. Don't try to learn from benchmark rows: you never see them.
+`confirm` refuses uncommitted state and any trial other than `confirm_trial`. The result is a benchmark macro-F1 and pass/fail, nothing more. Don't try to learn from benchmark rows: you never see them.
 
 ## 4. `stop_*` (`stop_confirmed`, `stop_budget`, `stop_exhausted`)
 
-1. Freeze what isn't frozen yet: the best trial as `cand-<best_trial>`, `t01` as `baseline`, and `t02` as `shipped`.
+1. Freeze what isn't frozen yet: the best trial as `cand-<best_trial>`, `t01` as `baseline`, and `t02` as `shipped`. Commit them (`evaluate` refuses uncommitted state).
 2. Run `.venv/bin/python -m qexp.final evaluate cand-<best_trial> baseline shipped`. This writes the **synthetic** report. The independent report needs `--holdout`, which only a human passes.
-3. Write `experiments/runs/STOP.md`: the stop reason, the best dev score with its CI, the confirmation results, the 3 most common error patterns from `errors.csv`, and a recommendation (better labels, different training data, or a different model).
+3. Write `experiments/STOP.md`: the stop reason, the best dev score with its CI, the confirmation results, the 3 most common error patterns from `errors.csv`, and a recommendation (better labels, different training data, or a different model).
 4. Commit `exp: stop (<reason>)` and end the loop.
 
 ## Idea menu by category
@@ -52,9 +50,10 @@ Change one thing at a time from the current best, unless the hypothesis says oth
 
 ## Never
 
-- Edit any path in `freeze.frozen` (protocol, AGENT.md, loop settings, `qexp/`, `qcnn/`, the data CSVs, MANIFEST, groups, `runs/baseline/`), past batches, committed run records, or anything under `experiments/frozen/`.
+- Edit any path in `freeze.frozen` (protocol, AGENT.md, loop settings, `qexp/`, `qcnn/`, the data CSVs, MANIFEST, groups, `runs/baseline/`), past batches, or anything under `experiments/runs/`, `experiments/frozen/` or `experiments/final/` (the harness writes those).
+- Add or change files anywhere else under `model/`. Only `experiments/trials.toml`, `data/augment/` and `experiments/STOP.md` are yours to write.
 - Open `data/umich_emotion_eval.csv`, or anything outside this repo.
 - Pass `--holdout`, or set any holdout location.
-- Create or move tags, push, rebase, reset, amend, check out other branches, or work on `main`.
+- Create or move tags, push, rebase, reset, restore, stash, clean, amend, check out other branches, or work on `main`.
 
 The harness checks these against the owner's freeze tag. After a violation, `run-batch` refuses to run and git history shows what changed.

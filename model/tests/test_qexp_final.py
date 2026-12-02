@@ -8,37 +8,46 @@ from qcnn.data import LABELS
 from qexp.final import confirm, decision_text, evaluate, freeze, load_frozen
 from qexp.holdout import freeze as freeze_holdout
 from qexp.protocol import resolve, sha256_file
+from qexp.loop import status
 from qexp.trials import load_trials, merge_config, run_trial
 from test_qexp_holdout import ROWS, _write
 
 
+def commit(p, msg="x"):
+    git(p["_root"], "add", "-A")
+    git(p["_root"], "commit", "-qm", msg)
+
+
 @pytest.fixture
 def frozen(gated_protocol):
-    """Two finished fast TF-IDF trials, frozen as cand and baseline."""
+    """Two finished fast TF-IDF trials: the confirmation candidate frozen as cand, the other as baseline; all committed."""
     p = gated_protocol
+    p["search"]["target"] = 0.0  # every finished trial is a confirmation candidate
     (resolve(p, p["trials"])).write_text(
         '[[batch]]\nid = 1\ncategory = "linear"\nhypothesis = "h"\n'
         '[[batch.trial]]\nid = "t01"\nfamily = "tfidf_lr"\nfeatures = "word"\n'
         '[[batch.trial]]\nid = "t02"\nfamily = "tfidf_lr"\nfeatures = "char"\n')
     for t in load_trials(resolve(p, p["trials"])):
         assert run_trial(merge_config(t, p), p, resolve(p, p["runs_dir"]) / t["id"])["status"] == "ok"
-    freeze("t01", "cand", p)
-    freeze("t02", "baseline", p)
+    best = status(p)["confirm_trial"]
+    freeze(best, "cand", p)
+    freeze("t02" if best == "t01" else "t01", "baseline", p)
+    commit(p, "runs and frozen")
     return p
 
 
 def test_freeze_records_everything(frozen):
     d = resolve(frozen, frozen["frozen_dir"]) / "cand"
     meta = json.loads((d / "FROZEN.json").read_text())
-    assert meta["labels"] == LABELS and len(meta["thresholds"]) == 7 and meta["trial_id"] == "t01"
-    assert meta["thresholds"] == json.loads((resolve(frozen, frozen["runs_dir"]) / "t01" / "thresholds.json").read_text())["final"]
+    assert meta["labels"] == LABELS and len(meta["thresholds"]) == 7 and meta["trial_id"] == status(frozen)["confirm_trial"]
+    assert meta["thresholds"] == json.loads((resolve(frozen, frozen["runs_dir"]) / meta["trial_id"] / "thresholds.json").read_text())["final"]
     assert meta["artifacts"] and all(sha256_file(d / f) == h for f, h in meta["artifacts"].items())
     assert {"config", "config_hash", "preprocessing", "data_version", "protocol_sha256", "git_commit"} <= meta.keys()
 
 
 def test_freeze_refuses_overwrite(frozen):
     with pytest.raises(FileExistsError):
-        freeze("t01", "cand", frozen)
+        freeze(status(frozen)["confirm_trial"], "cand", frozen)
 
 
 def test_load_frozen_detects_tampering(frozen):
@@ -50,13 +59,26 @@ def test_load_frozen_detects_tampering(frozen):
 
 
 def test_confirm_appends_and_caps(frozen):
-    for _ in range(frozen["search"]["max_confirmations"]):
-        r = confirm("cand", frozen)
-        assert set(r) == {"name", "trial_id", "macro_f1", "passed"}
+    frozen["search"]["max_confirmations"] = 1
+    trial = status(frozen)["confirm_trial"]
+    r = confirm("cand", frozen)
+    assert set(r) == {"name", "trial_id", "macro_f1", "passed"} and r["trial_id"] == trial
     lines = (resolve(frozen, frozen["runs_dir"]) / "confirmations.jsonl").read_text().splitlines()
-    assert len(lines) == frozen["search"]["max_confirmations"] and json.loads(lines[0])["trial_id"] == "t01"
+    assert len(lines) == 1 and json.loads(lines[0])["trial_id"] == trial
+    commit(frozen)
     with pytest.raises(RuntimeError, match="max_confirmations"):
         confirm("cand", frozen)
+
+
+def test_confirm_requires_current_candidate(frozen):
+    with pytest.raises(RuntimeError, match="confirm_trial"):
+        confirm("baseline", frozen)
+
+
+def test_confirm_refuses_uncommitted_confirmation(frozen):
+    confirm("cand", frozen)
+    with pytest.raises(RuntimeError, match="uncommitted"):
+        confirm("cand", frozen)  # the previous confirmation must be committed first
 
 
 def test_evaluate_synthetic_without_holdout(frozen):
@@ -81,6 +103,7 @@ def test_evaluate_ignores_environment(frozen, monkeypatch):
 
 def test_synthetic_report_records_confirmations(frozen):
     c = confirm("cand", frozen)
+    commit(frozen)
     r = evaluate("cand", ["baseline"], frozen)
     assert r["confirmations_used"] == 1 and r["first_confirmation"] == c["macro_f1"] and "post-selection" in r["post_selection_note"]
 
@@ -91,6 +114,7 @@ def test_evaluate_independent_uses_holdout(frozen, tmp_path_factory):
     _write(d / "annotations.csv", ["response_id", "annotator", "labels"], [(r[0], a, r[4]) for a in ("A", "B") for r in ROWS])
     _write(d / "gold.csv", ["response_id", "labels"], [(r[0], r[4]) for r in ROWS])
     freeze_holdout(d, frozen)
+    commit(frozen)
     r = evaluate("cand", ["baseline"], frozen, holdout=d)
     assert r["evidence"] == "independent" and r["n"] == 6
     assert (resolve(frozen, frozen["final_dir"]) / "independent-report.json").exists()
@@ -163,3 +187,30 @@ def test_missing_signoff_or_parity_blocks(fixture_protocol, kw, gate):
     _gate_inputs(fixture_protocol, **kw)
     g = production_gate(fixture_protocol)
     assert g[gate]["status"] == "blocked" and g["ready"] is False
+
+
+def test_holdout_evaluation_never_writes_embedding_cache(gated_protocol, tmp_path_factory, monkeypatch):
+    import hashlib
+    import numpy as np
+    import qexp.models as models
+    from qexp.audit import row_id
+    monkeypatch.setattr(models, "_embed", lambda texts, m, r: np.array([[b / 255 for b in hashlib.sha256(t.encode()).digest()[:8]] for t in texts]))
+    p = gated_protocol
+    resolve(p, p["trials"]).write_text('[[batch]]\nid = 1\ncategory = "encoder"\nhypothesis = "h"\n'
+                                       '[[batch.trial]]\nid = "e1"\nfamily = "encoder_lr"\n'
+                                       '[[batch.trial]]\nid = "t2"\nfamily = "tfidf_lr"\nfeatures = "word"\n')
+    for t in load_trials(resolve(p, p["trials"])):
+        assert run_trial(merge_config(t, p), p, resolve(p, p["runs_dir"]) / t["id"])["status"] == "ok"
+    freeze("e1", "cand", p)
+    freeze("t2", "baseline", p)
+    d = tmp_path_factory.mktemp("holdout")
+    _write(d / "examples.csv", ["response_id", "participant_id", "scenario_id", "text"], [r[:4] for r in ROWS])
+    _write(d / "annotations.csv", ["response_id", "annotator", "labels"], [(r[0], a, r[4]) for a in ("A", "B") for r in ROWS])
+    _write(d / "gold.csv", ["response_id", "labels"], [(r[0], r[4]) for r in ROWS])
+    freeze_holdout(d, p)
+    commit(p)
+    cache = next(resolve(p, "experiments/cache").glob("emb-*.npz"))
+    before = cache.read_bytes()
+    evaluate("cand", ["baseline"], p, holdout=d)
+    assert cache.read_bytes() == before
+    assert not {row_id(r[3]) for r in ROWS} & set(np.load(cache)["ids"].tolist())

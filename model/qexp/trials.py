@@ -16,10 +16,20 @@ from qcnn.data import LABELS
 from qexp.data import assign_folds, check_data_unchanged, load_pool
 from qexp.metrics import bootstrap, cross_fit, pick_thresholds, score, threshold_grid
 from qexp.models import ConfigError, build
-from qexp.protocol import check_frozen, load_protocol, provenance, require_clean, resolve, sha256_file
+from qexp.protocol import check_environment, check_frozen, load_protocol, provenance, require_clean, resolve, sha256_file
 from qexp.reproduce import reproduce_gate
 
 META = ("batch", "category", "hypothesis")  # batch-level fields, not part of a model config
+TRIAL_KEYS = ("id", "family", "members", "weights")  # allowed besides defaults.all and defaults.<family>
+THRESHOLD_MODES = ("fixed", "global", "per_label")
+
+
+def gates(protocol: dict) -> None:
+    """Shared by run-batch, confirm and evaluate: frozen code/data/protocol, pinned environment, committed records."""
+    check_frozen(protocol)
+    check_environment(protocol)
+    fz = protocol["freeze"]
+    require_clean([resolve(protocol, x) for x in fz["frozen"] + fz["append_only"]])
 
 
 def load_trials(path: Path) -> list[dict]:
@@ -132,8 +142,17 @@ def validate(protocol: dict) -> list[dict]:
         if n > s["batch_size"]:
             problems.append(f"batch {b} has {n} trials > batch_size {s['batch_size']}")
     a = analyze(load_state(protocol), s)
+    d = protocol.get("defaults", {})
     for t in trials:
+        known = set(d.get("all", {})) | set(d.get(t.get("family"), {})) | set(TRIAL_KEYS) | set(META)
+        unknown = sorted(set(t) - known)
+        if unknown:  # a typo like goemotion_n would silently run the defaults and waste budget
+            problems.append(f"{t['id']}: unknown key(s) {unknown}")
         cfg = merge_config(t, protocol)
+        if cfg.get("threshold_mode") not in THRESHOLD_MODES:
+            problems.append(f"{t['id']}: threshold_mode {cfg.get('threshold_mode')!r} not in {THRESHOLD_MODES}")
+        if not isinstance(cfg.get("threshold"), (int, float)) or not 0 < cfg["threshold"] <= 1:
+            problems.append(f"{t['id']}: threshold {cfg.get('threshold')!r} must be in (0, 1]")
         if t["category"] not in s["categories"]:
             problems.append(f"{t['id']}: category {t['category']!r} not in {s['categories']}")
         rec = runs / t["id"] / "config.json"
@@ -166,9 +185,7 @@ def run_batch(protocol: dict) -> list[str]:
             d = runs / t["id"]
             if d.exists() and read_metrics(d) is None:
                 shutil.rmtree(d)
-        check_frozen(protocol)
-        fz = protocol["freeze"]
-        require_clean([resolve(protocol, x) for x in fz["frozen"] + fz["append_only"]])
+        gates(protocol)
         reproduce_gate(protocol)
         check_data_unchanged(protocol)
         trials = validate(protocol)

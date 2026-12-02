@@ -13,7 +13,7 @@ from qexp.holdout import load_holdout
 from qexp.metrics import bootstrap, score
 from qexp.models import build, load_model
 from qexp.protocol import load_protocol, provenance, resolve, sha256_file
-from qexp.trials import read_metrics, resolved
+from qexp.trials import gates, read_metrics, resolved
 
 PREPROCESSING = {"normalize": "qcnn.tokenize.normalize (NFKC, curly apostrophes -> ', lowercase)",
                  "tokenize": "qcnn.tokenize.tokenize ([a-z0-9']+)", "no_token_rule": "no tokens -> all-zero scores",
@@ -54,7 +54,17 @@ def load_frozen(d: Path):
             raise RuntimeError(f"{d / f} changed since it was frozen (sha256 mismatch)")
     if meta["labels"] != LABELS:
         raise RuntimeError(f"{d}: label order {meta['labels']} != {LABELS}")
-    return load_model(d), np.array(meta["thresholds"]), meta
+    model = load_model(d)
+    _read_only_cache(model)
+    return model, np.array(meta["thresholds"]), meta
+
+
+def _read_only_cache(model) -> None:
+    """Frozen models score benchmark, scenario and holdout text: never persist those embeddings."""
+    if hasattr(model, "write_cache"):
+        model.write_cache = False
+    for m in getattr(model, "members", []):
+        _read_only_cache(m)
 
 
 def _benchmark(protocol: dict) -> tuple[list[str], np.ndarray, list[str]]:
@@ -69,11 +79,16 @@ def _confirmations(protocol: dict) -> list[dict]:
 
 
 def confirm(name: str, protocol: dict) -> dict:
+    from qexp.loop import status
+    gates(protocol)  # each confirmation must be committed before the next one runs
     s = protocol["search"]
     used = _confirmations(protocol)
     if len(used) >= s["max_confirmations"]:
         raise RuntimeError(f"all {s['max_confirmations']} benchmark confirmations are used (max_confirmations)")
     model, th, meta = load_frozen(resolve(protocol, protocol["frozen_dir"]) / name)
+    want = status(protocol)["confirm_trial"]
+    if meta["trial_id"] != want:
+        raise RuntimeError(f"{name} is trial {meta['trial_id']}, but the loop's confirm_trial is {want}")
     texts, y, _ = _benchmark(protocol)
     f1 = score(y, model.predict_proba(texts) >= th)["macro_f1"]
     out = {"name": name, "trial_id": meta["trial_id"], "macro_f1": f1, "passed": f1 >= s["target"]}
@@ -112,6 +127,7 @@ def evaluate(candidate: str, baselines: list[str], protocol: dict, holdout: Path
     path = out_dir / f"{evidence}-report.json"
     if path.exists():
         raise RuntimeError(f"{path} already exists: the {evidence} evaluation runs once")
+    gates(protocol)
     texts, y, groups = load_holdout(protocol, holdout) if holdout is not None else _benchmark(protocol)
     frozen = resolve(protocol, protocol["frozen_dir"])
     preds = {}

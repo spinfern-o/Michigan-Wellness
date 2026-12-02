@@ -112,3 +112,10 @@ def test_load_refuses_changed_gold(holdout_dir, fixture_protocol):
     _edit(holdout_dir / "gold.csv", lambda rs: [[r[0], "neutral"] for r in rs])
     with pytest.raises(RuntimeError, match="gold_sha256"):
         load_holdout(fixture_protocol, holdout_dir)
+
+
+def test_freeze_refuses_existing_lock(holdout_dir, fixture_protocol):
+    freeze(holdout_dir, fixture_protocol)
+    _edit(holdout_dir / "gold.csv", lambda rs: [[r[0], "neutral"] for r in rs])
+    with pytest.raises(FileExistsError, match="lock"):
+        freeze(holdout_dir, fixture_protocol)  # re-freezing would bless the edited gold labels

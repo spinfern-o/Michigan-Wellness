@@ -2,6 +2,7 @@ schema = 1
 seed = 13
 runs_dir = "experiments/runs"
 trials = "experiments/trials.toml"
+lock = "requirements.lock"
 frozen_dir = "experiments/frozen"
 final_dir = "experiments/final"
 
@@ -140,5 +141,11 @@ tag = "exp-freeze-1"
 frozen = ["experiments/protocol.toml", "experiments/AGENT.md", "experiments/loop-settings.json", "qexp", "qcnn",
           "data/umich_emotion_seed.csv", "data/umich_emotion_dev.csv", "data/umich_emotion_eval.csv",
           "data/MANIFEST.json", "data/groups.csv", "experiments/runs/baseline"]
-append_only = ["experiments/trials.toml", "experiments/runs", "data/augment", "experiments/frozen"]
-regenerated = ["experiments/runs/LEADERBOARD.md"]
+# Everything under model/ is frozen at the tag except append_only, regenerated and unfrozen paths.
+# `frozen` is checked explicitly too (it includes runs/baseline, which sits inside append-only runs/) and drives loop-settings.json.
+append_only = ["experiments/trials.toml", "experiments/runs", "data/augment", "experiments/frozen", "experiments/final",
+               "experiments/STOP.md", "experiments/quiz", "experiments/holdout.lock.json",
+               "experiments/holdout_agreement.json", "experiments/synthetic_agreement.json"]
+regenerated = ["experiments/runs/LEADERBOARD.md", "experiments/final/production-gate.json", "experiments/final/crisis-report.json"]
+unfrozen = ["tests"]
+ignore_names = [".DS_Store"]  # Finder rewrites these

@@ -21,7 +21,11 @@ export function rankEval(resources, scenarios, scoresByModel) {
     LABELS.some((l) => !same(top3(s.answers, resources, { ...ZERO, [l]: 1 }), nullTop.get(s.id)))).length;
   const perModel = {};
   for (const [name, byScenario] of Object.entries(scoresByModel)) {
-    const tops = scenarios.map((s) => [s, top3(s.answers, resources, byScenario[s.id] ?? ZERO)]);
+    const tops = scenarios.map((s) => {
+      // a missing score must never fall back to rules-only: that would make ranking_non_inferior pass by default
+      if (!byScenario[s.id]) throw new Error(`${name}: no emotion scores for scenario ${s.id}`);
+      return [s, top3(s.answers, resources, byScenario[s.id])];
+    });
     perModel[name] = {
       hitAt3: tops.filter(([s, ids]) => hit(s, ids)).length / scenarios.length,
       changedVsNull: tops.filter(([s, ids]) => !same(ids, nullTop.get(s.id))).length,
