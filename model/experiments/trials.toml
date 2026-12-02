@@ -324,3 +324,32 @@ family = "tfidf_lr"
 tokenizer = "sklearn"
 C = 100.0
 augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv", "sudden_moments.csv"]
+
+[[batch]]
+id = 13
+category = "data"
+hypothesis = "t44's weakest label is joy (0.703) and 13 dev rows still score under the cutoff on every label, mostly anger at another person's careless or presumptuous act and joy in a social moment told with a mild word or none, while joy fires on gross, sad and angry rows about food, dates, shows and practice and disgust fires on surprise rows where something harmless comes out from under or behind things, so blind rows of others' careless acts set against the same acts done with care, blind social-joy rows set against negative rows with the same social and food words, blind harmless-startle rows set against gross-find rows, or all three, should lift the silent anger and joy rows and pull joy and disgust off their topic words."
+[[batch.trial]]
+id = "t47"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv", "careless_acts.csv"]
+[[batch.trial]]
+id = "t48"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv", "social_joy.csv"]
+[[batch.trial]]
+id = "t49"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv", "startle_and_ick.csv"]
+[[batch.trial]]
+id = "t50"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv", "careless_acts.csv", "social_joy.csv", "startle_and_ick.csv"]

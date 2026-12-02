@@ -1,0 +1,141 @@
+text,labels,split
+"My roommate saved me a seat at the dining hall table, and I was so glad to have people to eat with before my 2pm lab.",joy,train
+"Our intramural soccer team finally scored, and it felt good to hear the whole sideline yelling my name as I jogged back to midfield.",joy,train
+"The study group stayed late working through recursion with me, and I was relieved when the last problem clicked before the library closed.",joy,train
+I played my first solo at the band's open rehearsal and felt proud walking back to my chair while the trumpets tapped their stands.,joy,train
+"My housemates made tacos for everyone on Sunday, and it made my week to squeeze around that tiny kitchen table together.",joy,train
+"A girl at the org fair grew up in the same tiny Upper Peninsula town as me, so I was stoked when she asked to grab coffee after.",joy,train
+"Our TA stayed after office hours to walk me through the proof, and I was grateful enough to email her a thank-you before I even left Mason Hall.",joy,train
+"My lab partner wanted to join my climbing club, which had me pumped all through dinner while we planned our first wall session.",joy,train
+"My date and I split fries at Frita Batidos and I loved it, mostly because we kept quoting the same bad movies to each other.",joy,train
+"The a cappella group asked me to sing the opening line at the recital, and I was thrilled for the whole bus ride home, humming it under my breath.",joy,train
+"Packing lunches with my roommate on Sunday nights has become a happy little routine, and we always trade sandwiches by Wednesday.",joy,train
+"Our quiz bowl team beat Ohio State in the final round, and I was delighted standing in the hallway while our captain read the scores aloud.",joy,train
+"The guys on my floor let me pick the movie for game night, and it was a nice feeling to finally be part of the plan with them.",joy,train
+"When my tutor drew the free-body diagram a second way, I felt so much better and finished the homework set while she watched.",joy,train
+"My older teammate, who I've admired since tryouts, asked to run sprints with me, and I was psyched heading into practice, talking her ear off about splits.",joy,train
+"My roommates sang the fight song off-key while we flipped pancakes, and I was laughing so hard I dropped the spatula.",joy,train
+Coach called my name for the starting lineup in front of the whole team. I couldn't stop grinning while I laced up my cleats.,joy,train
+"After the jazz combo's set at the Union, I kept replaying the drummer's nod at me during my solo on the walk home.",joy,train
+"My study partner finally explained eigenvalues in a way that clicked, and I was bouncing in my chair at our table in the Ugli.",joy,train
+"My housemates and I cracked up over burnt garlic bread at midnight, all four of us crying from laughing on the kitchen floor.",joy,train
+"The crowd at our improv show kept laughing at my bit, and I was humming the whole way back to West Quad.",joy,train
+"My club president high-fived me after my booth pitch at Festifall, and I couldn't sit still for the rest of the afternoon.",joy,train
+Our rec league volleyball team won on my serve. I jumped into my teammates' arms and we all fell onto the gym floor laughing.,joy,train
+"Recording our band's first demo in my friend's basement went perfectly, and I kept hitting replay on the rough mix in bed.",joy,train
+"My roommate taught me her mom's dumpling fold, and I kept grinning every time one of mine actually held together in the pot.",joy,train
+the senior i look up to in robotics club asked to pair with me on the arm build and i literally did a little dance in the hallway,joy,train
+"My friends cheered my name from the front row of the dance recital, and I was smiling so wide during the bow that my cheeks hurt.",joy,train
+"When my date laughed at my terrible pun over dumplings, I spent the whole bus ride home grinning at my phone.",joy,train
+"Our intramural flag football team scored on the last play, and I was screaming with everyone on the sideline until my voice cracked.",joy,train
+My roommate read my cover letter aloud in a goofy voice and we were both wheezing on the couch by the second paragraph.,joy,train
+"The new guy in my chem section also plays bass, and we spent the walk to the Diag trading favorite albums and planning a jam session.",joy,train
+My whole floor showed up to watch my intramural basketball game and chanted my number every time I touched the ball.,joy,train
+"My study group threw me a tiny party at the Ugli after I passed orgo, with bagels and a card everyone signed.",joy,train
+"Our string quartet nailed the last movement at the recital, and the audience stood up and clapped for a full minute.",joy,train
+The senior who runs the climbing club asked to join my Saturday bouldering group and brought snacks for everyone.,joy,train
+"My housemates waited to start dinner until I got back from lab, and there was a plate with my name on it.",joy,train
+My roommate's parents invited me to their Thanksgiving table and set out a place card with my name spelled right.,joy,train
+At office hours the professor said my question was the best one she'd heard all week and used it in lecture the next day.,joy,train
+"We finished the group project a day early, so the four of us got bubble tea and played cards in the Union until it closed.",joy,train
+"My band played our first full show at a house party off State Street, and people were singing along to the chorus.",joy,train
+"My teammates voted me captain of our intramural ultimate frisbee team, and everyone signed the disc for me.",joy,train
+the girl from my discussion section and i both brought the same weird hot sauce to the potluck and spent an hour swapping recipes,joy,train
+My tutor and I went through the integration problems one by one until I solved the last three without any hints.,joy,train
+"Our dorm's dance crew landed the final lift at the showcase, and the whole crowd from Mosher-Jordan was on their feet.",joy,train
+"My best friend from home drove up for the hockey game, and we split a bag of kettle corn in the student section.",joy,train
+I walked into the dining hall for a normal Tuesday dinner and my whole study group was there with brownies for my birthday. I had no idea they knew.,joy;surprise,train
+"Out of nowhere, the drummer from my favorite campus band asked if I wanted to sit in on their next show. I nearly dropped my tray.",joy;surprise,train
+My roommate slid a ticket to the sold-out a cappella concert under my door with a note saying she'd bought two.,joy;surprise,train
+The captain announced mid-practice that I'd made the travel squad as a walk-on. I just stood there with my mouth open while everyone clapped.,joy;surprise,train
+My date showed up with the exact obscure snack from my hometown that I'd mentioned once weeks ago. I couldn't believe she remembered.,joy;surprise,train
+"Halfway through office hours, the TA asked if I'd like to be a grader next semester. I wasn't expecting it at all and said yes before she finished.",joy;surprise,train
+We opened the recording booth and found our old guitarist had flown in from Chicago to play on the track. Everybody started shouting.,joy;surprise,train
+i thought it was just a regular club meeting but they called my name for member of the year and the whole room started clapping,joy;surprise,train
+"My housemates had secretly turned the living room into a little stage for my recital practice, string lights and all.",joy;surprise,train
+"A stranger at the org fair turned out to be my lab partner's cousin, and she invited both of us to her Friday potluck on the spot.",joy;surprise,train
+My date spent the whole dinner at Zingerman's texting someone else and told me to stop being needy when I asked. I paid and left.,anger,train
+"For the fourth practice in a row, our setter ignored my calls and passed only to her friends. I'm sick of being invisible on this team.",anger,train
+My bandmate rewrote my bridge without asking and then acted like I was overreacting when I brought it up at rehearsal.,anger,train
+"I cooked dinner for my roommates and nobody came out of their rooms, then they ordered pizza an hour later. I'm done cooking for them.",anger,train
+"My partner bailed on the recital I'd practiced for all semester to go to a frat party, and then said it wasn't a big deal.",anger,train
+Our group project partner skipped every study session and then took credit for my slides in front of the class. I'm furious.,anger,train
+"The guy I've been seeing laughed when I asked if we could get lunch with my friends, like they weren't worth his time.",anger,train
+My teammate showed up late to the intramural game again and then blamed me for the loss in the group chat.,anger,train
+My housemate ate the packed lunch I labeled with my name for the third time this week and just shrugged when I asked.,anger,train
+"I booked the recording studio for our band, and the singer never showed and sent a thumbs-up an hour later. Unbelievable.",anger,train
+My date talked over me all night at the comedy show and then mocked my laugh in front of his friends.,anger,train
+Our club president keeps cutting me off at meetings and then repeating my ideas as her own. I'm seething through every one of them.,anger,train
+my roommate invited everyone to the game watch party except me and acted like she forgot. that was so petty,anger,train
+"The captain moved me to the bench right before the game without a word, and when I asked why he just walked away.",anger,train
+"I waited forty minutes at the dining hall for my lab partner who swore he was coming, and he was eating at the Union the whole time. So annoying.",anger,train
+"My friends canceled our Friday dinner plans again, so I ate a granola bar alone in my room and went to bed early.",sadness,train
+The team captain picked his roommate for the last relay spot instead of me. I sat on the bleachers until everyone left.,sadness,train
+"My best friend transferred to Michigan State, and the dining hall booth we always shared just feels empty now.",sadness,train
+"I wasn't chosen for the a cappella group after callbacks, and walking past their rehearsal room still makes my chest heavy.",sadness,train
+My date said she'd rather just be friends after our third dinner. I walked home the long way and didn't feel like eating.,sadness,train
+"Everyone in my study group paired up for the final project and I was the one left over, quietly asking the TA to assign me.",sadness,train
+"My parents couldn't make it to my recital, and I kept looking at the empty seats I'd saved for them.",sadness,train
+"Our band broke up after the drummer graduated, and I still have the setlist from our last show taped above my desk.",sadness,train
+"The friend I came to Michigan with has a whole new group now, and she didn't save me a seat at the game.",sadness,train
+i packed two lunches for the picnic but my friend texted that she was going with her roommates instead. ate both on the steps by myself,sadness,train
+"Our intramural team folded because nobody signed up for spring, and I really miss those Thursday nights at the IM building.",sadness,train
+"My roommate is moving out at winter break, and I keep thinking about how quiet our kitchen will be without her singing.",sadness,train
+"The club picked someone else to lead the spring show, and I spent the evening deleting the ideas I'd saved on my phone.",sadness,train
+Thanksgiving in the dorm meant eating dining hall turkey with three strangers while my family video-called from the table at home.,sadness,train
+"My practice partner stopped coming to our Sunday sessions, and I've been playing our duets alone with half the music missing.",sadness,train
+The chili my mom packed for me had grown a gray fuzzy film by the time I opened it in the dining hall. I shoved the lid back on.,disgust,train
+I took a big sip from my teammate's water bottle at practice and it was sour milk from who knows when. I spat it into the grass.,disgust,train
+"Someone left a tray of sushi from the club social in the lounge fridge for a week, and the smell hit me the second I opened the door.",disgust,train
+My roommate's leftover pad thai had little white worms crawling in it. I gagged and threw the whole container in the dumpster.,disgust,train
+"At the band's after-show party, I bit into a brownie and found a long hair baked right into the middle of it.",disgust,train
+The milk in our house fridge had chunks floating in it when I poured it over cereal for my study group. Nobody ate breakfast after that.,disgust,train
+i opened my packed lunch at rehearsal and the egg salad from home smelled like a hot gym bag. had to toss it outside,disgust,train
+The lemonade at my date's favorite cafe tasted like dish soap and had a film of grease on top. We both left our glasses full.,disgust,train
+"Our dorm kitchen sink had a week of moldy pasta sitting in standing water, and the smell made me retch when I came in to cook.",disgust,train
+"The cheese my grandma sent for our potluck turned slimy and green in the mail, and the box leaked all over my desk.",disgust,train
+I have a solo at the band concert tomorrow and every time I picture the audience my hands start shaking.,fear,train
+"I'm supposed to call my study group partner to split up the project, but I've stared at her number for an hour without pressing it.",fear,train
+"Our club presentation is Friday, and I'm terrified I'll freeze in front of the whole org when it's my turn to speak.",fear,train
+My date suggested karaoke for next weekend and I'm already dreading the moment someone hands me the mic.,fear,train
+I keep putting off calling the dining hall manager about the job because talking on the phone makes my stomach drop.,fear,train
+"We record our band's first track on Saturday, and I'm scared my voice will crack with everyone listening through the glass.",fear,train
+i have to give the toast at my roommate's birthday dinner and i'm so nervous i've rewritten it six times,fear,train
+Office hours are tomorrow and I'm worried my TA will ask me something in front of the whole line and I'll blank.,fear,train
+"Our intramural team wants me to take the penalty kick if it comes down to it, and I can't stop imagining missing it in front of everyone.",fear,train
+"The recital is in three days and I still can't play my piece without stopping, and I'm anxious about the whole studio watching.",fear,train
+I showed up to band practice and the drummer had shaved his head completely. Nobody had mentioned it in the group chat.,surprise,train
+"At the dining hall, my roommate ordered a salad, which she hasn't done once since August.",surprise,train
+Our study group walked into the reserved room and found the tables had been swapped for rows of beanbag chairs.,surprise,train
+My lab partner turned out to be my RA's younger brother. I only found out when he walked into our floor meeting.,surprise,train
+"Halfway through the game at Crisler, the scoreboard went blank and the refs paused play for ten minutes.",surprise,train
+"My date ordered for both of us in fluent Japanese, and I hadn't known she spoke any.",surprise,train
+"At the club meeting, the president mentioned she was a fifth-year grad student, not a sophomore like we'd all assumed.",surprise,train
+our new teammate showed up to volleyball practice in full hockey pads and nobody could figure out why,surprise,train
+My housemate's potluck dish was an entire roast duck. She has never cooked anything besides ramen in our kitchen.,surprise,train
+The recording engineer stopped the session to say our guitarist was his old middle school classmate from Detroit.,surprise,train
+My roommate and I are getting dinner at South Quad around six before the club meeting.,neutral,train
+Our intramural soccer game is at 8pm on Thursday on the turf field behind the IM building.,neutral,train
+"The study group meets in the Ugli on Tuesdays, and we usually take the room by the printers.",neutral,train
+I packed a turkey sandwich and an apple for lunch before heading to my morning lab.,neutral,train
+Band rehearsal moved from Wednesday to Thursday this week because the practice room was booked.,neutral,train
+"My housemates split the grocery list, and I'm picking up eggs, rice and dish soap.",neutral,train
+"The org fair runs from noon to four on the Diag, and our table is near the fountain.",neutral,train
+My date and I are meeting outside the Michigan Theater at seven for the eight o'clock showing.,neutral,train
+"Office hours for my stats class are in East Hall on Monday afternoons, room 4096.",neutral,train
+We are recording vocals for the second track on Saturday morning in the music school studio.,neutral,train
+my roommate asked me to grab her mail from the front desk on the way back from class,neutral,train
+"The recital program lists me third, right after the cello duet and before the short intermission.",neutral,train
+"Our team carpools to away games, and I'm driving the second car with four people.",neutral,train
+"My tutoring session is at 3:30 in the Science Learning Center, and I'm bringing last week's problem set.",neutral,train
+"My housemates and I take turns cooking on weeknights, and Wednesday is my night this semester.",neutral,train
+The dining hall swapped the omelet station for a pasta bar on weekends starting this month.,neutral,train
+My lab partner and I divided the report so she writes the methods and I write the results.,neutral,train
+The club treasurer collected dues at the start of the meeting and passed around a sign-in sheet.,neutral,train
+We ordered two large pizzas for the study session and split the bill on Venmo afterward.,neutral,train
+"Practice starts with ten minutes of passing drills, then we split into two teams for a scrimmage.",neutral,train
+i walked to the show with my friends from the dorm and we got there right as the doors opened,neutral,train
+My roommate set up a shared calendar so we can see each other's class and work schedules.,neutral,train
+The band loaded the amps into the van after the show and dropped me off at my apartment.,neutral,train
+Our group chat settled on Sunday brunch at Fleetwood Diner after the game.,neutral,train
+I bought a bag of pretzels and a coffee from the vending machine before the study group started.,neutral,train
