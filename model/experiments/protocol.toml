@@ -29,6 +29,7 @@ cutoff_cnn = 0.20
 decimals = 3
 historical = { cnn = 0.488, tfidf = 0.685 }
 retrain_dir = "experiments/runs/baseline/ckpt"
+glove = ".cache/glove.6B.100d.txt"
 [reproduce.tfidf]               # declared baseline; the historical config is not recoverable
 family = "tfidf_lr"
 tokenizer = "sklearn"
