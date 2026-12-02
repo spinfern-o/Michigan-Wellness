@@ -26,4 +26,4 @@ The first one is `reproduce.tfidf`. **It is the declared TF-IDF baseline from no
   - **Early stopping on 6 rows:** `qcnn.finetune` picks its epoch on the 6-row seed dev split. The retrain hit best_dev = 1.0 (6/6), while the historical run reported 0.857. The selected epoch, and therefore the benchmark score, swings with that tiny split. Per-label F1 moves most for disgust (0.44 → 0.65) and sadness (0.56 → 0.65).
 - Trial `t02` uses the retrained checkpoint (`eff492c2…`), because it is the one a clean checkout can rebuild. The production gate's `shipped` comparison uses `t02` too. Note that it scores higher than the historical CNN on the benchmark.
 
-Reviewed by: (owner to sign)
+Reviewed by: project owner, 2026-12-02 (protocol reviewed and signed off in the Claude Code session)
