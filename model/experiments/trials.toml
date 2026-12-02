@@ -376,3 +376,32 @@ family = "tfidf_lr"
 tokenizer = "sklearn"
 C = 100.0
 augment = ["campus_situations.csv", "implied_feelings.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+
+[[batch]]
+id = 15
+category = "data"
+hypothesis = "t44's 34 dev errors are mostly 14 rows where no label clears the cutoff and 10 rows where the right label fires alongside an extra one tied to topic words (joy on food, show and family words, sadness on old-friend, home and alone words, surprise on gross finds), and since every batch after 12 that added rows (single-topic sets, a second contrast set) lowered dev, the older files with the smallest measured gain or many named-feeling rows (negative_contrast, campus_situations, implied_feelings, quiet_feelings) may now add topic-word noise, so leaving each one out of t44 should show whether a leaner training set scores higher."
+[[batch.trial]]
+id = "t54"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+[[batch.trial]]
+id = "t55"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+[[batch.trial]]
+id = "t56"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+[[batch.trial]]
+id = "t57"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
