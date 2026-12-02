@@ -28,7 +28,7 @@ The export writes `emotion.onnx`, `crisis.onnx`, `vocab.json` and `meta.json` (p
 
 ## Writing the seed CSVs
 
-`data/umich_emotion_seed.csv` and `data/crisis_seed.csv` are empty (header only) until the team writes rows and CAPS reviews the crisis rows. Rules for the crisis file:
+The team has written the seed rows: `data/umich_emotion_seed.csv` has 504 train, 6 dev and 4 test rows, and `data/crisis_seed.csv` holds the crisis rows, which CAPS must review before the crisis model ships. `data/umich_emotion_dev.csv` (120 rows) and `data/umich_emotion_eval.csv` (140 rows, the synthetic benchmark) are separate team-written files that the experiment harness uses. Rules for the crisis file:
 
 - Negatives (label 0) must include sad, stressed and idiom-style sentences the team writes (for example "this exam is killing me", "I'm dead tired after finals"), not only neutral text. Otherwise the model learns "sad means crisis" or "team writing style means crisis".
 - Write positives and negatives in the same style and length range.
@@ -36,3 +36,7 @@ The export writes `emotion.onnx`, `crisis.onnx`, `vocab.json` and `meta.json` (p
 - No real student text, ever.
 
 After filling the seeds, delete `checkpoints/vocab.json` and retrain the emotion and crisis models together. They share one vocabulary, and the exported bundle uses it.
+
+## Experiments
+
+The experiment harness lives in `qexp/` and is configured entirely by `experiments/protocol.toml`. Install the pinned environment with `.venv/bin/python -m pip install -r requirements.lock`; `requirements.txt` stays the loose list for the shipped model. The plan is `docs/superpowers/plans/2026-12-01-q1-emotion-experiments.md`, and the loop playbook is `experiments/AGENT.md`.

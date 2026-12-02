@@ -3,3 +3,9 @@
 checkpoints/
 __pycache__/
 .pytest_cache/
+.DS_Store
+experiments/runs/**/ckpt/
+experiments/frozen/**/*.joblib
+experiments/frozen/**/*.pt
+experiments/frozen/**/*.npy
+experiments/cache/

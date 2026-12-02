@@ -1,0 +1,36 @@
+text,labels,split
+someone cut the line at the dining hall and i snapped at them,anger,dev
+my roommate ate my leftovers again and i am furious,anger,dev
+the professor ignored my email for the third time and it made me mad,anger,dev
+i was so angry when the bus drove past without stopping,anger,dev
+they changed the exam date without telling anyone and i lost my temper,anger,dev
+the bathroom floor was sticky and smelled awful,disgust,dev
+there was mold growing in the fridge and it grossed me out,disgust,dev
+watching someone spit on the sidewalk made my stomach turn,disgust,dev
+the cafeteria salad had a hair in it and i felt sick,disgust,dev
+the trash room reeked so badly i had to hold my breath,disgust,dev
+i am terrified i will fail the midterm tomorrow,fear,dev
+walking home alone after dark makes me nervous,fear,dev
+i keep worrying something bad will happen to my family,fear,dev
+my heart raced when i heard footsteps behind me,fear,dev
+i am scared to open my grades this week,fear,dev
+i got the internship and i cannot stop smiling,joy,dev
+spending the afternoon with friends at the park made me happy,joy,dev
+my sister visited and we laughed all night,joy,dev
+i finally finished my project and feel great,joy,dev
+the sunshine today put me in such a good mood,joy,dev
+i miss my grandmother so much since she passed,sadness,dev
+nobody showed up to my birthday dinner and i cried,sadness,dev
+i feel lonely in my dorm most nights,sadness,dev
+my best friend moved away and the room feels empty,sadness,dev
+i lost my job and everything feels heavy,sadness,dev
+i could not believe it when my name was called as the winner,surprise,dev
+a stranger handed me flowers out of nowhere,surprise,dev
+i opened the door and the whole team was waiting for me,surprise,dev
+my old teacher remembered my name after ten years,surprise,dev
+the quiz was cancelled at the last second and i was stunned,surprise,dev
+i went to class and then ate lunch,neutral,dev
+the library opens at eight on weekdays,neutral,dev
+i need to buy a new notebook for chemistry,neutral,dev
+my bike is parked outside the hall,neutral,dev
+we have a meeting on thursday afternoon,neutral,dev
