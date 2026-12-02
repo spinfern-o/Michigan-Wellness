@@ -31,7 +31,7 @@ Research basis:
   - Q3 subtopic match = 3
   - Q4 support-type match = 2
   - Q5 speed match = 1
-  - Emotion term = `min(1, Σ p[e])` over the resource's emotion tags, excluding `neutral`
+  - Emotion is a tiebreaker only (ruling R14): rank by rule score `3·Q3 + 2·Q4 + 1·Q5` descending, then by emotion term `min(1, Σ p[e])` over the resource's emotion tags (excluding `neutral`; 0 when the model is unavailable) descending, then by `id` ascending. Emotion never lifts a resource above one with a higher rule score.
 - Emotion labels, in this exact order: `["anger","disgust","fear","joy","sadness","surprise","neutral"]`, built from GoEmotions `data/ekman_mapping.json` plus `neutral`.
 - Tokenizer, identical in Python and JS:
   1. NFKC-normalize.
@@ -47,7 +47,7 @@ Research basis:
   - Fine-tune: lr `1e-4`, max 5 epochs, same stopping rule.
   - `torch.manual_seed(13)` and `random.seed(13)`.
 - ONNX: opset 17, input `ids` int64 `[1,64]`, output `probs` float32 `[1,n_labels]`. Files: `emotion.onnx`, `crisis.onnx`, `vocab.json` (list, index = id), `meta.json` (`labels`, `maxLen`, `crisisThreshold`, `version`) and `parity.json`.
-- Crisis threshold = the highest `t` in `0.01…0.99` (step 0.01) with recall 1.0 on the crisis test positives. Export refuses to run if there are fewer than 20 test positives.
+- Crisis threshold (ruling R15) = the highest `t` in `0.01…0.99` (step 0.01) with recall 1.0 on the crisis **dev** positives (at least 20 required). Test recall and FPR are reported as measured and never asserted to be 1.0. `metrics.json` crisis keys: `threshold`, `dev_recall`, `n_dev_pos`, `test_recall`, `test_fpr`, `n_test_pos`. Real export refuses to run unless both `n_dev_pos` and `n_test_pos` are at least 20.
 - Training data:
   - No real user text, ever.
   - Crisis seed rows are written by the team and reviewed by CAPS before `crisis.onnx` ships.

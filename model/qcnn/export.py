@@ -55,8 +55,9 @@ def export_all(out: Path, ckpt: Path = HERE / "checkpoints", metrics: Path = HER
     m = json.loads(metrics.read_text()).get("crisis") if metrics.exists() else None
     if not m:
         raise ValueError(f"{metrics} has no crisis entry: train the crisis model on real data first")
-    if m["n_test_pos"] < 20:
-        raise ValueError(f"need at least 20 crisis test positives to export, got {m['n_test_pos']}")
+    for k in ("n_dev_pos", "n_test_pos"):
+        if m.get(k, 0) < 20:
+            raise ValueError(f"need at least 20 crisis positives in each of dev and test to export, got {k}={m.get(k, 0)}")
     emo = ckpt / "emotion_ft.pt"
     _write(out, emo if emo.exists() else ckpt / "emotion.pt", ckpt / "crisis.pt", m["threshold"], date.today().isoformat())
 

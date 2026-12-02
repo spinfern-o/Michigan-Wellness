@@ -52,10 +52,20 @@ describe('route', () => {
     expect(ids(route({ ...A, audience: 'prefer-not-to-say' }, [mk('g', { audience: ['employee'] })], opts))).toEqual(['g']));
   test('no eligible candidates gives empty options', () =>
     expect(route(A, [mk('f', { campus: ['flint'] })], opts)).toEqual({ screen: 'results', options: [] }));
-  test('emotion term is capped at 1', () => {
-    const rs = [mk('y', { emotions: ['sadness', 'anger', 'fear', 'disgust'] }), mk('x', { subtopics: ['anxiety'] })];
+  test('rule score beats any emotion sum (A q3+q4 counterexample)', () => {
+    const rs = [mk('a', { supportType: ['peer'], emotions: ['sadness'] }), mk('x', { subtopics: ['anxiety'] })];
+    const model = { emotions: { ...Z, sadness: 1 }, crisisScore: 0 };
+    expect(ids(route(A, rs, { ...opts, model }))).toEqual(['x', 'a']);
+  });
+  test('higher rule score beats four emotion tags at p=1', () => {
+    const rs = [mk('a', { supportType: ['peer'], emotions: ['sadness', 'anger', 'fear', 'disgust'] }), mk('x', { subtopics: ['anxiety'] })];
     const model = { emotions: { ...Z, sadness: 1, anger: 1, fear: 1, disgust: 1 }, crisisScore: 0 };
-    expect(ids(route(A, rs, { ...opts, model }))).toEqual(['x', 'y']);
+    expect(ids(route(A, rs, { ...opts, model }))).toEqual(['x', 'a']);
+  });
+  test('equal rule score (q4+q5 = q3) is broken by emotion', () => {
+    const rs = [mk('a', { subtopics: ['anxiety'] }), mk('z', { supportType: ['peer'], speed: ['now'], emotions: ['sadness'] })];
+    const model = { emotions: { ...Z, sadness: 0.5 }, crisisScore: 0 };
+    expect(ids(route(A, rs, { ...opts, model }))).toEqual(['z', 'a']);
   });
   test('q4 not-sure never earns the support bonus', () => {
     const rs = [mk('a'), mk('z', { supportType: ['not-sure'] })];

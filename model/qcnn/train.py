@@ -93,10 +93,11 @@ def main(argv=None):
     if a.task == "emotion":
         rows = {s: load_goemotions(a.cache, s) + load_emotion_seed(emo_seed, s) for s in ("train", "dev", "test")}
     else:
-        rows = {s: load_crisis(cri_seed, a.cache, s, n, a.cssrs) for s, n in (("train", 5000), ("dev", 1000), ("test", 1000))}
-        n_pos = sum(y for _, y in rows["test"] if y)
-        if n_pos < 20:  # fail before training: header-only / too small seed
-            raise ValueError(f"need at least 20 test positives for the crisis task, got {int(n_pos)}")
+        rows = {s: load_crisis(cri_seed, a.cache, s, n, a.cssrs) for s, n in (("train", 200), ("dev", 0), ("test", 0))}
+        for split in ("dev", "test"):
+            n_pos = sum(y for _, y in rows[split] if y)
+            if n_pos < 20:  # fail before training: header-only / too small seed
+                raise ValueError(f"need at least 20 {split} positives for the crisis task, got {int(n_pos)}")
 
     vpath = a.out / "vocab.json"  # one vocab is shared by both models and the browser
     if vpath.exists():
@@ -120,10 +121,12 @@ def main(argv=None):
         out = {"test_macro_f1": macro_f1(p, te[1]), "per_label_f1": dict(zip(LABELS, map(float, per))),
                "best_dev": res["best"], "epochs": res["epochs"]}
     else:
+        ds, dy = _predict(model, dv[0])[:, 0].tolist(), [int(v) for v in dv[1][:, 0].tolist()]
+        t = pick_threshold(ds, dy)  # chosen on dev only; test numbers below are measured, not guaranteed
         s, y = p[:, 0].tolist(), [int(v) for v in te[1][:, 0].tolist()]
-        t = pick_threshold(s, y)
         negs = [v for v, l in zip(s, y) if not l]
-        out = {"threshold": t, "test_recall": sum(v >= t for v, l in zip(s, y) if l) / sum(y),
+        out = {"threshold": t, "dev_recall": sum(v >= t for v, l in zip(ds, dy) if l) / sum(dy), "n_dev_pos": sum(dy),
+               "test_recall": sum(v >= t for v, l in zip(s, y) if l) / sum(y),
                "test_fpr": sum(v >= t for v in negs) / len(negs), "n_test_pos": sum(y)}
     m = json.loads(a.metrics.read_text()) if a.metrics.exists() else {}
     m[a.task] = out
