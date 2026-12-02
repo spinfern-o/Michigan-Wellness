@@ -22,3 +22,19 @@ def fixture_protocol(tmp_path):
     p["final"]["bootstrap_resamples"] = 200
     p["search"]["max_trials"] = 8
     return p
+
+
+@pytest.fixture
+def cnn_ckpt(tmp_path):
+    """A tiny untrained TextCNN checkpoint plus vocab, saved the way tests/test_finetune.py::ckpt does."""
+    import torch
+    from qcnn.data import LABELS, load_emotion_seed
+    from qcnn.model import TextCNN, save_ckpt
+    from qcnn.tokenize import Vocab
+    d = tmp_path / "ck"
+    d.mkdir()
+    torch.manual_seed(13)
+    vocab = Vocab.build((t for t, _ in load_emotion_seed(FIX / "umich_emotion_seed.csv", "train")), min_count=1)
+    vocab.save(d / "vocab.json")
+    save_ckpt(TextCNN(len(vocab.tokens), len(LABELS)), d / "emotion_ft.pt", LABELS, d / "vocab.json")
+    return d / "emotion_ft.pt"
