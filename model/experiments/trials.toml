@@ -430,3 +430,29 @@ family = "encoder_lr"
 C = 10.0
 class_weight = "balanced"
 augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+
+[[batch]]
+id = 17
+category = "encoder"
+hypothesis = "t44's errors follow topic words or miss implied feelings, and the encoder on the same data fixes part of that (disgust 0.973, joy up to 0.80) but loses on neutral (6 false positives) and surprise (8 misses) under one shared 0.30 cutoff while C=1 and C=10 tied and C=100 and balanced weights lost, so per-label cutoffs at C=1 and C=10 should show whether neutral and surprise need their own cutoffs, and C=0.3 and C=3 should bracket the tie."
+[[batch.trial]]
+id = "t62"
+family = "encoder_lr"
+threshold_mode = "per_label"
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+[[batch.trial]]
+id = "t63"
+family = "encoder_lr"
+C = 10.0
+threshold_mode = "per_label"
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+[[batch.trial]]
+id = "t64"
+family = "encoder_lr"
+C = 0.3
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+[[batch.trial]]
+id = "t65"
+family = "encoder_lr"
+C = 3.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
