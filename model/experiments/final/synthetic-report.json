@@ -1,0 +1,187 @@
+{
+  "evidence": "synthetic",
+  "n": 140,
+  "candidate": "cand-t75",
+  "trial_id": "t75",
+  "macro_f1": 0.8549459591468074,
+  "ci": [
+    0.8073149348196395,
+    0.8937073458605725
+  ],
+  "exact_match": 0.7214285714285714,
+  "mean_labels_per_row": 1.0,
+  "per_label": {
+    "anger": {
+      "f1": 0.926829268292683,
+      "support": 21,
+      "precision": 0.95,
+      "recall": 0.9047619047619048
+    },
+    "disgust": {
+      "f1": 0.9473684210526315,
+      "support": 20,
+      "precision": 1.0,
+      "recall": 0.9
+    },
+    "fear": {
+      "f1": 0.9047619047619048,
+      "support": 23,
+      "precision": 1.0,
+      "recall": 0.8260869565217391
+    },
+    "joy": {
+      "f1": 0.875,
+      "support": 25,
+      "precision": 0.9130434782608695,
+      "recall": 0.84
+    },
+    "sadness": {
+      "f1": 0.8260869565217391,
+      "support": 23,
+      "precision": 0.8260869565217391,
+      "recall": 0.8260869565217391
+    },
+    "surprise": {
+      "f1": 0.6222222222222222,
+      "support": 24,
+      "precision": 0.6666666666666666,
+      "recall": 0.5833333333333334
+    },
+    "neutral": {
+      "f1": 0.8823529411764706,
+      "support": 18,
+      "precision": 0.9375,
+      "recall": 0.8333333333333334
+    }
+  },
+  "baselines": {
+    "baseline": {
+      "trial_id": "t01",
+      "macro_f1": 0.7638238581564618,
+      "ci": [
+        0.6998237824095079,
+        0.8161246419798863
+      ],
+      "exact_match": 0.6071428571428571,
+      "mean_labels_per_row": 1.0071428571428571,
+      "per_label": {
+        "anger": {
+          "f1": 0.7391304347826086,
+          "support": 21,
+          "precision": 0.68,
+          "recall": 0.8095238095238095
+        },
+        "disgust": {
+          "f1": 0.8780487804878049,
+          "support": 20,
+          "precision": 0.8571428571428571,
+          "recall": 0.9
+        },
+        "fear": {
+          "f1": 0.8205128205128205,
+          "support": 23,
+          "precision": 1.0,
+          "recall": 0.6956521739130435
+        },
+        "joy": {
+          "f1": 0.782608695652174,
+          "support": 25,
+          "precision": 0.8571428571428571,
+          "recall": 0.72
+        },
+        "sadness": {
+          "f1": 0.7272727272727273,
+          "support": 23,
+          "precision": 0.7619047619047619,
+          "recall": 0.6956521739130435
+        },
+        "surprise": {
+          "f1": 0.625,
+          "support": 24,
+          "precision": 0.625,
+          "recall": 0.625
+        },
+        "neutral": {
+          "f1": 0.7741935483870968,
+          "support": 18,
+          "precision": 0.9230769230769231,
+          "recall": 0.6666666666666666
+        }
+      }
+    },
+    "shipped": {
+      "trial_id": "t02",
+      "macro_f1": 0.5371949836468406,
+      "ci": [
+        0.46291539731221754,
+        0.5977779915213978
+      ],
+      "exact_match": 0.3,
+      "mean_labels_per_row": 1.4285714285714286,
+      "per_label": {
+        "anger": {
+          "f1": 0.3225806451612903,
+          "support": 21,
+          "precision": 0.5,
+          "recall": 0.23809523809523808
+        },
+        "disgust": {
+          "f1": 0.6451612903225806,
+          "support": 20,
+          "precision": 0.9090909090909091,
+          "recall": 0.5
+        },
+        "fear": {
+          "f1": 0.7567567567567568,
+          "support": 23,
+          "precision": 1.0,
+          "recall": 0.6086956521739131
+        },
+        "joy": {
+          "f1": 0.5679012345679012,
+          "support": 25,
+          "precision": 0.4107142857142857,
+          "recall": 0.92
+        },
+        "sadness": {
+          "f1": 0.6511627906976745,
+          "support": 23,
+          "precision": 0.7,
+          "recall": 0.6086956521739131
+        },
+        "surprise": {
+          "f1": 0.43902439024390244,
+          "support": 24,
+          "precision": 0.5294117647058824,
+          "recall": 0.375
+        },
+        "neutral": {
+          "f1": 0.37777777777777777,
+          "support": 18,
+          "precision": 0.2361111111111111,
+          "recall": 0.9444444444444444
+        }
+      }
+    }
+  },
+  "paired": {
+    "baseline": {
+      "diff": 0.09112210099034557,
+      "diff_ci": [
+        0.03652584521344318,
+        0.1493824237561964
+      ]
+    },
+    "shipped": {
+      "diff": 0.3177509754999668,
+      "diff_ci": [
+        0.25145727065493245,
+        0.3939897325234027
+      ]
+    }
+  },
+  "confirmations_used": 2,
+  "first_confirmation": 0.8549459591468074,
+  "post_selection_note": "The benchmark was used for 2 confirmation(s); every score after the first is post-selection and optimistic.",
+  "decision": "Synthetic benchmark score: macro-F1 0.855 (95% CI [0.807, 0.894]). Performance on real student responses remains unverified."
+}
