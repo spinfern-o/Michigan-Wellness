@@ -74,3 +74,32 @@ family = "tfidf_lr"
 tokenizer = "sklearn"
 C = 100.0
 estimator = "linear_svc"
+
+[[batch]]
+id = 4
+category = "linear"
+hypothesis = "t06 still misses rows with explicit cues (livid, mad, mind went blank) where every label scores low, and fires labels on one-off place or object words (Duderstadt, receipt, loading dock), so at C=100 it is memorizing rare tokens: balanced class weights should lift rare-label recall, and min_df 2-3 or word-only features should drop one-off topic fragments."
+[[batch.trial]]
+id = "t13"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+class_weight = "balanced"
+[[batch.trial]]
+id = "t14"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+min_df = 2
+[[batch.trial]]
+id = "t15"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+min_df = 3
+[[batch.trial]]
+id = "t16"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+features = "word"
