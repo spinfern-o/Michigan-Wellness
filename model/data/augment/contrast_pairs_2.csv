@@ -1,0 +1,141 @@
+text,labels,split
+"Everyone on my floor went home for the weekend, so I was alone in the hall at night. Around 2am someone kept jiggling my door handle, then walked off without a word.",fear,train
+"Everyone on my floor went home for the weekend, so I was alone in the hall at night. I ate ramen on my bed and realized I hadn't said a word out loud all day.",sadness,train
+"An old friend from high school messaged me for the first time in a year, just to ask if I still had her hoodie. I sat there staring at it feeling hollow.",sadness,train
+"An old friend from high school messaged me for the first time in a year, saying we needed to talk about something serious tonight. I paced my room waiting for her call.",fear,train
+"My mom called twice during lab, which she never does, and then didn't pick up when I called back. Her phone kept going straight to voicemail all afternoon.",fear,train
+"My mom called twice during lab, which she never does, to tell me our family dog had been put down that morning. I stood in the hallway and cried into my sleeve.",sadness,train
+"I used to walk home from Hatcher with my roommate, but tonight I walked alone because she moved out last week. State Street felt so quiet the whole way.",sadness,train
+"I used to walk home from Hatcher with my roommate, but tonight I walked alone and the same footsteps stayed right behind me down State Street. I was terrified to turn around.",fear,train
+My dad texted the family thread that grandpa is going in for heart surgery tomorrow morning. I couldn't sleep and kept checking my phone until 4am.,fear,train
+My dad texted the family thread that grandpa didn't make it through heart surgery this morning. The funeral is in Ohio the same day as my last final.,sadness,train
+"My old friend from back home was supposed to land at DTW at 9 tonight. It's past midnight, she hasn't answered a single text, and I'm so anxious I keep refreshing the flight tracker.",fear,train
+"My old friend from back home was supposed to land at DTW at 9 tonight, but she texted this morning that she had to cancel. I folded up the air mattress feeling let down.",sadness,train
+"The power went out in our apartment while I was home alone. I lit a candle and remembered how my family used to play cards during storms, and I missed them so much.",sadness,train
+"The power went out in our apartment while I was home alone. Someone was moving around on the dark stairwell outside, so I locked the deadbolt and sat on the floor holding my phone.",fear,train
+My little brother FaceTimed me from back home and whispered that mom and dad were yelling downstairs again. I was scared for him and kept the call going until he fell asleep.,fear,train
+"My little brother FaceTimed me from back home and asked why I couldn't come to his birthday party. I promised next year, then pressed my face into my pillow after we hung up.",sadness,train
+"The candy shop I went to every summer as a kid was somehow still open when I drove past on break, same orange awning and all. I did a double take and pulled over.",surprise,train
+"The candy shop I went to every summer as a kid was boarded up when I drove past on break, its orange awning torn and sagging over the door.",sadness,train
+"I sat next to Maya every day in fourth grade, and today she walked right past me on the Diag without recognizing me. That bummed me out more than it should have.",sadness,train
+"I sat next to Maya every day in fourth grade, and today she suddenly stopped me on the Diag to ask for directions. I had no idea she even went here.",surprise,train
+"I remember my grandma humming one song while she cooked, and tonight the band at the Blind Pig played it to close out the show. My jaw dropped and I grabbed my friend's arm.",surprise,train
+"I remember my grandma humming one song while she cooked, and tonight the band at the Blind Pig played it to close out the show. I stepped outside because my eyes kept welling up.",sadness,train
+"When I got back home for Thanksgiving, my parents had turned my old bedroom into an office. My posters were rolled up in a box in the garage like I didn't live there anymore.",sadness,train
+"When I got back home for Thanksgiving, my parents had turned my old bedroom into a home gym with a rowing machine where my bed used to be. I just stood in the doorway blinking.",surprise,train
+"I took swim lessons at this rec center when I was little, and the same instructor was still at the front desk checking IDs. She recognized me first, which totally caught me off guard.",surprise,train
+"I took swim lessons at this rec center when I was little, and the guy at the front desk said the instructor who taught me passed away in the spring.",sadness,train
+"cleaning out my desk i found a letter i wrote to myself as a kid, full of plans with a best friend i haven't talked to in years. i felt heavy the rest of the night",sadness,train
+"cleaning out my desk i found a letter i wrote to myself as a kid, saying i'd go to michigan and study bugs. i read it three times since i'm in an entomology class right now",surprise,train
+"My mom mailed me a tin of her lumpia and I heated some up in the dorm microwave. I ate three standing at the counter, grinning the whole time.",joy,train
+"My mom mailed me a tin of her lumpia and I heated some up in the dorm microwave. I ate it alone on my bed, more homesick than I've been all semester.",sadness,train
+"My housemates were squeezed on the couch watching the Michigan game and laughing at the commentators. I watched their snaps from the break room at work, wishing I was there.",sadness,train
+My housemates and I were squeezed on the couch watching the Michigan game and laughing at the commentators. I felt so content I didn't check my phone once.,joy,train
+"My dad drove up from Grand Rapids to take me to dinner at our old favorite diner. He remembered my usual and ordered it for me, and I couldn't stop smiling.",joy,train
+"My dad drove up from Grand Rapids to take me to dinner at our old favorite diner, but it had closed for good last month. We ate at a chain place and barely talked.",sadness,train
+"South Quad had arroz con pollo on the menu tonight, the kind my abuela makes. One bite and I remembered I won't be home for Christmas this year.",sadness,train
+"South Quad had arroz con pollo on the menu tonight, the kind my abuela makes. I went back for a second plate and was honestly so happy.",joy,train
+"My cousins held up the phone to show me the tree everyone decorated back home. They'd hung my old macaroni ornament from when I was a kid right at the top, and I was beaming.",joy,train
+My cousins held up the phone to show me the tree everyone decorated back home without me. I was in the library pretending I wasn't tearing up.,sadness,train
+"The four of us from freshman year finally got dinner together at Frita Batidos. It was polite and mostly quiet, and I walked home feeling gloomy about how far we'd drifted.",sadness,train
+The four of us from freshman year finally got dinner together at Frita Batidos. We laughed so loud the table next to us started laughing too.,joy,train
+I opened the lunch my roommate packed for me and the egg salad had been sitting in my warm backpack all morning. It had gone gray and slimy around the edges.,disgust,train
+I opened the lunch my roommate packed for me and found a sticky note with a drawing of me crushing my orgo exam. I showed it to everyone at the table.,joy,train
+came home starving after practice and my leftover pad thai was still in the fridge. nobody had touched it and i was thrilled,joy,train
+"came home starving after practice and my leftover pad thai was still in the fridge from three weeks ago, with a fuzzy gray layer grown across the noodles",disgust,train
+Our takeout from the place on South U finally showed up. When I opened the box there was a long black hair baked right into the cheese.,disgust,train
+Our takeout from the place on South U finally showed up with extra garlic knots. My roommate and I high-fived over the box before we even sat down.,joy,train
+My grandma sent a bag of homemade chin chin from back home. I tore it open in the mailroom and ate half of it before I made it upstairs.,joy,train
+"My grandma sent a bag of homemade chin chin from back home, but it sat in a hot warehouse for weeks. It smelled sour and there were tiny bugs all through it.",disgust,train
+"I bought a granola bar from the vending machine in the Duderstadt halfway through my problem set. Something in the middle was wet and chewy, and I spat it into a napkin.",disgust,train
+"I bought a granola bar from the vending machine in the Duderstadt halfway through my problem set, and two dropped out instead of one. Tiny win, but I was delighted.",joy,train
+My practice partner for the debate tournament showed up forty minutes late with none of the cases prepped. I was furious and told him I'd just run it alone.,anger,train
+My practice partner for the debate tournament showed up early with all the cases prepped and color-coded. I could have hugged him.,joy,train
+My teammate passed me the ball with ten seconds left in our IM game and I hit the shot. The whole bench ran onto the court and I was screaming.,joy,train
+"My teammate had the ball with ten seconds left in our IM game and refused to pass even though I was wide open. He missed, then told me I should've moved faster.",anger,train
+"The night before our EECS group project was due, one guy pushed a commit that deleted half our code. He typed 'oops' in Slack and went offline.",anger,train
+"The night before our EECS group project was due, one guy pushed a commit that finally fixed the bug we'd been stuck on for days. We all spammed party emojis in Slack.",joy,train
+someone posted in our club group chat that the vice president spot went to me. everyone was sending hearts and i felt really proud,joy,train
+"someone posted in our club group chat that the vice president spot went to a guy who skipped every meeting, after they promised it to me. i'm livid",anger,train
+I got back from my shift and my roommate had cleaned the whole kitchen and left me a plate of dinner. I did a little dance by the stove.,joy,train
+I got back from my shift and my roommate had used every pan in the kitchen and eaten the dinner I'd labeled with my name. The dirty pans were left for me.,anger,train
+"My date texted an hour before our dinner reservation that she had to cancel because her grandma was in the hospital. I sat on my bed in my nice shirt, deflated.",sadness,train
+"My date texted an hour before our dinner reservation that she had to cancel, then posted a story from a party on Packard twenty minutes later. I deleted her number.",anger,train
+My friend sold her ticket to the show we'd planned for months without even asking me. I found out from her Venmo feed and was seething.,anger,train
+My friend sold her ticket to the show we'd planned for months because her rent went up. I went by myself and kept glancing at the empty seat next to me.,sadness,train
+"My roommate told me she's moving in with her boyfriend next year instead of renewing with me. She was kind about it, but I went quiet for the rest of the night.",sadness,train
+"My roommate told me she's moving in with her boyfriend next year instead of renewing with me, two days after I signed the lease for both of us. She said I'd find someone.",anger,train
+"The night before our spring break road trip, my friends decided to go to Chicago without me and had already split a hotel four ways. I'm so annoyed I muted the chat.",anger,train
+"The night before our spring break road trip, my friends called it off because two of them got sick. I unpacked my bag slowly and spent the week in an empty dorm.",sadness,train
+I shoved my foot into my running shoe on the porch and a tiny tree frog popped out of the toe. It hopped off into the bushes before I could even yell.,surprise,train
+I shoved my foot into my running shoe on the porch and felt something squish against my toes. A slug had crawled in overnight and was smeared all over my sock.,disgust,train
+"I pulled open the bottom drawer of the desk in my new sublet and found a half-eaten sandwich wrapped in a sock, green and sweating inside its baggie.",disgust,train
+I pulled open the bottom drawer of the desk in my new sublet and found a stack of Polaroids from somebody's party in 1998. I was stunned and flipped through every one.,surprise,train
+I cut open the box outside my door and a pop-up confetti card shot out from under the flap. It was a birthday present for my neighbor that got delivered to me by mistake.,surprise,train
+I cut open the box outside my door and a smell like rotten eggs came out from under the flap. The meal kit had been sitting there since Tuesday and the chicken was leaking.,disgust,train
+I lifted the lid of the recycling bin behind our apartment and a cloud of fruit flies came out of a pile of old yogurt cups. I dropped the bag and backed away gagging.,disgust,train
+I lifted the lid of the recycling bin behind our apartment and a gray cat darted out of it and took off across the parking lot.,surprise,train
+I reached under the couch for my lost AirPod and pulled out a whole Nintendo Switch none of us remembered owning. My roommates and I just stared at each other.,surprise,train
+I reached under the couch for my lost AirPod and pulled out a slimy chunk of pizza crust covered in hair and something sticky.,disgust,train
+i unzipped the front pocket of my backpack looking for gum and my fingers sank into a banana i forgot about in september. it was black and mushy and leaking onto my notes,disgust,train
+i unzipped the front pocket of my backpack looking for gum and a little moth crawled out and fluttered off toward the window,surprise,train
+"I was alone in the lab late at night when the door behind me suddenly banged open. Nobody came in, so I grabbed my keys and got out of there fast.",fear;surprise,train
+"I was alone in the lab late at night when the door behind me suddenly banged open. It was my TA, laughing and back for the laptop she'd left on the bench.",surprise,train
+"Biking down Hill Street, something shot out from behind a parked SUV right in front of my wheel. It was a squirrel, and it zipped up a tree while I laughed at myself.",surprise,train
+"Biking down Hill Street, something shot out from behind a parked SUV right in front of my wheel. It was a kid on a scooter, and I swerved so hard I almost went into traffic.",fear;surprise,train
+"I opened my closet to grab a hoodie and something big fell off the top shelf right at my head. It was a metal shelf bracket, and I screamed and stumbled back into my desk.",fear;surprise,train
+"I opened my closet to grab a hoodie and something big fell off the top shelf right at my head. It was just my winter comforter, and I ended up buried under it.",surprise,train
+"I was studying by my window when a face suddenly popped up against the glass. It was my roommate, locked out and making faces at me.",surprise,train
+"I was studying by my window when a face suddenly popped up against the glass. I didn't know him, and he tried the latch before walking off. I called DPSS with shaking hands.",fear;surprise,train
+"My advisor emailed asking me to come to her office tomorrow at 9 to talk about my thesis draft, with no other details. I'm dreading it.",fear,train
+"My advisor emailed asking me to come to her office tomorrow at 9 to talk about my thesis draft, calling it the strongest one she's read this year. I reread that line twenty times.",joy,train
+"I used to skate on the pond behind my grandparents' house, so when Yost had open skate I went alone. I did laps for an hour like I was a kid again.",joy,train
+"I used to skate on the pond behind my grandparents' house, so when Yost had open skate I went alone. After one wobble I clung to the boards, too nervous to let go.",fear,train
+"checked my email at 6am during the blizzard and every class was canceled for the day. i'd been missing sleep all week, so i pulled the blanket over my head smiling",joy,train
+checked my email at 6am during the blizzard and my midterm on north campus was still on. my heart was racing just picturing the drive over in that,fear,train
+"Alone late at night in a practice room at Moore, I heard a door down the empty hall creak open, but nobody was there. I packed up and left with my roommate on the phone.",fear,train
+"Alone late at night in a practice room at Moore, I finally nailed the piano passage I'd been botching for weeks. I played it three more times just to hear it.",joy,train
+Our landlord texted that he's coming by tomorrow and might not renew our lease next year. I'm worried we'll have nowhere to live by May.,fear,train
+"Our landlord texted that he's coming by tomorrow to show our place to strangers, with one hour's notice, for the third time this month. Our lease says 24 hours.",anger,train
+"My TA emailed that my lab report is under review for academic integrity. Turns out my lab partner copied mine word for word and submitted it first, and I wanted to throw my laptop.",anger,train
+"My TA emailed that my lab report is under review for academic integrity. I didn't copy anything, but my hands went cold and I couldn't focus on anything else all day.",fear,train
+"Someone kept pounding on our apartment door at 1am, trying the handle and refusing to say who they were. My roommates were all gone for the weekend.",fear,train
+"Someone kept pounding on our apartment door at 1am. It was the drunk guy from upstairs, laughing and looking for a party again, and I yelled through the door that I had an 8am.",anger,train
+"There's been a stack of dishes in our sink since last week. When I asked my roommate, she said they weren't her problem, even though every one is hers. I'm so irritated.",anger,train
+"There's been a stack of dishes in our sink since last week. This morning maggots were wriggling in an old bowl of chili, and I nearly threw up.",disgust,train
+"The guy next to me on the bus home from practice started clipping his toenails, and a piece landed on my open notebook.",disgust,train
+The guy next to me on the bus home from practice kept his bag on the seat and pretended not to hear an older woman asking to sit. I was fuming.,anger,train
+"On our second date at a ramen place on Liberty, he laughed so hard at his own joke that broth sprayed onto my hand. Then he picked his teeth with a chopstick.",disgust,train
+"On our second date at a ramen place on Liberty, he was on his phone the whole dinner and then asked me to cover his half. I left cash for my bowl and walked out.",anger,train
+My roommate borrowed my laptop charger again without asking and took it to her boyfriend's place. I had a paper due at midnight and I was so mad.,anger,train
+My roommate borrowed my laptop charger and took it to her boyfriend's place. I used my backup one for the rest of the night.,neutral,train
+The guy at the front desk of the CCRB asked to see my Mcard before I went in. I scanned it and went up to the track.,neutral,train
+"The guy at the front desk of the CCRB asked to see my Mcard, then made me stand there twenty minutes while he finished a personal call. I glared at him the entire time.",anger,train
+I grabbed my reusable cup off my desk on the way to class. There was a film of old milk at the bottom that had gone chunky and sour.,disgust,train
+I grabbed my reusable cup off my desk on the way to class. I filled it at the fountain outside the lecture hall.,neutral,train
+dropped my keys between the seats on the bus and reached down to get them. they were next to someone's umbrella and i grabbed them before my stop,neutral,train
+dropped my keys between the seats on the bus and reached down to get them. my hand landed in a warm sticky brown puddle and the smell stayed on my fingers all day,disgust,train
+"I reached for my wallet at the register at Meijer and my back pocket was empty. My ID, cards and car key were all missing, and I started to panic.",fear,train
+I reached for my wallet at the register at Meijer and paid with my debit card. Then I carried the bags out to the car.,neutral,train
+I opened my notebook to review for tomorrow's stats final and went through the last three weeks of notes.,neutral,train
+I opened my notebook to review for tomorrow's stats final and realized I'd written nothing down for the last three weeks. My chest got tight and I couldn't breathe right.,fear,train
+I packed my backpack the night before my first day at my research lab. I was so excited I could barely sleep.,joy,train
+"I packed my backpack the night before my first day at my research lab: laptop, notebook, lab coat and a granola bar.",neutral,train
+"The barista at Comet Coffee handed me my cup, and I took it to a table by the window.",neutral,train
+"The barista at Comet Coffee handed me my cup with a little heart in the foam, like every Friday. I sat by the window with it feeling warm and cozy.",joy,train
+"I found my old high school ID in my wallet while paying for groceries. My best friend drew a heart on the back before she moved away, and I teared up at the register.",sadness,train
+I found my old high school ID in my wallet while paying for groceries. I moved it behind my Mcard and paid.,neutral,train
+I handed my keys to the front desk on move-out day and walked out of Mary Markley. My dad had the car parked by the loading dock.,neutral,train
+"I handed my keys to the front desk on move-out day and walked out of Mary Markley for the last time. My roommate had left without saying goodbye, and I cried in the car.",sadness,train
+I opened the notebook I'd bought at the campus bookstore and the first ten pages were already full of someone's chemistry notes. I was baffled.,surprise,train
+I opened the notebook I'd bought at the campus bookstore and wrote the date on the first page. Then I started copying down the lecture slides.,neutral,train
+I lifted my backpack off the hook in the lecture hall and walked down the steps to the exit.,neutral,train
+I lifted my backpack off the hook in the lecture hall and a tennis ball rolled out of the side pocket and bounced down three rows. It isn't even mine.,surprise,train
+"We took graduation photos on the Diag with the whole friend group, laughing the entire time. Then it hit me we'll all be in different cities by fall, and I got choked up.",joy;sadness,train
+"We took graduation photos on the Diag with the whole friend group, laughing the entire time. We ended up with about four hundred pictures on the library steps.",joy,train
+"My parents drove four hours to my a cappella show. I had no idea they were coming until I spotted my dad waving from the second row, and I nearly forgot my harmony.",joy;surprise,train
+My parents drove four hours to my a cappella show like they'd promised. Seeing my dad waving from the second row had me smiling through the whole set.,joy,train
+my best friend is transferring to ohio state next semester and i found out from her instagram before she ever told me. i'm hurt and honestly pretty angry,anger;sadness,train
+my best friend is transferring to ohio state next semester and she told me over coffee and hugged me for a long time. i've been sad about it all week,sadness,train
+"The smoke detector in our hallway has been dead for a month. Maintenance keeps closing my tickets without fixing it, and I lie awake at night afraid of a fire and fuming at them.",anger;fear,train
+"The smoke detector in our hallway has been dead for a month, and none of us can reach the ceiling to swap the battery. I keep waking up at night sniffing for smoke.",fear,train

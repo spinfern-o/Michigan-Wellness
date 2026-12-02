@@ -353,3 +353,26 @@ family = "tfidf_lr"
 tokenizer = "sklearn"
 C = 100.0
 augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv", "careless_acts.csv", "social_joy.csv", "startle_and_ick.csv"]
+
+[[batch]]
+id = 14
+category = "data"
+hypothesis = "t44 still mixes up labels on shared topic words (sadness fires on fear, surprise and joy rows with alone, night, old-friend, childhood and call-home words, joy fires on gross, sad and angry rows about packed food, shows, dates and practice, and disgust fires on harmless things that pop out from under or behind something), and since contrast pairs fixed this kind of confusion in batch 12 while batch 13's single-topic sets did not and the joy_sadness rows still put meals, family and gifts under joy and sadness only, a second blind set of contrast pairs aimed at these remaining label pairs, dropping joy_sadness, or both should move each label onto its deciding words."
+[[batch.trial]]
+id = "t51"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv", "contrast_pairs_2.csv"]
+[[batch.trial]]
+id = "t52"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv", "contrast_pairs_2.csv"]
+[[batch.trial]]
+id = "t53"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
