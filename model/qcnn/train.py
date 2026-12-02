@@ -93,7 +93,7 @@ def main(argv=None):
     if a.task == "emotion":
         rows = {s: load_goemotions(a.cache, s) + load_emotion_seed(emo_seed, s) for s in ("train", "dev", "test")}
     else:
-        rows = {s: load_crisis(cri_seed, a.cache, s, n, a.cssrs) for s, n in (("train", 5000), ("dev", 1000), ("test", 1000))}
+        rows = {s: load_crisis(cri_seed, a.cache, s, n, a.cssrs) for s, n in (("train", 200), ("dev", 0), ("test", 0))}
         for split in ("dev", "test"):
             n_pos = sum(y for _, y in rows[split] if y)
             if n_pos < 20:  # fail before training: header-only / too small seed
