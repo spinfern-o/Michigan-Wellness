@@ -22,3 +22,28 @@ id = "t04"
 family = "tfidf_lr"
 tokenizer = "sklearn"
 threshold_mode = "per_label"
+
+[[batch]]
+id = 2
+category = "linear"
+hypothesis = "t03 needs a 0.15 cutoff and its errors are mostly weak labels set off by incidental place and object words (Duderstadt, receipt, bridge), so a sharper fit (higher C), word-only features, or balanced class weights should separate emotion cues from topic words."
+[[batch.trial]]
+id = "t05"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 30.0
+[[batch.trial]]
+id = "t06"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+[[batch.trial]]
+id = "t07"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+features = "word"
+[[batch.trial]]
+id = "t08"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+class_weight = "balanced"
