@@ -70,6 +70,19 @@ checkpoint_sha256 = ""          # each cnn_ckpt trial must set it; validation re
 threshold_mode = "global"
 threshold = 0.5
 
+[defaults.encoder_lr]
+model = "sentence-transformers/all-MiniLM-L6-v2"
+revision = "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+cache_dir = "experiments/cache"
+C = 1.0
+class_weight = "none"
+max_iter = 2000
+threshold_mode = "global"
+threshold = 0.5
+[defaults.ensemble]
+threshold_mode = "global"
+threshold = 0.5
+
 [dev_protocol]
 folds = 5
 threshold_grid = [0.05, 0.95, 0.05]   # start, stop, step (inclusive)

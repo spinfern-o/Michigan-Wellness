@@ -44,11 +44,22 @@ def config_hash(cfg: dict) -> str:
     return hashlib.sha256(json.dumps(cfg, sort_keys=True).encode()).hexdigest()[:16]
 
 
+PATH_KEYS = ("checkpoint", "cache_dir")  # config values that are protocol-relative paths
+
+
 def resolved(cfg: dict, protocol: dict) -> dict:
-    """The config with protocol-relative paths made absolute, for build(); hashes use the unresolved config."""
+    """The config ready for build(): protocol-relative paths made absolute, ensemble member ids replaced by their
+    merged configs. Hashes and records use the unresolved config."""
     c = dict(cfg)
-    if c.get("checkpoint") and not Path(c["checkpoint"]).is_absolute():
-        c["checkpoint"] = str(resolve(protocol, c["checkpoint"]))
+    for k in PATH_KEYS:
+        if c.get(k) and not Path(c[k]).is_absolute():
+            c[k] = str(resolve(protocol, c[k]))
+    if c.get("family") == "ensemble":
+        by_id = {t["id"]: t for t in load_trials(resolve(protocol, protocol["trials"]))}
+        unknown = [m for m in c.get("members", []) if m not in by_id or by_id[m].get("family") == "ensemble"]
+        if unknown:
+            raise ConfigError(f"ensemble: unknown or nested member trial(s) {unknown}")
+        c["member_configs"] = [resolved(merge_config(by_id[m], protocol), protocol) for m in c["members"]]
     return c
 
 

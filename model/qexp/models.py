@@ -2,6 +2,7 @@
 
 Every family returns all-zero scores for text with no tokens, as qcnn.export.predict and classify.js do.
 """
+import hashlib
 import json
 import re
 import shutil
@@ -144,7 +145,105 @@ class CnnCheckpoint:
         return cls(cfg, Path(d) / "emotion.pt", Path(d) / "vocab.json")
 
 
-FAMILIES: dict[str, type] = {"tfidf_lr": TfidfLinear, "cnn_ckpt": CnnCheckpoint}
+def _embed(texts: list[str], model: str, revision: str) -> np.ndarray:
+    """Sentence embeddings from a pinned model revision on CPU. The one seam tests stub."""
+    try:
+        from sentence_transformers import SentenceTransformer
+    except ImportError as e:
+        raise ImportError("encoder_lr needs sentence-transformers: `.venv/bin/python -m pip install -c requirements.lock "
+                          "sentence-transformers`, then re-freeze requirements.lock") from e
+    return SentenceTransformer(model, revision=revision, device="cpu").encode(texts, normalize_embeddings=True)
+
+
+class EncoderLinear:
+    """Frozen sentence encoder + one logistic regression per label. Embeddings are cached on disk by row id."""
+    family = "encoder_lr"
+    RULES = {"model": lambda v: isinstance(v, str) and v != "", "revision": lambda v: isinstance(v, str) and v != "",
+             "C": lambda v: isinstance(v, (int, float)) and v > 0, "class_weight": ("none", "balanced"),
+             "max_iter": lambda v: isinstance(v, int) and v > 0, "seed": lambda v: isinstance(v, int),
+             "cache_dir": lambda v: isinstance(v, str) and v != ""}
+
+    def __init__(self, cfg: dict, clf=None):
+        _require(cfg, self.RULES)
+        self.cfg, self.clf = cfg, clf
+        key = hashlib.sha256(f"{cfg['model']}@{cfg['revision']}".encode()).hexdigest()[:12]
+        self.cache = Path(cfg["cache_dir"]) / f"emb-{key}.npz"
+
+    def _vectors(self, texts: list[str]) -> np.ndarray:
+        from qexp.audit import row_id
+        known = {}
+        if self.cache.exists():
+            z = np.load(self.cache)
+            known = dict(zip(z["ids"].tolist(), z["vecs"]))
+        ids = [row_id(t) for t in texts]
+        missing = list(dict.fromkeys(i for i in ids if i not in known))
+        if missing:
+            first = {i: t for i, t in zip(ids, texts)}
+            vecs = _embed([first[i] for i in missing], self.cfg["model"], self.cfg["revision"])
+            known.update(zip(missing, vecs))
+            self.cache.parent.mkdir(parents=True, exist_ok=True)
+            all_ids = list(known)
+            np.savez(self.cache, ids=np.array(all_ids), vecs=np.array([known[i] for i in all_ids]))
+        return np.array([known[i] for i in ids])
+
+    def fit(self, texts: list[str], y: np.ndarray) -> "EncoderLinear":
+        keep = [i for i, t in enumerate(texts) if tokenize(t)]
+        cw = None if self.cfg["class_weight"] == "none" else self.cfg["class_weight"]
+        self.clf = OneVsRestClassifier(LogisticRegression(C=self.cfg["C"], class_weight=cw, max_iter=self.cfg["max_iter"]))
+        self.clf.fit(self._vectors([texts[i] for i in keep]), np.asarray(y, int)[keep])
+        return self
+
+    def predict_proba(self, texts: list[str]) -> np.ndarray:
+        return _mask_empty(texts, lambda xs: self.clf.predict_proba(self._vectors(xs)))
+
+    def save(self, d: Path) -> list[Path]:
+        d = Path(d)
+        meta = _write_meta(d, self.family, self.cfg)
+        joblib.dump(self.clf, d / "head.joblib")
+        return [meta, d / "head.joblib"]
+
+    @classmethod
+    def load(cls, d: Path, cfg: dict) -> "EncoderLinear":
+        return cls(cfg, joblib.load(Path(d) / "head.joblib"))
+
+
+class Ensemble:
+    """Weighted mean of member models' probabilities. trials.resolved() fills member_configs from member trial ids."""
+    family = "ensemble"
+    RULES = {"members": lambda v: isinstance(v, list) and len(v) >= 2 and all(isinstance(x, str) for x in v),
+             "member_configs": lambda v: isinstance(v, list) and all(isinstance(x, dict) for x in v)}
+
+    def __init__(self, cfg: dict, members: list | None = None):
+        w = cfg.get("weights")
+        if not (isinstance(w, list) and len(w) == len(cfg.get("members") or []) and all(isinstance(x, (int, float)) and x > 0 for x in w)
+                and abs(sum(w) - 1) < 1e-9):
+            raise ConfigError(f"ensemble: weights {w!r} must be positive, one per member, and sum to 1")
+        _require(cfg, self.RULES)
+        if len(cfg["member_configs"]) != len(cfg["members"]):
+            raise ConfigError("ensemble: member_configs do not match members")
+        self.cfg = cfg
+        self.members = members or [build(c) for c in cfg["member_configs"]]
+
+    def fit(self, texts: list[str], y: np.ndarray) -> "Ensemble":
+        self.members = [m.fit(texts, y) for m in self.members]
+        return self
+
+    def predict_proba(self, texts: list[str]) -> np.ndarray:
+        return sum(w * m.predict_proba(texts) for w, m in zip(self.cfg["weights"], self.members))
+
+    def save(self, d: Path) -> list[Path]:
+        d = Path(d)
+        out = [_write_meta(d, self.family, self.cfg)]
+        for i, m in enumerate(self.members):
+            out += m.save(d / f"member{i}")
+        return out
+
+    @classmethod
+    def load(cls, d: Path, cfg: dict) -> "Ensemble":
+        return cls(cfg, [load_model(Path(d) / f"member{i}") for i in range(len(cfg["members"]))])
+
+
+FAMILIES: dict[str, type] = {"tfidf_lr": TfidfLinear, "cnn_ckpt": CnnCheckpoint, "encoder_lr": EncoderLinear, "ensemble": Ensemble}
 
 
 def build(config: dict):
