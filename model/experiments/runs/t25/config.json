@@ -1,0 +1,57 @@
+{
+  "config": {
+    "use_seed": true,
+    "goemotions_n": 0,
+    "augment": [
+      "campus_situations.csv",
+      "explicit_feelings.csv"
+    ],
+    "tokenizer": "sklearn",
+    "features": "word+char",
+    "word_ngram": [
+      1,
+      2
+    ],
+    "char_ngram": [
+      2,
+      5
+    ],
+    "sublinear_tf": true,
+    "min_df": 1,
+    "C": 100.0,
+    "class_weight": "none",
+    "estimator": "logreg",
+    "max_iter": 2000,
+    "threshold_mode": "global",
+    "threshold": 0.5,
+    "id": "t25",
+    "family": "tfidf_lr",
+    "seed": 13
+  },
+  "config_hash": "138d4f276431e3ed",
+  "data_version": "a6404459cbfc",
+  "provenance": {
+    "git_commit": "032359caa20eea19cc6f593b1da1bb81a8667fa5",
+    "git_dirty": true,
+    "python": "3.14.7",
+    "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "packages": {
+      "torch": "2.15.0",
+      "scikit-learn": "1.9.1",
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "pandas": "3.1.2",
+      "onnx": "1.23.2",
+      "onnxruntime": "1.32.0",
+      "sentence-transformers": "6.3.0"
+    },
+    "protocol_sha256": "998c05853209fb6aa528faf60a1dac19d7778476d9d5f75c5f6aec99b33107be"
+  },
+  "augment_sha256": {
+    "campus_situations.csv": "5bd374e920fe0dfde6ead1ea0492168280168b8ded5598579577e98ebb6ee97c",
+    "explicit_feelings.csv": "f5cbf81bc96169929505724d6e9e415e9aeac1b3f4f37501a0566dc50f348257"
+  },
+  "excluded": [
+    "00b4b2b3fda3aa60"
+  ]
+}
