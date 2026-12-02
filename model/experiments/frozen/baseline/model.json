@@ -1,0 +1,29 @@
+{
+  "family": "tfidf_lr",
+  "config": {
+    "use_seed": true,
+    "goemotions_n": 0,
+    "augment": [],
+    "tokenizer": "sklearn",
+    "features": "word+char",
+    "word_ngram": [
+      1,
+      2
+    ],
+    "char_ngram": [
+      2,
+      5
+    ],
+    "sublinear_tf": true,
+    "min_df": 1,
+    "C": 10.0,
+    "class_weight": "none",
+    "estimator": "logreg",
+    "max_iter": 2000,
+    "threshold_mode": "fixed",
+    "threshold": 0.2,
+    "id": "t01",
+    "family": "tfidf_lr",
+    "seed": 13
+  }
+}
