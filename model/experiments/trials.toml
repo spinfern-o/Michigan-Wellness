@@ -161,3 +161,33 @@ family = "tfidf_lr"
 tokenizer = "sklearn"
 C = 100.0
 augment = ["campus_situations.csv"]
+
+[[batch]]
+id = 7
+category = "data"
+hypothesis = "t24 still misses explicit feeling words (mad, livid, low) and reads feeling-free social moments (connection, absence, endings, being wronged) as surprise, fear or anger, so adding the explicit-feeling rows, new blind rows of feeling-free social situations, or both, and testing training without the seed rows, should teach emotion cues over topic words."
+[[batch.trial]]
+id = "t25"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "explicit_feelings.csv"]
+[[batch.trial]]
+id = "t26"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv"]
+[[batch.trial]]
+id = "t27"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "explicit_feelings.csv", "implied_feelings.csv"]
+[[batch.trial]]
+id = "t28"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+use_seed = false
+augment = ["campus_situations.csv", "explicit_feelings.csv", "implied_feelings.csv"]
