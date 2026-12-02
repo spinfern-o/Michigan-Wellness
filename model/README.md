@@ -33,6 +33,7 @@ The browser bundle lives in `model/web/public/`, which is gitignored build outpu
 
   `web/src/tfidf.js` scores emotions with no ONNX session; only the crisis model runs ONNX. To re-check that Python and the browser agree and record the result for the production gate, run `.venv/bin/python -m qexp.browser parity cand-t44`.
 - **CNN emotion model (older bundles):** `.venv/bin/python -m qcnn.export` writes `emotion.onnx` instead, and its `meta.json` has no `emotion` field. `classify.js` still runs these bundles.
+- **Both exporters write to `web/public/`.** `qexp.browser bundle` deletes a stale `emotion.onnx`. `qcnn.export` replaces `meta.json` with one that has no `emotion` field, which switches the quiz back to the CNN. Run only the exporter for the model you mean to ship, then `qexp.browser parity` if it's the TF-IDF model.
 
 ## Writing the seed CSVs
 

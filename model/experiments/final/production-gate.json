@@ -45,9 +45,10 @@
     "required": "CAPS sign-off file"
   },
   "browser_parity": {
-    "status": "pass",
-    "value": "pass",
-    "required": "|python - browser| <= 0.0001"
+    "status": "blocked",
+    "value": null,
+    "required": "|python - browser| <= 0.0001",
+    "note": "parity was recorded for cand-t44, but the evaluated candidate is None"
   },
   "ready": false
 }

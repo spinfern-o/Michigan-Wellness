@@ -200,9 +200,18 @@ def production_gate(protocol: dict) -> dict:
     put("crisis_fpr", test.get("fpr"), pc["max_fpr"], lambda v: v <= pc["max_fpr"])
     signed = signoff.exists() and signoff.read_text().strip() != ""
     put("crisis_signoff", str(signoff) if signed else None, "CAPS sign-off file", lambda v: True)
-    parity = ((quiz or {}).get("browser_parity") or {}).get("status")
+    bp = (quiz or {}).get("browser_parity") or {}
+    parity, pnote = bp.get("status"), None
+    if parity in ("pass", "fail"):
+        if not rep or bp.get("candidate") != rep.get("candidate"):  # parity must be for the model the report evaluated
+            parity, pnote = None, f"parity was recorded for {bp.get('candidate')}, but the evaluated candidate is {(rep or {}).get('candidate')}"
+        elif bp.get("bundle_sha256"):
+            bdir = resolve(protocol, protocol["browser"]["bundle_dir"])
+            stale = [f for f, h in bp["bundle_sha256"].items() if not (bdir / f).exists() or sha256_file(bdir / f) != h]
+            if stale:
+                parity, pnote = None, f"bundle changed since parity was recorded: {stale}; rerun python -m qexp.browser parity"
     put("browser_parity", parity if parity in ("pass", "fail") else None,
-        f"|python - browser| <= {protocol['production']['ship']['parity_tolerance']}", lambda v: v == "pass")
+        f"|python - browser| <= {protocol['production']['ship']['parity_tolerance']}", lambda v: v == "pass", pnote)
     g["ready"] = all(v["status"] == "pass" for v in g.values())
     fin.mkdir(parents=True, exist_ok=True)
     (fin / "production-gate.json").write_text(json.dumps(g, indent=2))

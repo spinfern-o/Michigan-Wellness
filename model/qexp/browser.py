@@ -145,6 +145,9 @@ def write_bundle(model, out: Path, crisis_onnx: Path, vocab: Path, crisis_thresh
         raise ValueError(f"exported model drifts {drift:.2e} from Python, more than parity_tolerance/10 = {tol / 10:.0e}")
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
+    stale = out / "emotion.onnx"  # left by python -m qcnn.export; a TF-IDF bundle must not ship a second emotion model
+    if stale.exists():
+        stale.unlink()
     (out / EMOTION_FILE).write_bytes(blob)
     for src, name in ((Path(crisis_onnx), "crisis.onnx"), (Path(vocab), "vocab.json")):
         if src.resolve() != (out / name).resolve():
@@ -158,7 +161,8 @@ def write_bundle(model, out: Path, crisis_onnx: Path, vocab: Path, crisis_thresh
               for t, e, c in zip(parity_texts, emotion, crisis)]
     (out / "parity.json").write_text(json.dumps(parity, indent=1, ensure_ascii=False))
     (out / "analyzer.json").write_text(json.dumps(analyzer_cases(model, ANALYZER_CASES), indent=1, ensure_ascii=False))
-    return {f.name: sha256_file(f) for f in sorted(out.iterdir()) if f.is_file()}
+    written = (EMOTION_FILE, "crisis.onnx", "vocab.json", "meta.json", "parity.json", "analyzer.json")
+    return {f: sha256_file(out / f) for f in written}
 
 
 def bundle(name: str, protocol: dict) -> dict[str, str]:

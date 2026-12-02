@@ -98,7 +98,8 @@ def _fake_bundle(protocol):
         out = resolve(p, p["browser"]["bundle_dir"])
         out.mkdir(parents=True, exist_ok=True)
         (out / "parity.json").write_text(json.dumps([{"text": "a"}, {"text": "b"}]))
-        return {"parity.json": "abc"}
+        from qexp.protocol import sha256_file
+        return {"parity.json": sha256_file(out / "parity.json")}
     return fake
 
 
@@ -115,13 +116,49 @@ def test_record_parity_writes_status(fixture_protocol, monkeypatch):
         rec = br.record_parity("cand-t44", fixture_protocol, run=lambda *a, **k: subprocess.CompletedProcess(a, code, "out", "err"))
         data = json.loads(qe.read_text())
         assert rec["status"] == want == data["browser_parity"]["status"] and data["ranking"] == {"status": "blocked"}
-        assert rec["candidate"] == "cand-t44" and rec["n_texts"] == 2 and rec["tolerance"] == 1e-4 and rec["bundle_sha256"] == {"parity.json": "abc"}
+        assert rec["candidate"] == "cand-t44" and rec["n_texts"] == 2 and rec["tolerance"] == 1e-4 and list(rec["bundle_sha256"]) == ["parity.json"]
+
+
+def _recorded(fixture_protocol, monkeypatch, evaluated):
+    import json
+    import subprocess
+    import qexp.browser as br
+    from qexp.protocol import resolve
+    monkeypatch.setattr(br, "bundle", _fake_bundle(fixture_protocol))
+    br.record_parity("cand-t44", fixture_protocol, run=lambda *a, **k: subprocess.CompletedProcess(a, 0, "", ""))
+    (resolve(fixture_protocol, fixture_protocol["final_dir"]) / "independent-report.json").write_text(json.dumps(
+        {"evidence": "independent", "candidate": evaluated, "macro_f1": 0.8, "ci": [0.75, 0.85],
+         "per_label": {l: {"f1": 0.8, "support": 40} for l in LABELS}, "paired": {}}))
 
 
 def test_gate_reads_recorded_parity(fixture_protocol, monkeypatch):
-    import subprocess
-    import qexp.browser as br
     from qexp.final import production_gate
-    monkeypatch.setattr(br, "bundle", _fake_bundle(fixture_protocol))
-    br.record_parity("cand-t44", fixture_protocol, run=lambda *a, **k: subprocess.CompletedProcess(a, 0, "", ""))
+    _recorded(fixture_protocol, monkeypatch, "cand-t44")
     assert production_gate(fixture_protocol)["browser_parity"]["status"] == "pass"
+
+
+def test_gate_blocks_parity_recorded_for_another_candidate(fixture_protocol, monkeypatch):
+    from qexp.final import production_gate
+    _recorded(fixture_protocol, monkeypatch, "cand-t75")  # the ensemble was evaluated, but t44's bundle was checked
+    g = production_gate(fixture_protocol)["browser_parity"]
+    assert g["status"] == "blocked" and "cand-t75" in g["note"]
+
+
+def test_gate_blocks_parity_when_bundle_changed(fixture_protocol, monkeypatch):
+    from qexp.final import production_gate
+    from qexp.protocol import resolve
+    _recorded(fixture_protocol, monkeypatch, "cand-t44")
+    (resolve(fixture_protocol, fixture_protocol["browser"]["bundle_dir"]) / "parity.json").write_text("[]")  # rebuilt after the check
+    g = production_gate(fixture_protocol)["browser_parity"]
+    assert g["status"] == "blocked" and "parity.json" in g["note"]
+
+
+def test_bundle_removes_stale_cnn_emotion_model(tfidf_model, tmp_path, fixture_protocol):
+    from qexp.browser import FIXTURE_CNN, write_bundle
+    out = tmp_path / "b"
+    out.mkdir()
+    (out / "emotion.onnx").write_bytes(b"stale CNN from python -m qcnn.export")
+    (out / "notes.txt").write_text("someone else's file")
+    hashes = write_bundle(tfidf_model, out, FIXTURE_CNN / "crisis.onnx", FIXTURE_CNN / "vocab.json", 0.5, "t",
+                          fixture_protocol, PARITY_TEXTS)
+    assert not (out / "emotion.onnx").exists() and set(hashes) == BUNDLE_FILES and (out / "notes.txt").exists()
