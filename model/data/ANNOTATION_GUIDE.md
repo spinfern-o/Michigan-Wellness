@@ -1,4 +1,4 @@
-# Q1 emotion annotation guide (DRAFT, needs owner sign-off)
+# Q1 emotion annotation guide
 
 Use this guide to label every Q1 answer, whether synthetic training rows, the dev and benchmark files, or the real-student holdout. Label from the text alone, without looking at model predictions or at the other annotator's labels.
 
@@ -9,24 +9,20 @@ Use one or more of `anger, disgust, fear, joy, sadness, surprise, neutral`, join
 ## Core rules
 
 1. **Label what the writer feels, not what the event is.** Choose the emotion the writer expresses about themselves or clearly implies, not the valence of the situation. "My exam got moved" is `neutral` unless the writer shows a reaction.
-2. **"Clearly implies" means a typical reader would say the writer felt it, without guessing.** A reaction described in actions counts, such as "I backed out of the room", "I squealed" or "I spat it straight out". An event a reader merely finds surprising, gross or sad does not count when the writer gives no sign of reacting.
+2. **Situational rule (owner decision B, 2026-12-01): label the emotion a typical person would feel in the situation described, even when the writer doesn't state it.** A stated reaction ("I squealed", "I backed out of the room", "I spat it straight out") makes the label obvious, but it isn't required. Choose the most natural reaction to the situation: a chipmunk darting out from under a bag is `surprise`; rotten food in your locker is `disgust`. Don't stack unlikely readings, and if the situation has no typical emotional reaction (routine logistics, plain facts), use `neutral`.
 3. **Mixed emotions:** label every emotion that is expressed or clearly implied, and nothing more. Two labels is common, and three is rare.
 4. **`neutral` is exclusive.** Use it only when no emotion is expressed or implied. It never appears with another label, which matches the current data.
 5. **When unsure, record it.** Don't force a label. Add the row to `data/ambiguous.csv` (by `row_id`, never text) with the issue and your proposed labels.
 
-## Owner decision needed: inferred-from-context rows
+## Decision: situational labeling (B)
 
-The current data often labels the event, not a stated feeling. For example, in `data/umich_emotion_dev.csv` these are labeled `surprise`:
+Many rows describe an event without a stated feeling. For example, this dev row is labeled `surprise`:
 
 - "There was motion under the empty grocery bag on our porch. I lifted the edge and a chipmunk darted out."
-- "I brought what I thought was a blank notebook to lecture and opened it to notes my sister wrote in middle school."
 
-The audit found explicit cue words in none of the 24 benchmark `surprise` rows and none of the 20 `disgust` rows. Choose one rule and record it in the sign-off block:
+The owner chose **B (situational)** on 2026-12-01: label the emotion a typical person would feel in that situation. This keeps the current labels, so `data_version`, the benchmark and every recorded score stay comparable.
 
-- **A. Strict (rule 2 as written):** relabel rows with no sign of reaction. This is closer to what a student's short answer can support, but it changes `data_version` and the benchmark, so earlier scores are no longer comparable.
-- **B. Situational:** label the emotion a typical person would feel in that situation. This keeps the current labels. Models then learn situations rather than feelings, and human agreement on real student answers will be lower.
-
-Recommendation: decide A or B after the human-ceiling check (plan Task 6 Step 6). If two people labeling blind under rule A disagree with the current labels on many rows, the 0.85 target is measuring label conventions, not model quality.
+The known cost: the model learns situations as well as stated feelings, and two people labeling real student answers will agree less than under a strict "stated feelings only" rule. The human ceiling check (plan Task 6 Step 6) and the holdout agreement measure how much less. If that agreement comes in well below the target, revisit this decision before relabeling anything.
 
 ## Per-label definitions
 
@@ -62,7 +58,7 @@ Examples come from `data/umich_emotion_dev.csv`, never from the benchmark.
 - e.g. "i have people to sit with now but sometimes i still miss the friends i figured i'd grow up with"
 - e.g. "I made the soup my grandma used to make when I was sick. It tasted right and that made me cry harder."
 
-**surprise**: being startled, astonished or caught off guard, positive or negative. Usually pairs with another label when the surprise has a valence (`joy;surprise`, `fear;surprise`). Use it only under the rule chosen in the owner-decision section above.
+**surprise**: being startled, astonished or caught off guard, positive or negative. Usually pairs with another label when the surprise has a valence (`joy;surprise`, `fear;surprise`). Under rule 2, an unexpected event counts even when the writer doesn't say they were startled.
 - e.g. "The little envelope I thought was a receipt had a handwritten invitation to join the team. I opened it in line and squealed." (`joy;surprise`)
 - e.g. "A hand shot out from behind the curtain halfway through setup. I had no idea somebody was back there and nearly fell over trying to back away." (`fear;surprise`)
 
@@ -77,8 +73,8 @@ Examples come from `data/umich_emotion_dev.csv`, never from the benchmark.
 ## Sign-off
 
 ```
-approved_by:
-date:
+approved_by: project owner (decision given in the Claude Code session)
+date: 2026-12-01
 data_version: a6404459cbfc
-inferred-context rule (A or B):
+inferred-context rule (A or B): B (situational)
 ```
