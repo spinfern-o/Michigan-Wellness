@@ -132,3 +132,32 @@ family = "tfidf_lr"
 tokenizer = "sklearn"
 C = 100.0
 threshold_mode = "per_label"
+
+[[batch]]
+id = 6
+category = "data"
+hypothesis = "t06 misses explicit feeling words the 514 seed rows rarely use (livid, mad, low) and fires labels on campus place and object words that sit under one label in the seed rows, so broader training text (2k or 10k GoEmotions rows, blind-written rows with varied explicit feeling words, or blind-written rows that spread campus places and objects across every label including neutral) should teach emotion cues over topic words."
+[[batch.trial]]
+id = "t21"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+goemotions_n = 2000
+[[batch.trial]]
+id = "t22"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+goemotions_n = 10000
+[[batch.trial]]
+id = "t23"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["explicit_feelings.csv"]
+[[batch.trial]]
+id = "t24"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv"]
