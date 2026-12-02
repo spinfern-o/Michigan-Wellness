@@ -69,6 +69,28 @@ def require_clean(paths: list[Path]) -> None:
         raise RuntimeError(f"uncommitted changes; commit them before running:\n{dirty}")
 
 
+def check_frozen(protocol: dict) -> None:
+    """Tamper-evidence against the owner's freeze tag: frozen paths unchanged, append-only paths only appended to."""
+    root, fz = Path(protocol["_root"]), protocol["freeze"]
+    tag = fz["tag"]
+    if subprocess.run(["git", "rev-parse", "-q", "--verify", f"refs/tags/{tag}"], cwd=root, capture_output=True).returncode:
+        raise RuntimeError(f"freeze tag {tag} missing: the owner commits the protocol and runs `git tag {tag}`")
+    problems = [f"frozen path changed since {tag}: {p}"
+                for p in _git(root, "diff", "--relative", "--name-only", tag, "--", *fz["frozen"]).splitlines()]
+    if subprocess.run(["git", "merge-base", "--is-ancestor", tag, "HEAD"], cwd=root, capture_output=True).returncode:
+        problems.append(f"HEAD does not descend from {tag}: history was rewritten")
+    # every commit since the tag, plus uncommitted edits: files created after the tag must also only grow
+    numstat = _git(root, "log", "--relative", "--numstat", "--format=", f"{tag}..HEAD", "--", *fz["append_only"]).splitlines()
+    numstat += _git(root, "diff", "--relative", "--numstat", "HEAD", "--", *fz["append_only"]).splitlines()
+    regen = set(fz["regenerated"])
+    for line in filter(None, numstat):
+        _, deleted, path = line.split("\t", 2)
+        if path not in regen and (deleted == "-" or int(deleted) > 0):
+            problems.append(f"append-only path rewritten or deleted since {tag}: {path}")
+    if problems:
+        raise RuntimeError("freeze check failed:\n" + "\n".join(problems))
+
+
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(prog="python -m qexp.protocol")
     sub = ap.add_subparsers(dest="cmd", required=True)

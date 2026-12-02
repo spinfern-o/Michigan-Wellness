@@ -1,6 +1,7 @@
 schema = 1
 seed = 13
 runs_dir = "experiments/runs"
+trials = "experiments/trials.toml"
 
 [data]
 seed_csv = "data/umich_emotion_seed.csv"      # every split is training data
@@ -117,3 +118,11 @@ top_ngram_n = 3
 [crisis]
 checkpoint = "checkpoints/crisis.pt"
 seed_csv = "data/crisis_seed.csv"
+
+[freeze]
+tag = "exp-freeze-1"
+frozen = ["experiments/protocol.toml", "experiments/AGENT.md", "experiments/loop-settings.json", "qexp", "qcnn",
+          "data/umich_emotion_seed.csv", "data/umich_emotion_dev.csv", "data/umich_emotion_eval.csv",
+          "data/MANIFEST.json", "data/groups.csv", "experiments/runs/baseline"]
+append_only = ["experiments/trials.toml", "experiments/runs", "data/augment", "experiments/frozen"]
+regenerated = ["experiments/runs/LEADERBOARD.md"]

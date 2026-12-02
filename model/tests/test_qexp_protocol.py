@@ -48,3 +48,71 @@ def test_require_clean_rejects_uncommitted_and_passes_when_committed(tmp_path):
         require_clean([tmp_path / "p.toml"])
     git("add", "."); git("commit", "-qm", "x")
     require_clean([tmp_path / "p.toml"])
+
+
+from conftest import git  # noqa: E402
+from qexp.protocol import check_frozen  # noqa: E402
+
+
+def _commit(root, msg="x"):
+    git(root, "add", "-A")
+    git(root, "commit", "-qm", msg)
+
+
+def test_check_frozen_passes_on_tag(gated_protocol):
+    check_frozen(gated_protocol)
+
+
+def test_check_frozen_rejects_committed_protocol_edit(gated_protocol):
+    f = gated_protocol["_root"] / "experiments" / "protocol.toml"
+    f.write_text(f.read_text().replace("target = 0.85", "target = 0.5"))
+    _commit(gated_protocol["_root"])
+    with pytest.raises(RuntimeError, match="experiments/protocol.toml"):
+        check_frozen(gated_protocol)
+
+
+def test_check_frozen_rejects_deleted_run_file(gated_protocol):
+    root = gated_protocol["_root"]
+    run = root / gated_protocol["runs_dir"] / "t01"
+    run.mkdir(parents=True)
+    (run / "metrics.json").write_text('{"status": "ok"}\n')
+    git(root, "add", "-A"); git(root, "commit", "-qm", "run")
+    (run / "metrics.json").unlink()
+    _commit(root)
+    with pytest.raises(RuntimeError, match="t01/metrics.json"):
+        check_frozen(gated_protocol)
+
+
+def test_check_frozen_rejects_rewritten_confirmation(gated_protocol):
+    root = gated_protocol["_root"]
+    c = root / gated_protocol["runs_dir"] / "confirmations.jsonl"
+    c.write_text('{"trial_id": "t1", "passed": false}\n')
+    _commit(root)
+    c.write_text('{"trial_id": "t1", "passed": true}\n')
+    _commit(root)
+    with pytest.raises(RuntimeError, match="confirmations.jsonl"):
+        check_frozen(gated_protocol)
+
+
+def test_check_frozen_allows_appends(gated_protocol):
+    root = gated_protocol["_root"]
+    (root / gated_protocol["trials"]).write_text('[[batch]]\nid = 1\n')
+    c = root / gated_protocol["runs_dir"] / "confirmations.jsonl"
+    c.write_text('{"trial_id": "t1", "passed": false}\n')
+    _commit(root)
+    c.write_text(c.read_text() + '{"trial_id": "t2", "passed": false}\n')
+    (root / gated_protocol["runs_dir"] / "LEADERBOARD.md").write_text("regenerated\n")
+    _commit(root)
+    check_frozen(gated_protocol)
+
+
+def test_check_frozen_requires_tag(gated_protocol):
+    git(gated_protocol["_root"], "tag", "-d", gated_protocol["freeze"]["tag"])
+    with pytest.raises(RuntimeError, match="exp-freeze-1"):
+        check_frozen(gated_protocol)
+
+
+def test_check_frozen_rejects_rewritten_history(gated_protocol):
+    git(gated_protocol["_root"], "reset", "-q", "--hard", "HEAD~1")  # drop the tagged commit from HEAD's history
+    with pytest.raises(RuntimeError, match="rewritten"):
+        check_frozen(gated_protocol)

@@ -1,0 +1,24 @@
+[[batch]]
+id = 1
+category = "linear"
+hypothesis = "Baselines under the dev protocol, and global vs per-emotion thresholds on the declared TF-IDF baseline."
+[[batch.trial]]
+id = "t01"   # reproduce.tfidf's model and cutoff, trained under the dev protocol (seed + dev folds)
+family = "tfidf_lr"
+tokenizer = "sklearn"
+threshold_mode = "fixed"
+threshold = 0.20
+[[batch.trial]]
+id = "t02"   # existing CNN (CPU retrain from Task 4), never trained on dev rows
+family = "cnn_ckpt"
+checkpoint_sha256 = "eff492c26bcdceecb881fd567d2a9528780a9151f98d666163d559c8e337feb5"
+[[batch.trial]]
+id = "t03"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+threshold_mode = "global"
+[[batch.trial]]
+id = "t04"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+threshold_mode = "per_label"

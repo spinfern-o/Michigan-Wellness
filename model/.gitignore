@@ -9,3 +9,4 @@ experiments/frozen/**/*.joblib
 experiments/frozen/**/*.pt
 experiments/frozen/**/*.npy
 experiments/cache/
+experiments/runs.lock

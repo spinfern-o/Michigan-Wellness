@@ -53,3 +53,26 @@ def cnn_ckpt(tmp_path):
     vocab.save(d / "vocab.json")
     save_ckpt(TextCNN(len(vocab.tokens), len(LABELS)), d / "emotion_ft.pt", LABELS, d / "vocab.json")
     return d / "emotion_ft.pt"
+
+
+@pytest.fixture
+def gated_protocol(fixture_protocol):
+    """fixture_protocol after the audit and a recorded reproduction, committed and tagged: every run-batch gate passes."""
+    import json
+    from qexp.audit import build_manifest, write_groups
+    from qexp.protocol import PROTOCOL, resolve
+    p, root = fixture_protocol, fixture_protocol["_root"]
+    resolve(p, p["data"]["manifest"]).write_text(json.dumps(build_manifest(p), indent=2))
+    write_groups(p)
+    base = resolve(p, p["runs_dir"]) / "baseline"
+    base.mkdir(parents=True)
+    r = {"measured": 0.4, "historical": 0.5, "delta": -0.1, "match": False}
+    (base / "reproduce.json").write_text(json.dumps({"cnn": r, "tfidf": r, "cnn_retrained": r}))
+    (base / "DISCREPANCY.md").write_text("fixture\n")
+    (root / "experiments").mkdir(exist_ok=True)
+    (root / "experiments" / "protocol.toml").write_text(PROTOCOL.read_text())
+    (root / p["trials"]).write_text("")
+    git(root, "add", "-A")
+    git(root, "commit", "-qm", "gated")
+    git(root, "tag", p["freeze"]["tag"])
+    return p

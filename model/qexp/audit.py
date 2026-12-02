@@ -33,6 +33,15 @@ def near_duplicate_pairs(texts: list[str], threshold: float) -> list[tuple[int, 
     return sorted((int(i), int(j), float(v)) for i, j, v in zip(sim.row, sim.col, sim.data) if i < j and v >= threshold)
 
 
+def cross_near_duplicates(a: list[str], b: list[str], threshold: float) -> list[tuple[int, int, float]]:
+    """(i in a, j in b, cosine) pairs at or above threshold; a x b only, so large pools stay cheap."""
+    if not a or not b:
+        return []
+    v = TfidfVectorizer(analyzer="char_wb", ngram_range=DEDUP_NGRAM, preprocessor=normalize, lowercase=False).fit(a + b)
+    sim = (v.transform(a) @ v.transform(b).T).tocoo()
+    return sorted((int(i), int(j), float(s)) for i, j, s in zip(sim.row, sim.col, sim.data) if s >= threshold)
+
+
 def union_groups(n: int, pairs) -> list[int]:
     parent = list(range(n))
 
