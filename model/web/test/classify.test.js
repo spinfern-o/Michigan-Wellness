@@ -8,23 +8,28 @@ import { createClassifier } from '../src/classify.js';
 ort.env.wasm.numThreads = 1;
 ort.env.wasm.wasmPaths = new URL('../node_modules/onnxruntime-web/dist/', import.meta.url).pathname;
 
-// QCNN_BUNDLE_DIR checks a real export (plan Task 11); default is the tiny fixture bundle.
-const dir = process.env.QCNN_BUNDLE_DIR ? pathToFileURL(`${resolve(process.env.QCNN_BUNDLE_DIR)}/`) : new URL('./fixtures/', import.meta.url);
-const p = (n) => new URL(n, dir);
-const loadBytes = async (n) => new Uint8Array(readFileSync(p(n)));
-const loadJson = async (n) => JSON.parse(readFileSync(p(n), 'utf8'));
-const parity = JSON.parse(readFileSync(p('parity.json'), 'utf8'));
+// QCNN_BUNDLE_DIR checks one real export; by default both fixture bundles run: CNN emotion and TF-IDF emotion.
+const DIRS = process.env.QCNN_BUNDLE_DIR
+  ? [pathToFileURL(`${resolve(process.env.QCNN_BUNDLE_DIR)}/`).href]
+  : [new URL('./fixtures/', import.meta.url).href, new URL('./fixtures-tfidf/', import.meta.url).href];
 
 afterEach(() => vi.restoreAllMocks());
 
-describe('classifier', () => {
+describe.each(DIRS)('classifier %s', (dir) => {
+  const p = (n) => new URL(n, dir);
+  const loadBytes = async (n) => new Uint8Array(readFileSync(p(n)));
+  const loadJson = async (n) => JSON.parse(readFileSync(p(n), 'utf8'));
+  const parity = JSON.parse(readFileSync(p('parity.json'), 'utf8'));
+  const meta = JSON.parse(readFileSync(p('meta.json'), 'utf8'));
+  const tol = meta.parityTolerance ?? 1e-4; // CNN fixture bundles predate parityTolerance
+
   it('matches Python probabilities', async () => {
     expect(parity.length).toBeGreaterThanOrEqual(11);
     const c = await createClassifier({ loadBytes, loadJson });
     for (const e of parity) {
       const r = await c.classify(e.text);
-      c.meta.labels.forEach((l, i) => expect(Math.abs(r.emotions[l] - e.emotion[i]), e.text).toBeLessThan(1e-4));
-      expect(Math.abs(r.crisisScore - e.crisis), e.text).toBeLessThan(1e-4);
+      c.meta.labels.forEach((l, i) => expect(Math.abs(r.emotions[l] - e.emotion[i]), e.text).toBeLessThanOrEqual(tol));
+      expect(Math.abs(r.crisisScore - e.crisis), e.text).toBeLessThanOrEqual(tol);
     }
   });
 
@@ -44,7 +49,7 @@ describe('classifier', () => {
     }
     expect(run).not.toHaveBeenCalled();
     await c.classify('i feel sad');
-    expect(run).toHaveBeenCalledTimes(2);
+    expect(run).toHaveBeenCalledTimes(meta.emotion ? 1 : 2); // TF-IDF emotion runs no ONNX session
   });
 
   it('resolves null when a session run rejects', async () => {
@@ -52,7 +57,7 @@ describe('classifier', () => {
     let n = 0;
     vi.spyOn(ort.InferenceSession, 'create').mockImplementation(async (...a) => {
       const s = await create(...a);
-      if (n++ === 1) s.run = async () => { throw new Error('boom'); };
+      if (n++ === (meta.emotion ? 0 : 1)) s.run = async () => { throw new Error('boom'); }; // TF-IDF bundles create one session
       return s;
     });
     const c = await createClassifier({ loadBytes, loadJson });
@@ -82,12 +87,21 @@ describe('classifier', () => {
   });
 
   it('resolves null when meta is invalid', async () => {
-    const meta = await loadJson('meta.json');
     const bad = [{ crisisThreshold: 0 }, { crisisThreshold: 1 }, { crisisThreshold: '0.5' }, { crisisThreshold: NaN },
       { labels: meta.labels.slice(1) }, { maxLen: 32 }];
     for (const o of bad) {
       const lj = async (n) => (n === 'meta.json' ? { ...meta, ...o } : loadJson(n));
       expect(await createClassifier({ loadBytes, loadJson: lj }), JSON.stringify(o)).toBeNull();
     }
+  });
+
+  it.runIf(Boolean(meta.emotion))('resolves null for a bad emotion bundle', async () => {
+    const doc = await loadJson(meta.emotion.file);
+    const cases = {
+      'reversed labels': async (n) => (n === meta.emotion.file ? { ...doc, labels: [...doc.labels].reverse() } : loadJson(n)),
+      'unknown type': async (n) => (n === 'meta.json' ? { ...meta, emotion: { ...meta.emotion, type: 'svm' } } : loadJson(n)),
+      'missing file': async (n) => { if (n === meta.emotion.file) throw new Error('404'); return loadJson(n); },
+    };
+    for (const [name, lj] of Object.entries(cases)) expect(await createClassifier({ loadBytes, loadJson: lj }), name).toBeNull();
   });
 });
