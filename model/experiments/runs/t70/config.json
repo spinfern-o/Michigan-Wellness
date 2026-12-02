@@ -1,0 +1,61 @@
+{
+  "config": {
+    "use_seed": true,
+    "goemotions_n": 0,
+    "augment": [
+      "campus_situations.csv",
+      "implied_feelings.csv",
+      "joy_sadness.csv",
+      "negative_contrast.csv",
+      "quiet_feelings.csv",
+      "warm_contrast.csv",
+      "trailing_feelings.csv",
+      "contrast_pairs.csv"
+    ],
+    "threshold_mode": "global",
+    "threshold": 0.5,
+    "id": "t70",
+    "family": "ensemble",
+    "members": [
+      "t44",
+      "t62"
+    ],
+    "weights": [
+      0.5,
+      0.5
+    ],
+    "seed": 13
+  },
+  "config_hash": "494f13bcf53e091d",
+  "data_version": "a6404459cbfc",
+  "provenance": {
+    "git_commit": "0b27619341d6cf85f4aaceeb0c9756b1254266be",
+    "git_dirty": true,
+    "python": "3.14.7",
+    "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "packages": {
+      "torch": "2.15.0",
+      "scikit-learn": "1.9.1",
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "pandas": "3.1.2",
+      "onnx": "1.23.2",
+      "onnxruntime": "1.32.0",
+      "sentence-transformers": "6.3.0"
+    },
+    "protocol_sha256": "998c05853209fb6aa528faf60a1dac19d7778476d9d5f75c5f6aec99b33107be"
+  },
+  "augment_sha256": {
+    "campus_situations.csv": "5bd374e920fe0dfde6ead1ea0492168280168b8ded5598579577e98ebb6ee97c",
+    "implied_feelings.csv": "cc3493b4f5ecd8aa3635e227f56c3dcc1b92032eccf3ab061bdbb638caf0eb7e",
+    "joy_sadness.csv": "577f0e502eb868aa42ac6188f17197edc53b592862547f97da035cd5af4be459",
+    "negative_contrast.csv": "163ddc28f22839a2748bd9bae28d02c1a33fffd89c090e82f359f189a30e96c9",
+    "quiet_feelings.csv": "ac9342986d3382a4285514130a7747fed3db8ebd10a2629d7c8acff690f52c1b",
+    "warm_contrast.csv": "0b0c2cb018a999f2367cadb90cd16ef7c0648a8836972ec0d245df8c1c6ea03e",
+    "trailing_feelings.csv": "3f74f44a997849f60504395a788cb41a3eb9d0b537b4d7aff332b270282cde4f",
+    "contrast_pairs.csv": "2c11faa793caf8c33fdb4b86d0ff224a2086009f74d0f8afcc30ab0cd5940023"
+  },
+  "excluded": [
+    "00b4b2b3fda3aa60"
+  ]
+}
