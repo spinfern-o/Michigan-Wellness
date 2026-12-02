@@ -405,3 +405,28 @@ family = "tfidf_lr"
 tokenizer = "sklearn"
 C = 100.0
 augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+
+[[batch]]
+id = 16
+category = "encoder"
+hypothesis = "t44's remaining dev errors follow topic words rather than meaning (sadness fires on fear and surprise rows with alone, night, old-friend and childhood words, joy fires on disgust and sadness rows about food, shows and dates, disgust fires on harmless pop-out surprises) or miss feelings that are implied with no telltale word (silent anger at others' acts, mild social joy), so a frozen sentence encoder trained on t44's same data should read the situation instead of the words, and since its unit-length embeddings make the default C=1 strongly regularized, sweeping C up to 100 and trying balanced class weights should find where it beats the bag-of-words model."
+[[batch.trial]]
+id = "t58"
+family = "encoder_lr"
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+[[batch.trial]]
+id = "t59"
+family = "encoder_lr"
+C = 10.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+[[batch.trial]]
+id = "t60"
+family = "encoder_lr"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+[[batch.trial]]
+id = "t61"
+family = "encoder_lr"
+C = 10.0
+class_weight = "balanced"
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
