@@ -516,3 +516,32 @@ family = "ensemble"
 members = ["t44", "t62"]
 weights = [0.7, 0.3]
 augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+
+[[batch]]
+id = 20
+category = "ensemble"
+hypothesis = "t70's 31 dev errors are mostly 12 rows where no label clears the 0.25-0.30 cutoff (4 anger, 3 joy, 2 fear) and 6 rows where joy and sadness fire together, and since shifting weight toward the encoder (t72) gained on dev but failed confirmation, changing the encoder member's probability shape instead should help: the balanced-weight encoder t68 (best single-model sadness and fear) should lift the silent rows, the C=10 encoder t63 (best single-model joy) should sharpen the joy-sadness split, and adding each as a third member beside t62 should show whether diversity beats a swap."
+[[batch.trial]]
+id = "t74"
+family = "ensemble"
+members = ["t44", "t68"]
+weights = [0.5, 0.5]
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+[[batch.trial]]
+id = "t75"
+family = "ensemble"
+members = ["t44", "t63"]
+weights = [0.5, 0.5]
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+[[batch.trial]]
+id = "t76"
+family = "ensemble"
+members = ["t44", "t62", "t68"]
+weights = [0.4, 0.3, 0.3]
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+[[batch.trial]]
+id = "t77"
+family = "ensemble"
+members = ["t44", "t62", "t63"]
+weights = [0.4, 0.3, 0.3]
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
