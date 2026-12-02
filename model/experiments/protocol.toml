@@ -112,6 +112,7 @@ parity_tolerance = 1e-4
 [audit]
 review_per_label = 20
 top_ngrams = 20
+top_ngram_n = 3
 
 [crisis]
 checkpoint = "checkpoints/crisis.pt"
