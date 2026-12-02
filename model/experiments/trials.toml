@@ -47,3 +47,30 @@ id = "t08"
 family = "tfidf_lr"
 tokenizer = "sklearn"
 class_weight = "balanced"
+
+[[batch]]
+id = 3
+category = "linear"
+hypothesis = "t06's errors split between missed explicit emotion words (mad, livid, snapped) where every label scores low and spurious labels from place or object words (Duderstadt, receipt, bridge), so a different feature view (browser-matching qcnn tokens, char 3-5 grams without noisy 2-grams, word trigrams) or a margin-trained linear SVM should weight emotion cues over topic fragments."
+[[batch.trial]]
+id = "t09"   # t06 with the default qcnn tokenizer (matches the browser)
+family = "tfidf_lr"
+C = 100.0
+[[batch.trial]]
+id = "t10"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+char_ngram = [3, 5]
+[[batch.trial]]
+id = "t11"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+word_ngram = [1, 3]
+[[batch.trial]]
+id = "t12"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+estimator = "linear_svc"
