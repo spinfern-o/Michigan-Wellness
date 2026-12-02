@@ -61,3 +61,11 @@ def test_cli_crisis_fails_on_header_only_seed(tmp_path):
     _seed(tmp_path)
     with pytest.raises(ValueError, match="positives"):
         main(_args(tmp_path, "crisis"))
+
+
+def test_crisis_split_without_negatives_raises(tmp_path):
+    rows = [f"pos {i},1,{s}" for s in ("dev", "test") for i in range(20)] + ["calm,0,test", "pos t,1,train", "calm t,0,train"]
+    _seed(tmp_path, "text,label,split\n" + "\n".join(rows) + "\n")
+    with pytest.raises(ValueError, match="negative"):
+        main(_args(tmp_path, "crisis"))
+    assert not (tmp_path / "ck" / "crisis.pt").exists()

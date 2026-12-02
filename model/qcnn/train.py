@@ -98,6 +98,8 @@ def main(argv=None):
             n_pos = sum(y for _, y in rows[split] if y)
             if n_pos < 20:  # fail before training: header-only / too small seed
                 raise ValueError(f"need at least 20 {split} positives for the crisis task, got {int(n_pos)}")
+            if not any(not y for _, y in rows[split]):  # FPR is undefined without negatives (dev/test take no GoEmotions negatives)
+                raise ValueError(f"need at least 1 {split} negative for the crisis task, got 0")
 
     vpath = a.out / "vocab.json"  # one vocab is shared by both models and the browser
     if vpath.exists():

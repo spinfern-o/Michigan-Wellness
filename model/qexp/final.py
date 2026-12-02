@@ -146,6 +146,53 @@ def scores(name: str, texts_json: Path, out_json: Path, protocol: dict) -> Path:
     return Path(out_json)
 
 
+def _read(path: Path) -> dict | None:
+    return json.loads(path.read_text()) if path.exists() else None
+
+
+def production_gate(protocol: dict) -> dict:
+    """Every production gate as pass / fail / blocked. A missing input blocks its gates; it never passes them."""
+    pe, pc = protocol["production"]["emotion"], protocol["production"]["crisis"]
+    fin = resolve(protocol, protocol["final_dir"])
+    rep, quiz, cri = _read(fin / "independent-report.json"), _read(fin / "quiz-effect.json"), _read(fin / "crisis-report.json")
+    agree = _read(resolve(protocol, protocol["holdout"]["agreement"]))
+    signoff = resolve(protocol, pc["signoff"])
+    g = {}
+
+    def put(name, value, required, ok, note=None):
+        g[name] = {"status": "blocked" if value is None else ("pass" if ok(value) else "fail"), "value": value, "required": required}
+        if note:
+            g[name]["note"] = note
+
+    macro_req, note = pe["macro_f1"], None
+    if agree and agree.get("macro_f1_a_vs_b") is not None and agree["macro_f1_a_vs_b"] < pe["agreement_floor"]:
+        macro_req = min(macro_req, agree["macro_f1_a_vs_b"] - pe["agreement_margin"])
+        note = f"lowered: human agreement {agree['macro_f1_a_vs_b']:.3f} < {pe['agreement_floor']}"
+    put("emotion_macro_f1", rep and rep["macro_f1"], macro_req, lambda v: v >= macro_req, note)
+    put("emotion_ci_lower", rep and rep["ci"][0], pe["ci_lower"], lambda v: v >= pe["ci_lower"])
+    put("emotion_per_label", rep and min(v["f1"] for v in rep["per_label"].values()), pe["per_label_f1"], lambda v: v >= pe["per_label_f1"])
+    put("emotion_support", rep and min(v["support"] for v in rep["per_label"].values()), pe["min_support_per_label"],
+        lambda v: v >= pe["min_support_per_label"])
+    paired = (rep or {}).get("paired", {}).get(pe["compare_to"])
+    put("emotion_vs_shipped", paired and paired["diff_ci"][0], f"> 0 vs {pe['compare_to']}", lambda v: v > 0)
+    rank = (quiz or {}).get("ranking") or {}
+    res = rank.get("result") if rank.get("status") == "ok" else None
+    cand_hit = res and res["perModel"][rank["candidate"]]["hitAt3"]
+    put("ranking_non_inferior", cand_hit, res and f">= rules-only hit@3 {res['nullHitAt3']}", lambda v: v >= res["nullHitAt3"])
+    test = (cri or {}).get("test") or {}
+    put("crisis_recall", test.get("recall_ci", [None])[0], pc["recall_ci_lower"], lambda v: v >= pc["recall_ci_lower"])
+    put("crisis_fpr", test.get("fpr"), pc["max_fpr"], lambda v: v <= pc["max_fpr"])
+    signed = signoff.exists() and signoff.read_text().strip() != ""
+    put("crisis_signoff", str(signoff) if signed else None, "CAPS sign-off file", lambda v: True)
+    parity = ((quiz or {}).get("browser_parity") or {}).get("status")
+    put("browser_parity", parity if parity in ("pass", "fail") else None,
+        f"|python - browser| <= {protocol['production']['ship']['parity_tolerance']}", lambda v: v == "pass")
+    g["ready"] = all(v["status"] == "pass" for v in g.values())
+    fin.mkdir(parents=True, exist_ok=True)
+    (fin / "production-gate.json").write_text(json.dumps(g, indent=2))
+    return g
+
+
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(prog="python -m qexp.final")
     ap.add_argument("--protocol", type=Path, default=None)
@@ -155,6 +202,7 @@ def main(argv=None) -> None:
     e = sub.add_parser("evaluate"); e.add_argument("candidate"); e.add_argument("baselines", nargs="+")
     e.add_argument("--holdout", type=Path, help="independent holdout dir (outside the repo); humans only")
     s = sub.add_parser("scores"); s.add_argument("name"); s.add_argument("texts_json", type=Path); s.add_argument("out_json", type=Path)
+    sub.add_parser("gate", help="check every production gate")
     a = ap.parse_args(argv)
     p = load_protocol(a.protocol) if a.protocol else load_protocol()
     if a.cmd == "freeze":
@@ -163,6 +211,8 @@ def main(argv=None) -> None:
         print(json.dumps(confirm(a.name, p)))
     elif a.cmd == "evaluate":
         print(json.dumps(evaluate(a.candidate, a.baselines, p, a.holdout), indent=2))
+    elif a.cmd == "gate":
+        print(json.dumps(production_gate(p), indent=2))
     else:
         print(scores(a.name, a.texts_json, a.out_json, p))
 

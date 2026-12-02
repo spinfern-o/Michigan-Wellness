@@ -112,3 +112,54 @@ def test_scores_per_scenario_with_no_token_rule(frozen, tmp_path):
     out = json.loads(scores("cand", tmp_path / "in.json", tmp_path / "out.json", frozen).read_text())
     assert list(out) == ["s1", "s2"] and list(out["s1"]) == LABELS
     assert sum(out["s1"].values()) > 0 and all(v == 0 for v in out["s2"].values())
+
+
+def _gate_inputs(p, macro=0.80, per_label=0.75, support=40, agree=0.9, diff_lo=0.02, cand_hit=0.6, null_hit=0.5,
+                 recall_lo=0.96, fpr=0.03, signoff=True, parity="pass"):
+    d = resolve(p, p["final_dir"]); d.mkdir(parents=True, exist_ok=True)
+    per = {l: {"f1": per_label, "support": support, "precision": 0.8, "recall": 0.8} for l in LABELS}
+    (d / "independent-report.json").write_text(json.dumps({"evidence": "independent", "macro_f1": macro, "ci": [macro - 0.05, macro + 0.05],
+        "per_label": per, "paired": {"shipped": {"diff": 0.1, "diff_ci": [diff_lo, 0.2]}}}))
+    (resolve(p, p["holdout"]["agreement"])).parent.mkdir(parents=True, exist_ok=True)
+    resolve(p, p["holdout"]["agreement"]).write_text(json.dumps({"macro_f1_a_vs_b": agree}))
+    (d / "quiz-effect.json").write_text(json.dumps({"browser_parity": {"status": parity},
+        "ranking": {"status": "ok", "candidate": "cand", "result": {"nullHitAt3": null_hit, "perModel": {"cand": {"hitAt3": cand_hit}}}}}))
+    (d / "crisis-report.json").write_text(json.dumps({"test": {"recall": 1.0, "recall_ci": [recall_lo, 1.0], "fpr": fpr, "n_neg": 100}}))
+    if signoff:
+        resolve(p, p["production"]["crisis"]["signoff"]).write_text("approved by CAPS, 2026-12-01\n")
+
+
+def test_gate_blocked_without_independent_report(fixture_protocol):
+    from qexp.final import production_gate
+    g = production_gate(fixture_protocol)
+    assert all(g[k]["status"] == "blocked" for k in ("emotion_macro_f1", "emotion_ci_lower", "emotion_per_label", "emotion_support", "emotion_vs_shipped"))
+    assert g["ready"] is False and (resolve(fixture_protocol, fixture_protocol["final_dir"]) / "production-gate.json").exists()
+
+
+def test_gate_lowers_macro_target_when_agreement_low(fixture_protocol):
+    from qexp.final import production_gate
+    _gate_inputs(fixture_protocol, macro=0.68, agree=0.72)
+    g = production_gate(fixture_protocol)
+    assert g["emotion_macro_f1"]["status"] == "pass" and g["emotion_macro_f1"]["required"] == pytest.approx(0.67)
+
+
+def test_gate_fails_per_label_floor(fixture_protocol):
+    from qexp.final import production_gate
+    _gate_inputs(fixture_protocol, per_label=0.55)
+    g = production_gate(fixture_protocol)
+    assert g["emotion_per_label"]["status"] == "fail" and g["ready"] is False
+
+
+def test_gate_ready_when_all_pass(fixture_protocol):
+    from qexp.final import production_gate
+    _gate_inputs(fixture_protocol)
+    g = production_gate(fixture_protocol)
+    assert all(v["status"] == "pass" for k, v in g.items() if k != "ready") and g["ready"] is True
+
+
+@pytest.mark.parametrize("kw,gate", [({"signoff": False}, "crisis_signoff"), ({"parity": "not_applicable"}, "browser_parity")])
+def test_missing_signoff_or_parity_blocks(fixture_protocol, kw, gate):
+    from qexp.final import production_gate
+    _gate_inputs(fixture_protocol, **kw)
+    g = production_gate(fixture_protocol)
+    assert g[gate]["status"] == "blocked" and g["ready"] is False

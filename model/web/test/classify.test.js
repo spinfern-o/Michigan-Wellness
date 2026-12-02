@@ -1,12 +1,16 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import * as ort from 'onnxruntime-web';
 import { createClassifier } from '../src/classify.js';
 
 ort.env.wasm.numThreads = 1;
 ort.env.wasm.wasmPaths = new URL('../node_modules/onnxruntime-web/dist/', import.meta.url).pathname;
 
-const p = (n) => new URL(`./fixtures/${n}`, import.meta.url);
+// QCNN_BUNDLE_DIR checks a real export (plan Task 11); default is the tiny fixture bundle.
+const dir = process.env.QCNN_BUNDLE_DIR ? pathToFileURL(`${resolve(process.env.QCNN_BUNDLE_DIR)}/`) : new URL('./fixtures/', import.meta.url);
+const p = (n) => new URL(n, dir);
 const loadBytes = async (n) => new Uint8Array(readFileSync(p(n)));
 const loadJson = async (n) => JSON.parse(readFileSync(p(n), 'utf8'));
 const parity = JSON.parse(readFileSync(p('parity.json'), 'utf8'));
@@ -15,7 +19,7 @@ afterEach(() => vi.restoreAllMocks());
 
 describe('classifier', () => {
   it('matches Python probabilities', async () => {
-    expect(parity).toHaveLength(11);
+    expect(parity.length).toBeGreaterThanOrEqual(11);
     const c = await createClassifier({ loadBytes, loadJson });
     for (const e of parity) {
       const r = await c.classify(e.text);

@@ -108,6 +108,7 @@ participant_column = "participant_id"
 
 [holdout]
 lock = "experiments/holdout.lock.json"
+agreement = "experiments/holdout_agreement.json"
 min_support_per_label = 30
 
 [production.emotion]
