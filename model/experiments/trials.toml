@@ -301,3 +301,26 @@ family = "tfidf_lr"
 tokenizer = "sklearn"
 C = 100.0
 augment = ["campus_situations.csv", "implied_feelings.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "home_and_past.csv"]
+
+[[batch]]
+id = 12
+category = "data"
+hypothesis = "t41's weakest labels are fear (0.706) and joy (0.718): joy fires on sadness, anger and disgust rows that mention pleasant things (shows, dates, family visits, home cooking, packed food) and sadness fires on joy, fear and surprise rows with old, home, alone or past words, while fear and joy told as quick in-the-moment events (a sudden scare, a device failing, being put on the spot, being cheered, something finally clicking) still score under the cutoff, so blind contrast pairs that share a setup and differ only in the deciding detail, blind rows of sudden in-the-moment fear and lively joy, or both, should move each label onto its deciding words and lift the missed fear and joy rows."
+[[batch.trial]]
+id = "t44"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+[[batch.trial]]
+id = "t45"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "sudden_moments.csv"]
+[[batch.trial]]
+id = "t46"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv", "sudden_moments.csv"]

@@ -1,0 +1,141 @@
+text,labels,split
+My laptop went black two minutes into my presentation in discussion section and wouldn't turn back on. I panicked.,fear,train
+A car rolled through the crosswalk on State Street while I was halfway across. I was terrified it wasn't going to stop.,fear,train
+the lights in the North Campus parking structure clicked off while i was walking to my car and i totally freaked out,fear,train
+The GSI called my name to solve the problem on the board in front of forty people. I got so nervous I forgot how to start.,fear,train
+Pure dread hit me when I reached into my backpack outside the Union and my wallet wasn't there.,fear,train
+Someone kept trying the handle of my study room door in the Dude at 1 a.m. I was completely spooked.,fear,train
+A guy on the late-night bus kept moving seats to stay right behind me. I was on edge the whole ride.,fear,train
+My bike skidded on black ice by the Diag and I almost slid under a delivery truck. I was petrified.,fear,train
+I smelled smoke in my dorm hallway right after hearing a pop from the kitchen. I was alarmed enough to grab my laptop and run.,fear,train
+The elevator in my apartment building jolted and stopped between floors. I was frightened and kept jabbing the call button.,fear,train
+My heart started pounding when our group's shared doc showed up completely blank an hour before the deadline.,fear,train
+The centrifuge in lab started rattling and screeching like something inside had snapped. I backed away from the bench with my hands up.,fear,train
+Halfway through my internship interview the call dropped and my wifi icon went gray. My hands were shaking as I tried to rejoin.,fear,train
+A huge crash came from the empty apartment upstairs at 3 a.m. I froze under my blanket and held my breath.,fear,train
+I stepped off the curb on South U and a scooter whipped past an inch from my shoulder. My legs went weak.,fear,train
+My phone hit 1% while I was lost somewhere off Plymouth Road after dark. My stomach dropped and I started walking faster.,fear,train
+Coach pointed at me to explain the play to the whole team. My throat went dry and my voice cracked on the first word.,fear,train
+My essay file said it couldn't be opened twenty minutes before it was due. I sat there staring at the screen with my chest tight.,fear,train
+someone was standing totally still at the bottom of the dark stairwell and didn't answer when i said hi. i turned around and ran back up,fear,train
+"The power went out in the basement of the Chem building while I was in the stairwell, and the emergency lights never came on.",fear,train
+I glanced back across the parking lot and saw my car rolling slowly backward toward the busy street.,fear,train
+The USB drive with the only copy of my thesis data wasn't in my pocket when I stepped off the bus.,fear,train
+"My little brother's school called me in the middle of lecture, and the voicemail just said to call back right away.",fear,train
+"The professor stopped mid-lecture, said my full name, and asked me to come up and explain my answer to the whole hall.",fear,train
+At the gym a loaded barbell slipped off the rack next to me and slammed down right where my foot had just been.,fear,train
+"The rehearsal room door locked behind me, my phone had no signal, and the building was closing for the night.",fear,train
+A man I didn't know knocked on my apartment door at midnight and said my name through it.,fear,train
+"Our app crashed during the live demo at the career fair, right as the recruiter leaned in to watch.",fear,train
+The recruiter called as I walked out of the gym to say I got the internship. I was thrilled!,joy,train
+My code passed every autograder test on the first submit right after lab. I felt really proud of myself.,joy,train
+The IT desk handed my laptop back and every file was still there. I was so relieved I hugged the guy.,joy,train
+My new lab partner and I cracked up at the same weird pipette joke and I was giddy for the rest of the session.,joy,train
+Coach read the starting lineup in the locker room and my name was second. I was so stoked.,joy,train
+My little sister FaceTimed me between classes to say she got into Michigan too. I'm over the moon!,joy,train
+"The bus pulled up the second I reached the stop in the rain, and I was delighted to grab the last seat.",joy,train
+"We nailed the final chord at a cappella rehearsal, and the director just nodded at us. I was elated.",joy,train
+Our club's event proposal got approved in the meeting and I was psyched to start planning right away.,joy,train
+The derivation finally made sense halfway through office hours and I actually laughed out loud in front of the professor.,joy,train
+The Big House went wild after the last-second field goal and I was jumping up and down hugging total strangers.,joy,train
+"my GSI wrote 'great insight' next to my lab conclusion and i couldn't stop smiling the whole walk home",joy,train
+The professor put my answer on the screen as the best example in the class. I was grinning for the rest of lecture.,joy,train
+The robot arm finally moved exactly where we coded it to go. My teammate and I high-fived so hard it stung.,joy,train
+"My interviewer said 'we'd love to have you' at the end of the video call. I closed the laptop and danced around my room.",joy,train
+I found an open parking spot right in front of the building two minutes before my exam. I pumped my fist and ran in.,joy,train
+Our rehearsal ran clean from start to finish for the first time and I let out a whoop that echoed off the walls!,joy,train
+The girl next to me in discussion turned out to love the same obscure band. We were laughing and swapping playlists before the GSI arrived.,joy,train
+"Right when I finished my last final, my best friend showed up at the library door with two tickets to tonight's game.",joy,train
+The scholarship email came through in the middle of chem lecture: full tuition for next year.,joy,train
+"After three hours of debugging in the study room, the last test turned green with five minutes left on our booking.",joy,train
+My professor stopped me after class to ask if I'd like to join her research lab this summer.,joy,train
+The person I'd been hoping to talk to at club meetings all semester asked for my number on the way out.,joy,train
+Our team's poster won first place at the engineering expo and the judges asked to take a photo with us.,joy,train
+My name was announced as the new section leader at the end of marching band practice.,joy,train
+"My final grade posted on Canvas while I was on the bus: an A, in the class I thought I was failing in October.",joy,train
+On my birthday the barista at the Union put a candle in my usual muffin and said it was on the house.,joy,train
+Someone took my reserved study room in the Hatcher and refused to leave even after I showed them the booking. I was furious.,anger,train
+My group mate submitted our project without my section and told the professor I never sent it. I'm livid.,anger,train
+"the bus driver saw me running and pulled away anyway, so annoyed",anger,train
+A guy cut in front of me at the squat rack while I was still loading plates. Totally ticked off.,anger,train
+"My roommate ate the leftovers I'd labeled with my name, again. I slammed the fridge so hard the magnets fell off.",anger,train
+"The intramural ref gave the other team a goal that was clearly offside, and I yelled at him until my teammate pulled me back.",anger,train
+A driver honked and swore at me in the crosswalk even though I had the walk signal. My jaw clenched and I glared at him the whole way across.,anger,train
+My manager at the dining hall moved my shift again without asking me. I gripped my phone and typed a reply I had to delete.,anger,train
+My lab partner skipped our session for the second week and then asked me to send him the data so he could copy it.,anger,train
+"A car parked across two spots blocked me in at the stadium lot, and the driver strolled up an hour later laughing about it.",anger,train
+"The TA marked my answer wrong for using the exact method he taught us in section, then said rules are rules.",anger,train
+"My teammate took credit for my idea in front of the whole club meeting, word for word, and everyone clapped for him.",anger,train
+There was a clump of someone else's hair in the dorm shower drain and it brushed my foot. So grossed out.,disgust,train
+I opened the break room fridge at work and a forgotten tub of yogurt had turned green and fuzzy. I was nauseated.,disgust,train
+The guy next to me on the bus clipped his toenails and one landed on my bag. I was repulsed.,disgust,train
+I bit into my dining hall sandwich and found something stringy and gray inside. I spat it into a napkin and shoved the tray away.,disgust,train
+"Someone left a soaked, sweaty towel on the bench press and I put my hand right on it. I gagged and scrubbed my hand at the sink.",disgust,train
+my roommate's dishes had been in the sink for a week and when i moved one there were maggots. i dry heaved over the trash,disgust,train
+"The study room table in the library was sticky, and when I lifted my notebook a squashed cockroach was stuck to the back.",disgust,train
+At practice I took a big swig from my water bottle and realized it still held last week's protein shake gone sour.,disgust,train
+The third floor bathroom in Angell Hall had overflowed and brown water was spreading out into the hallway.,disgust,train
+I reached into my gym bag for a sock and pulled out a moldy orange peel that had leaked onto everything.,disgust,train
+"The email said they went with another candidate, and I read it on the bus home from the interview. Heartbroken.",sadness,train
+Coach posted the final roster on the locker room door and my name wasn't on it. I was gutted.,sadness,train
+"Everyone in my study group left for dinner together without asking me, and I sat in the empty room feeling lonely.",sadness,train
+my best friend called to say she's transferring after this semester. i'm so bummed,sadness,train
+I'd practiced the piece for weeks and still botched my solo in rehearsal. I felt completely deflated.,sadness,train
+I came back to our dorm room and my roommate's side was bare since she withdrew. My throat got tight and I sat on her empty mattress.,sadness,train
+My late grandpa's voicemail popped up while I was clearing out my phone in lecture. My eyes stung and I had to step out.,sadness,train
+Our club's last meeting ended and we took down the banner for the final time. I cried quietly in the stairwell after.,sadness,train
+During my lab break my mom called to say they sold my childhood home. I put my head down on the bench for a minute.,sadness,train
+I checked my grade in the parking lot after the final: I failed the class I needed for my major by two points.,sadness,train
+"My study abroad program was canceled the week I was supposed to fly out, and my packed suitcase is still by the door.",sadness,train
+"At the game I turned to text my dad the score like we always did, then remembered he isn't around anymore.",sadness,train
+My long-distance girlfriend ended things over a video call right before my 9 a.m. section.,sadness,train
+The quiet guy from my discussion section turned out to be the lead singer of the band playing downtown last night. I was shocked.,surprise,train
+My professor answered the door at the house party my friends dragged me to on Saturday. Totally caught off guard.,surprise,train
+I opened an old library book and found a pressed four-leaf clover and a note dated 1974. I was stunned.,surprise,train
+My lab partner mentioned mid-titration that she'd swum in the Olympics. I was floored.,surprise,train
+The fire drill in my dorm turned out to be the RAs doing a choreographed dance in the lobby. Did not see that coming!,surprise,train
+I opened my locker after practice and about fifty ping pong balls poured out onto my feet. I stood there with my mouth open.,surprise,train
+A deer wandered right past the window of my ground-floor lecture room in the middle of a slide on derivatives. My jaw dropped.,surprise,train
+"My roommate walked in with her head shaved completely bald, no warning at all. I stared at her for a full ten seconds.",surprise,train
+The interviewer turned on his camera and it was the guy I'd shared a booth with at the diner that morning. I did a double take.,surprise,train
+"In section our GSI started the lesson speaking only French, with no explanation. I sat straight up and looked at my neighbor.",surprise,train
+The bus I take every morning showed up painted bright purple with a different route number on the front.,surprise,train
+"The person who sat down next to me in the library had the exact same laptop, stickers and all, in the same order.",surprise,train
+Halfway through my shift at the front desk a guy checking in handed me an ID with my exact name and birthday on it.,surprise,train
+When I flipped my bike over to fix the chain there was a whole bird's nest tucked under the seat.,surprise,train
+"The lecture slides switched mid-sentence to a full-screen photo of my professor's cat, and he just kept talking.",surprise,train
+A hand grabbed my shoulder from behind in the dark parking lot and I screamed before realizing it was my lab partner.,fear;surprise,train
+A ceiling tile in the library crashed down a foot from my head. I was scared half to death and had no idea where it came from.,fear;surprise,train
+"A car came around the corner of the parking structure out of nowhere, headlights off, and missed my bike by inches.",fear;surprise,train
+"During a quiet passage in orchestra rehearsal a music stand toppled behind me with a huge bang, and I jumped so hard I dropped my bow.",fear;surprise,train
+My friends jumped out from behind the study room door with a cake for my birthday. I had no clue and was so happy I couldn't talk.,joy;surprise,train
+"My name got called as the raffle winner at the club meeting, and I didn't even remember entering. I gasped and laughed all the way up to the front.",joy;surprise,train
+I checked my bank app after my shift and a $500 research stipend I'd never heard about had landed in my account.,joy;surprise,train
+The author of our textbook walked in as an unannounced guest speaker in lecture. I was starstruck and amazed.,joy;surprise,train
+"A driver ran the red on Washtenaw and nearly hit me, then flipped me off. I was shaking with fear and furious at the same time.",anger;fear,train
+Someone shoved past me in the packed stairwell after the game and I almost fell down the steps. My heart was racing and I shouted after him.,anger;fear,train
+"My roommate left the stove burner on high and went to class, and I came home to a kitchen full of smoke.",anger;fear,train
+A guy on the bus kept yelling at me to move and then stepped toward me with his fist up. I was angry but honestly afraid of him.,anger;fear,train
+The hospital called during my shift at the library to say my mom had been admitted. I was scared for her and sad I couldn't just go.,fear;sadness,train
+"My grandma didn't recognize me on our video call today, and I hung up with my hands trembling and tears running down my face.",fear;sadness,train
+"My dad called right before practice to say our dog has a tumor, and the vet isn't sure she'll make it through surgery.",fear;sadness,train
+The bus pulled up to the Central Campus Transit Center and I got on with my backpack.,neutral,train
+My file finished saving to the shared drive before I closed the laptop.,neutral,train
+The GSI called roll at the start of discussion section and I said here.,neutral,train
+I swiped my MCard at the gym entrance and headed to the locker room.,neutral,train
+We set up the music stands in a semicircle before rehearsal started.,neutral,train
+The library printer finished my twelve pages and I stapled them at the counter.,neutral,train
+my roommate asked if i wanted anything from the store and i said just milk,neutral,train
+I locked my bike to the rack outside Mason Hall and walked up the stairs.,neutral,train
+The professor posted the lecture slides on Canvas about an hour after class ended.,neutral,train
+"We split the lab into two groups, one measuring and one recording.",neutral,train
+The crosswalk signal turned white and I crossed to the other side of State Street.,neutral,train
+I joined the video call a minute early and turned on my camera.,neutral,train
+Practice moved from the field to the indoor facility because of the rain.,neutral,train
+I refilled my water bottle at the fountain on the second floor of the Ugli.,neutral,train
+The club treasurer read out the budget for next month's events before we voted.,neutral,train
+I parked in the blue lot and paid for two hours with the app.,neutral,train
+My manager handed me the schedule for next week and I put it in my bag.,neutral,train
+The elevator stopped on the third floor and two people got off.,neutral,train
+We took turns reading the case study aloud in the study room.,neutral,train
+I plugged my phone in next to my bed and set an alarm for 8.,neutral,train

@@ -1,0 +1,141 @@
+text,labels,split
+My mom mailed a tin of her lemon cookies to my East Quad mailbox. I ate three right at the counter and hummed the whole way up the stairs.,joy,train
+"My mom mailed a tin of her lemon cookies to my East Quad mailbox. It's the last batch from our old kitchen before the house sells, and I haven't opened it.",sadness,train
+"My roommate left her string lights up when she moved out of our Munger room. They're the only thing left on her side, and I feel lonely every time I switch them on.",sadness,train
+"My roommate left her string lights up when she moved out of our Munger room. She texted that they're mine now, and I was so delighted I plugged them in right away.",joy,train
+"My family sent a photo of Sunday dinner at home with my usual chair in the shot. Everyone raised a glass to the camera for me, and I laughed out loud in the library.",joy,train
+"My family sent a photo of Sunday dinner at home with my usual chair in the shot. It was empty, and I stared at it a long time before putting my phone face down.",sadness,train
+"Our intramural soccer team played its last game of the season at Mitchell Field. We lost 3 to 1, and with two seniors graduating, that was the last time we'll all play together.",sadness,train
+"Our intramural soccer team played its last game of the season at Mitchell Field. We won the league title 3 to 1, and the champion shirts finally have our names on the back.",joy,train
+"I found an old voicemail from my grandpa while clearing space on my phone. He died in March, and hearing him call me kiddo left me heartbroken all over again.",sadness,train
+"I found an old voicemail from my grandpa while clearing space on my phone. He was singing happy birthday way off key, and I replayed it four times grinning like an idiot.",joy,train
+"I walked to my favorite ramen place on State Street after my last exam. They remembered my order, and eating that broth alone in the corner booth was pure contentment.",joy,train
+"I walked to my favorite ramen place on State Street after my last exam. It had closed for good with a paper sign taped to the door, and I felt pretty crushed.",sadness,train
+my best friend from high school facetimed me from her dorm in california. she cut it short for plans with her new friends and i sat on my bed with my eyes stinging,sadness,train
+my best friend from high school facetimed me from her dorm in california. we talked for two hours like nothing had changed and i hung up and danced around the kitchen,joy,train
+The first snow of the year started while I was walking back from Hatcher. My little sister called from home right then to show me the snowman she'd named after me.,joy,train
+"The first snow of the year started while I was walking back from Hatcher. My dad used to call me every first snow, and this year my phone stayed quiet.",sadness,train
+"Our group slides were due at midnight, so I opened the shared deck at 11. Two teammates still hadn't added a single slide after promising all week, and I was fuming.",anger,train
+"Our group slides were due at midnight, so I opened the shared deck at 11. Everyone had finished their parts and even fixed my typos, and I went to bed relieved.",joy,train
+"When I got home from lab, my roommate had been in the kitchen all afternoon. She'd made a huge pot of chili for both of us, so we ate dinner together watching our show.",joy,train
+"When I got home from lab, my roommate had been in the kitchen all afternoon. She'd used every pot we own and left them in the sink again, one day after promising she'd stop.",anger,train
+"I came out of the Union to grab my bike from the rack. Somebody had locked their bike through my front wheel and left, and I kicked the rack hard enough to hurt my foot.",anger,train
+"I came out of the Union to grab my bike from the rack. The sun was out and the streets were empty, and I coasted all the way home singing out loud.",joy,train
+"Our TA posted the Stats 250 midterm grades tonight. I got a 94 after studying every night for two weeks, and I'm honestly so pleased with myself.",joy,train
+"Our TA posted the Stats 250 midterm grades tonight. She took ten points off because I set up the work differently than lecture, even though my answer was right, and I'm livid.",anger,train
+"My dad called during family dinner at home and put me on speaker. My uncle grabbed the phone to tell me my major is a waste of money, and I hung up mid-sentence.",anger,train
+"My dad called during family dinner at home and put me on speaker. Everyone yelled hi at once while Grandma held up a pie she'd baked for me, and I couldn't stop smiling.",joy,train
+"I'd been refreshing the ticket site for the Hill Auditorium show since 10. I snagged two balcony seats for me and my roommate, and we jumped around the dorm screaming.",joy,train
+"I'd been refreshing the ticket site for the Hill Auditorium show since 10. It sold out in a minute and the same seats reappeared on resale at triple the price, which made me so mad.",anger,train
+"Professor Kim emailed asking me to stop by her office tomorrow morning. She didn't say why, and I've been nervous all night that it's about my lab report.",fear,train
+"Professor Kim emailed asking me to stop by her office tomorrow morning. She wants to talk about a paid summer spot in her lab, and I've been giddy ever since I read it.",joy,train
+"I walked home from the Fishbowl around 1 a.m. down Washtenaw. Someone stayed a few steps behind me for three blocks, so I held my keys between my fingers and walked faster.",fear,train
+"I walked home from the Fishbowl around 1 a.m. down Washtenaw. The streets were quiet, the air smelled like rain, and I felt peaceful for the first time all week.",joy,train
+my cousin let me drive her car back from meijer on the highway. i merged onto us-23 smoothly on my first try and she cheered from the passenger seat,joy,train
+my cousin let me drive her car back from meijer on the highway. my hands shook on the wheel the whole time and i begged her to take over at the first exit,fear,train
+"My mom texted a picture of our old dog at the vet back home. They found a lump and are waiting on the biopsy, and I keep checking my phone every few minutes.",fear,train
+"My mom texted a picture of our old dog at the vet back home. He got a clean checkup and a bandana for being a good boy, and I showed everyone at lunch.",joy,train
+"I'm presenting my capstone poster to the department on Friday. I finished the final version tonight and it looks great, so I'm actually excited to show it off.",joy,train
+"I'm presenting my capstone poster to the department on Friday. I keep picturing myself freezing up in front of the faculty, and I've barely slept all week.",fear,train
+"I opened the takeout box I'd been saving in the mini fridge since Tuesday. The pad thai had grown a gray fuzz, and the smell made me gag.",disgust,train
+"I opened the takeout box I'd been saving in the mini fridge since Tuesday. The pad thai was even better cold, and I ate it on my bed in total bliss.",joy,train
+our apartment hallway smelled really strong when i got home from practice. my neighbor was baking cinnamon rolls and brought two over still warm,joy,train
+our apartment hallway smelled really strong when i got home from practice. somebody's trash bag had been leaking by the stairwell for days and it reeked of sour milk,disgust,train
+"I bit into the brownie I grabbed from the South Quad dining hall. There was a long hair baked into the middle, and I spit it into a napkin.",disgust,train
+"I bit into the brownie I grabbed from the South Quad dining hall. It was warm and gooey like the ones my mom used to make, and I closed my eyes for a second.",joy,train
+"I dug through the bottom of my gym bag after practice. The peanut butter sandwich I packed this morning was still there, and eating it on the bus home felt like the best reward.",joy,train
+I dug through the bottom of my gym bag after practice. The banana I packed last week had turned to brown mush all over my clean socks.,disgust,train
+"My mom called after her doctor's appointment back home. They want more scans next week and she won't say what they're looking for, and I keep imagining the worst.",fear,train
+"My mom called after her doctor's appointment back home. She isn't cleared to travel, so she'll miss my graduation, and I cried for a while after we hung up.",sadness,train
+"Our landlord emailed about the lease for next year. It's our last one since all of us graduate and scatter in May, and I felt a wave of sorrow reading it.",sadness,train
+"Our landlord emailed about the lease for next year. He might sell the building in the spring, and I'm scared we won't find anything we can afford near campus.",fear,train
+A letter from the financial aid office came to my mailbox. It says my scholarship is under review and I won't know until January whether I can afford to stay.,fear,train
+"A letter from the financial aid office came to my mailbox. They're cutting my scholarship next year, so I'll have to transfer somewhere closer to home and leave my friends here.",sadness,train
+"I felt something pop in my knee during basketball practice. The trainer says it's a torn ACL, so my last season is over, and I sat in my car for an hour afterward.",sadness,train
+"I felt something pop in my knee during basketball practice. The MRI isn't until Thursday, and I'm dreading what it'll show.",fear,train
+"The power went out in our house on Packard during the ice storm. Everyone else had gone home for the weekend, and I sat alone in the dark texting people who never wrote back.",sadness,train
+"The power went out in our house on Packard during the ice storm. Something kept scraping against the back window, and I stayed frozen on the couch gripping my phone flashlight.",fear,train
+"I drove my girlfriend to DTW for her flight to Seoul. It's her first time flying alone, and with storms over the Pacific I've been worried sick refreshing the flight tracker.",fear,train
+"I drove my girlfriend to DTW for her flight to Seoul. She's moving back there for good, and after we hugged at the curb I cried the whole drive back.",sadness,train
+"My bank app showed a $600 charge from a store in another state. I have $40 left until payday, and rent is due before they could possibly refund it.",fear,train
+"My bank app showed a $600 charge from a store in another state. It was my ex, who still had my card saved on his account after swearing he deleted it.",anger,train
+"My roommate gave a spare key to the guy she's been seeing for two weeks. He's already let himself in at night when she wasn't home, and I don't feel safe sleeping here.",fear,train
+"My roommate gave a spare key to the guy she's been seeing for two weeks. She didn't even ask me first, and I've been so irritated I'm slamming cabinets.",anger,train
+"I got an email from the honor council about my EECS 281 project. My old partner copied my code from our shared drive, and now I'm the one being questioned, which is infuriating.",anger,train
+"I got an email from the honor council about my EECS 281 project. It was flagged for similarity and I have a hearing Monday, and my stomach has been in knots all day.",fear,train
+"My Uber driver kept looking at his phone on the ride back from the airport. He drifted into the next lane twice on I-94, and I gripped the door handle the entire way.",fear,train
+"My Uber driver kept looking at his phone on the ride back from the airport. He took a long detour to run up the fare, then argued when I called it out, so I reported him.",anger,train
+"I reached into the cereal box in our pantry for a handful. My fingers closed around a tiny plastic dinosaur that wasn't there when I bought it, and I was totally baffled.",surprise,train
+I reached into the cereal box in our pantry for a handful. The bottom was full of webbing and tiny larvae crawling through the flakes.,disgust,train
+"I pulled the stopper out of our bathroom sink to see why it drained so slowly. A gray rope of hair and slime came up with it, and I dry heaved over the trash can.",disgust,train
+"I pulled the stopper out of our bathroom sink to see why it drained so slowly. A whole Lego minifigure came up with it, and nobody in our apartment owns Legos.",surprise,train
+"I opened my mailbox in the lobby of Baits. A mouse had gotten in and chewed through my letters, leaving droppings all over them.",disgust,train
+"I opened my mailbox in the lobby of Baits. There was a postcard addressed to me from a tiny town in Norway, signed by someone I've never heard of.",surprise,train
+"I grabbed the bottle next to my laptop and took a big sip while studying. It was fizzy, and I sat there blinking because I have never once bought sparkling water.",surprise,train
+"I grabbed the bottle next to my laptop and took a big sip while studying. It was the one I'd rinsed paintbrushes in, gray and gritty, and I ran to the sink to scrub my tongue.",disgust,train
+"Our TA lifted the cover off the tank at the start of bio lab. Instead of the frogs on the syllabus, a huge pink axolotl stared back at us, and the whole table gasped.",surprise,train
+"Our TA lifted the cover off the tank at the start of bio lab. The water had gone murky and a dead frog was floating belly up, smelling like rotten eggs.",disgust,train
+"The weather alert on my phone buzzed during my 9 a.m. lecture. It was a tornado watch for the county until evening, and I couldn't focus after that, thinking about biking home.",fear,train
+"The weather alert on my phone buzzed during my 9 a.m. lecture. It was a snow warning for the first week of May, and half the room looked up from their laptops at once.",surprise,train
+"My sister texted me a photo of a letter that came to our house for me. It's a jury summons for a county I've never even lived in, which made zero sense.",surprise,train
+"My sister texted me a photo of a letter that came to our house for me. It's from the IRS about my summer job taxes, and I'm too afraid to read the full scan.",fear,train
+"Halfway through my run in the Arb, I heard rustling in the bushes by the path. A deer stepped out right in front of me, and we both stopped and stared at each other.",surprise,train
+"Halfway through my run in the Arb, I heard rustling in the bushes by the path. It kept pace with me for a while, so I turned back toward the road, glancing over my shoulder.",fear,train
+"Our seminar professor walked in carrying a big cardboard box. She said it held our graded papers and she'd read the weakest ones aloud, and I sank low in my seat.",fear,train
+"Our seminar professor walked in carrying a big cardboard box. She pulled out a live rabbit and set it on the table, and nobody said a word for a good ten seconds.",surprise,train
+i put on the winter coat i hadn't worn since last march. the pocket still had the ticket stub from the last tigers game i saw with my grandma before she passed,sadness,train
+i put on the winter coat i hadn't worn since last march. there was a brass key in the pocket that doesn't fit anything i own,surprise,train
+"My roommate came back from winter break with a big announcement. She'd secretly learned the accordion over the last year and played us a whole polka in the living room, and my jaw dropped.",surprise,train
+"My roommate came back from winter break with a big announcement. She's transferring to Arizona State next semester, and I went quiet for the rest of the night.",sadness,train
+"My little brother sent me a video from our backyard at home. They'd taken down the old treehouse I remember sleeping in every summer, and the yard looked so bare.",sadness,train
+"My little brother sent me a video from our backyard at home. A wild turkey was standing on the trampoline, bouncing a little, and I paused it to make sure it was real.",surprise,train
+"I opened my high school group chat for the first time in weeks. It had been renamed Soup Enthusiasts, and somebody's mom was posting pictures of chowder.",surprise,train
+"I opened my high school group chat for the first time in weeks. They all met at the lake for a reunion I couldn't fly home for, and I felt left behind.",sadness,train
+my friends got dinner at frita batidos without me on friday. they told me they were staying in and then posted pictures together and i'm still steaming about the lie,anger,train
+my friends got dinner at frita batidos without me on friday. i was stuck in lab late and seeing them laughing together while i ate crackers alone made me feel down,sadness,train
+"The literary magazine emailed back about the short story I submitted. It was a form rejection for the piece I thought was my best, so I took a long walk to clear my head.",sadness,train
+"The literary magazine emailed back about the short story I submitted. They rejected it, then ran a story with my exact premise written by one of the editors' roommates.",anger,train
+"My phone slipped out of my backpack as I got off the Bursley-Baits bus. The bus rolled right over it, every photo from my semester abroad is gone, and I've felt low all week.",sadness,train
+"My phone slipped out of my backpack as I got off the Bursley-Baits bus. A guy saw me waving at him and pocketed it anyway, so I chased the bus yelling.",anger,train
+"My dad canceled his visit for homecoming weekend. He's going to my brother's golf tournament instead, again, and I'm so resentful I didn't text him back.",anger,train
+"My dad canceled his visit for homecoming weekend. His knee is acting up again, and I'd been looking forward to showing him around campus for months.",sadness,train
+"The pothos on my windowsill in our Oxford house finally died. My housemate had been dumping her leftover energy drinks into the pot, and she laughed when she told me.",anger,train
+"The pothos on my windowsill in our Oxford house finally died. It was the one my grandma gave me when I left for college, and I haven't been able to throw it out.",sadness,train
+"My roommate's boyfriend stayed over again and used our bathroom. The toilet overflowed sometime in the night, and brown water had soaked into the bath mat by morning.",disgust,train
+"My roommate's boyfriend stayed over again and used our bathroom. He finished my expensive shampoo and left the empty bottle in the shower, after I'd asked him twice not to touch it.",anger,train
+"A guy in my discussion section kept talking about his weekend. He wouldn't stop even after the TA asked twice, so our group never got to present, and I was seething.",anger,train
+"A guy in my discussion section kept talking about his weekend. He described licking a gas station floor on a dare in loving detail, and I felt my lunch coming back up.",disgust,train
+"I opened the shared fridge in our co-op kitchen. Somebody's raw chicken had been leaking onto the shelf for days, and the whole thing smelled like a dumpster.",disgust,train
+"I opened the shared fridge in our co-op kitchen. My labeled leftovers were gone again, the third time this month, with the empty container sitting in the sink.",anger,train
+"My roommate borrowed my bike to get to her shift at Zingerman's. She brought it back with a bent wheel and acted like it was no big deal, which really ticked me off.",anger,train
+My roommate borrowed my bike to get to her shift at Zingerman's. She brought it back around six and locked it to the rack out front.,neutral,train
+our professor emailed the class about the problem set due date. it's due thursday at 11:59 on gradescope like the syllabus says,neutral,train
+our professor emailed the class about the problem set due date. she moved it up two days with no warning during a week with three exams and i swore out loud at my desk,anger,train
+"I cleaned out the backseat of my car before driving friends to Detroit. Under the seat was a smoothie cup from summer, swollen and sour, with something growing up the straw.",disgust,train
+"I cleaned out the backseat of my car before driving friends to Detroit. Under the seat were two umbrellas and an old parking pass, so I moved them to the trunk.",neutral,train
+My lab partner and I emptied the compost bin behind the chem building. We dumped it into the big bin by the loading dock and rinsed it with the hose.,neutral,train
+"My lab partner and I emptied the compost bin behind the chem building. Maggots were wriggling all over the lid, and the stench made my eyes water as I backed away.",disgust,train
+"My wisdom teeth surgery is scheduled for next Tuesday morning. They're pulling all four, and I've been lying awake every night picturing the needle.",fear,train
+"My wisdom teeth surgery is scheduled for next Tuesday morning. My roommate is driving me, and I'll skip my 10 a.m. lecture that day.",neutral,train
+The wind picked up while I was biking down Fuller Road. I shifted to a lower gear and got to the North Campus lot a few minutes later than usual.,neutral,train
+"The wind picked up while I was biking down Fuller Road. Gusts kept shoving me toward the traffic lane, so I got off and walked the rest of the way with my legs shaking.",fear,train
+"My roommate and I made dinner together in our apartment on Sunday. We burned the garlic bread, laughed about it for ten minutes, and it was the best night I've had all month.",joy,train
+My roommate and I made dinner together in our apartment on Sunday. We cooked pasta with garlic bread and put the leftovers in the fridge for lunch.,neutral,train
+I checked my email after the career fair at the Union. The engineering firm I talked to sent a link to their application portal and a list of open roles.,neutral,train
+"I checked my email after the career fair at the Union. The engineering firm I talked to invited me to a second interview, and I was so ecstatic I called my mom right away.",joy,train
+"I walked past Markley, my first-year dorm, on the way to my shift. My old window has someone else's curtains now, and I ached for the hall friends I used to have.",sadness,train
+"I walked past Markley, my first-year dorm, on the way to my shift. The front entrance was blocked off for construction, so I cut around through the side door.",neutral,train
+the last episode of the show my roommate and i always watched aired tonight. we watched it in the common room and then went back to our homework,neutral,train
+the last episode of the show my roommate and i always watched aired tonight. she moved out in october so i watched it alone on my laptop and didn't finish it,sadness,train
+"My calc professor handed back our quizzes at the start of lecture. Mine had a little cartoon raccoon drawn on it instead of a grade, and I flipped it over twice looking for an explanation.",surprise,train
+"My calc professor handed back our quizzes at the start of lecture. Mine had an 8 out of 10 at the top, and I put it in my binder.",neutral,train
+"A delivery box was waiting outside our apartment door when I got back from class. It was the printer ink my roommate ordered, so I set it on her desk.",neutral,train
+"A delivery box was waiting outside our apartment door when I got back from class. Inside was a full-size inflatable flamingo, and none of the four of us had ordered it.",surprise,train
+"I opened the envelope from my old soccer coach back home. Inside was a booster club check for my textbooks that I had no clue was coming, and I yelped in the mailroom.",joy;surprise,train
+"I opened the envelope from my old soccer coach back home. It was a note saying he's retiring this year, and the field I grew up on won't feel the same without him.",sadness,train
+"I was alone in the Duderstadt studio finishing my project around midnight. The final render exported without a single error, and I leaned back feeling ridiculously satisfied.",joy,train
+"I was alone in the Duderstadt studio finishing my project around midnight. A chair suddenly scraped across the floor behind me, and I spun so fast I knocked my laptop off the table.",fear;surprise,train
+"My younger brother called me from home about my birthday. He let slip that Dad forgot it again after promising he wouldn't, and I hung up feeling hurt and furious at once.",anger;sadness,train
+"My younger brother called me from home about my birthday. The whole family got on the line and sang terribly, and I was beaming for the rest of the day.",joy,train
+"Something rolled out when I tipped over my old rain boot in the closet. It was a golf ball, and nobody in my family has ever played golf.",surprise,train
+"Something rolled out when I tipped over my old rain boot in the closet. It was a dead mouse, flat and stiff, and I jumped back gagging.",disgust;surprise,train
