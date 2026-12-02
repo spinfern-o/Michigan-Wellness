@@ -249,3 +249,26 @@ family = "tfidf_lr"
 tokenizer = "sklearn"
 C = 100.0
 augment = ["campus_situations.csv", "implied_feelings.csv", "explicit_feelings.csv", "joy_sadness.csv", "negative_contrast.csv"]
+
+[[batch]]
+id = 10
+category = "data"
+hypothesis = "t33's weakest label is joy (0.667): 13 dev rows score under the 0.15 cutoff on every label because the feeling is low-key and mentioned in passing, and joy still fires on sadness and anger rows about family, favorite food and laughter while disgust fires on pleasant smells and harmless finds in bags, so blind rows of low-stakes understated feelings for every label, blind sadness and anger rows built from warm words alongside pleasant-sensory joy and harmless-find surprise rows, or both, should lift the quiet rows and stop warm and sensory words from belonging to one label."
+[[batch.trial]]
+id = "t37"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv"]
+[[batch.trial]]
+id = "t38"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "warm_contrast.csv"]
+[[batch.trial]]
+id = "t39"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv"]
