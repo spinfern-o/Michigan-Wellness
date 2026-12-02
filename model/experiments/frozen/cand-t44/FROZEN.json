@@ -1,0 +1,72 @@
+{
+  "trial_id": "t44",
+  "name": "cand-t44",
+  "config": {
+    "use_seed": true,
+    "goemotions_n": 0,
+    "augment": [
+      "campus_situations.csv",
+      "implied_feelings.csv",
+      "joy_sadness.csv",
+      "negative_contrast.csv",
+      "quiet_feelings.csv",
+      "warm_contrast.csv",
+      "trailing_feelings.csv",
+      "contrast_pairs.csv"
+    ],
+    "tokenizer": "sklearn",
+    "features": "word+char",
+    "word_ngram": [
+      1,
+      2
+    ],
+    "char_ngram": [
+      2,
+      5
+    ],
+    "sublinear_tf": true,
+    "min_df": 1,
+    "C": 100.0,
+    "class_weight": "none",
+    "estimator": "logreg",
+    "max_iter": 2000,
+    "threshold_mode": "global",
+    "threshold": 0.5,
+    "id": "t44",
+    "family": "tfidf_lr",
+    "seed": 13
+  },
+  "config_hash": "32bfe4a7ac5b864e",
+  "thresholds": [
+    0.25,
+    0.25,
+    0.25,
+    0.25,
+    0.25,
+    0.25,
+    0.25
+  ],
+  "labels": [
+    "anger",
+    "disgust",
+    "fear",
+    "joy",
+    "sadness",
+    "surprise",
+    "neutral"
+  ],
+  "preprocessing": {
+    "normalize": "qcnn.tokenize.normalize (NFKC, curly apostrophes -> ', lowercase)",
+    "tokenize": "qcnn.tokenize.tokenize ([a-z0-9']+)",
+    "no_token_rule": "no tokens -> all-zero scores",
+    "decision": "prob >= threshold per label, thresholds in label order"
+  },
+  "data_version": "a6404459cbfc",
+  "protocol_sha256": "3537d15053458d52a628bfa84ac0a8312193a97db106779c65de9a841ea7b1f4",
+  "git_commit": "9f9d9edd12afef82d944ec73a95ec671992c6017",
+  "dev_macro_f1": 0.8377959507854695,
+  "artifacts": {
+    "model.json": "9d0f41a2b797f3f43dbba0b487e7b119b5d55a7a7d838521596b7f1dca0efffe",
+    "model.joblib": "352fad4c149580aa24c4213ef14903ad1f8f4d9ec914ce573b664394cc0445c1"
+  }
+}

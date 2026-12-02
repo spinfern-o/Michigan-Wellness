@@ -24,11 +24,20 @@ The crisis model ships only after CAPS has reviewed its training examples.
 
 ## Hosting
 
-The export writes `emotion.onnx`, `crisis.onnx`, `vocab.json` and `meta.json` (plus `parity.json`) to `model/web/public/`. The default loaders in `web/src/classify.js` fetch `/model/emotion.onnx`, `/model/crisis.onnx`, `/model/vocab.json` and `/model/meta.json`. Serve `public/` at `/model/`, or pass custom `loadBytes` / `loadJson` to `createClassifier`. If any file fails to load, `createClassifier` resolves `null` and the quiz falls back to fixed rules plus keywords.
+The browser bundle lives in `model/web/public/`, which is gitignored build output. Serve it at `/model/`, or pass custom `loadBytes` / `loadJson` to `createClassifier`. If any file fails to load, `createClassifier` resolves `null` and the quiz falls back to fixed rules plus keywords.
+
+- **TF-IDF emotion model (current):** `.venv/bin/python -m qexp.browser bundle cand-t44` writes these files:
+  - `emotion-tfidf.json` (about 4 MB, about 1 MB gzipped);
+  - `crisis.onnx`, `vocab.json` and `meta.json` (with `"emotion": {"type": "tfidf_lr", "file": "emotion-tfidf.json"}` and `parityTolerance`);
+  - `parity.json` and `analyzer.json`, which are for tests only and don't need to be served.
+
+  `web/src/tfidf.js` scores emotions with no ONNX session; only the crisis model runs ONNX. To re-check that Python and the browser agree and record the result for the production gate, run `.venv/bin/python -m qexp.browser parity cand-t44`.
+- **CNN emotion model (older bundles):** `.venv/bin/python -m qcnn.export` writes `emotion.onnx` instead, and its `meta.json` has no `emotion` field. `classify.js` still runs these bundles.
+- **Both exporters write to `web/public/`.** `qexp.browser bundle` deletes a stale `emotion.onnx`. `qcnn.export` replaces `meta.json` with one that has no `emotion` field, which switches the quiz back to the CNN. Run only the exporter for the model you mean to ship, then `qexp.browser parity` if it's the TF-IDF model.
 
 ## Writing the seed CSVs
 
-`data/umich_emotion_seed.csv` and `data/crisis_seed.csv` are empty (header only) until the team writes rows and CAPS reviews the crisis rows. Rules for the crisis file:
+The team has written the seed rows: `data/umich_emotion_seed.csv` has 504 train, 6 dev and 4 test rows, and `data/crisis_seed.csv` holds the crisis rows, which CAPS must review before the crisis model ships. `data/umich_emotion_dev.csv` (120 rows) and `data/umich_emotion_eval.csv` (140 rows, the synthetic benchmark) are separate team-written files that the experiment harness uses. Rules for the crisis file:
 
 - Negatives (label 0) must include sad, stressed and idiom-style sentences the team writes (for example "this exam is killing me", "I'm dead tired after finals"), not only neutral text. Otherwise the model learns "sad means crisis" or "team writing style means crisis".
 - Write positives and negatives in the same style and length range.
@@ -36,3 +45,7 @@ The export writes `emotion.onnx`, `crisis.onnx`, `vocab.json` and `meta.json` (p
 - No real student text, ever.
 
 After filling the seeds, delete `checkpoints/vocab.json` and retrain the emotion and crisis models together. They share one vocabulary, and the exported bundle uses it.
+
+## Experiments
+
+The experiment harness lives in `qexp/` and is configured entirely by `experiments/protocol.toml`. Install the pinned environment with `.venv/bin/python -m pip install -r requirements.lock`; `requirements.txt` stays the loose list for the shipped model. The plan is `docs/superpowers/plans/2026-12-01-q1-emotion-experiments.md`, and the loop playbook is `experiments/AGENT.md`.

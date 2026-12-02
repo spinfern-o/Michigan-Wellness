@@ -1,0 +1,164 @@
+import numpy as np
+import pytest
+
+from qcnn.data import LABELS
+from qcnn.export import PARITY_TEXTS
+from qexp.browser import ANALYZER_CASES, analyzer_cases, export_tfidf, score_exported
+from qexp.models import build
+from test_qexp_models import TF, seed_xy
+
+SK = {**TF, "tokenizer": "sklearn", "features": "word+char"}
+
+
+@pytest.fixture(scope="module")
+def tfidf_model():
+    return build(SK).fit(*seed_xy())
+
+
+def test_reference_scorer_matches_model(tfidf_model):
+    texts = PARITY_TEXTS + ANALYZER_CASES
+    doc = export_tfidf(tfidf_model, decimals=7)
+    assert np.abs(score_exported(doc, texts) - tfidf_model.predict_proba(texts)).max() < 1e-6
+
+
+def test_export_layout(tfidf_model):
+    doc = export_tfidf(tfidf_model, decimals=7)
+    assert doc["format"] == "tfidf_lr/1" and doc["labels"] == LABELS and [b["name"] for b in doc["blocks"]] == ["word", "char"]
+    assert all(len(r) == sum(len(b["terms"]) for b in doc["blocks"]) for r in doc["coef"]) and len(doc["intercept"]) == 7
+    assert "\x1c" in doc["space"] and "﻿" not in doc["space"]
+
+
+def test_unknown_ngrams_score_sigmoid_intercept(tfidf_model):
+    doc = export_tfidf(tfidf_model, decimals=7)
+    assert np.allclose(score_exported(doc, ["xq 0v xj"])[0], 1 / (1 + np.exp(-np.array(doc["intercept"]))))
+
+
+def test_no_token_text_scores_zero(tfidf_model):
+    assert (score_exported(export_tfidf(tfidf_model, decimals=7), ["", "   ", "🙂🙂"]) == 0).all()
+
+
+@pytest.mark.parametrize("bad", [{"tokenizer": "qcnn"}, {"estimator": "linear_svc"}])
+def test_export_rejects_unsupported(bad):
+    m = build({**SK, **bad})  # rejected from the config alone; a tiny fixture can't fit linear_svc's calibration folds
+    with pytest.raises(ValueError, match=next(iter(bad))):
+        export_tfidf(m, decimals=7)
+
+
+def test_analyzer_cases_match_sklearn(tfidf_model):
+    rows = analyzer_cases(tfidf_model, ["DON'T   stop", "🙂 a"])
+    assert rows[0]["word"] == ["don", "stop", "don stop"] and rows[1]["word"] == []
+    assert rows[1]["char"][:4] == [" 🙂", "🙂 ", " 🙂 ", " a"]   # a padded word shorter than n counts once
+
+
+BUNDLE_FILES = {"emotion-tfidf.json", "crisis.onnx", "vocab.json", "meta.json", "parity.json", "analyzer.json"}
+
+
+@pytest.fixture
+def fixture_dir(tmp_path, fixture_protocol):
+    from qexp.browser import fixture_bundle
+    fixture_bundle(tmp_path / "b", fixture_protocol)
+    return tmp_path / "b"
+
+
+def test_fixture_bundle_files(fixture_dir):
+    import json
+    assert {p.name for p in fixture_dir.iterdir()} == BUNDLE_FILES
+    meta = json.loads((fixture_dir / "meta.json").read_text())
+    assert meta["emotion"] == {"type": "tfidf_lr", "file": "emotion-tfidf.json"} and meta["parityTolerance"] == 1e-4
+    assert meta["labels"] == LABELS and meta["maxLen"] == 64
+    assert len(json.loads((fixture_dir / "parity.json").read_text())) == len(PARITY_TEXTS + ANALYZER_CASES)
+
+
+def test_parity_no_token_rows_are_zero(fixture_dir):
+    import json
+    rows = {r["text"]: r for r in json.loads((fixture_dir / "parity.json").read_text())}
+    for t in ("", "   "):
+        assert rows[t]["emotion"] == [0] * 7 and rows[t]["crisis"] == 0
+
+
+def test_bundle_refuses_oversize(tfidf_model, tmp_path, fixture_protocol):
+    from qexp.browser import FIXTURE_CNN, write_bundle
+    fixture_protocol["browser"]["max_emotion_mb"] = 0.001
+    with pytest.raises(ValueError, match="max_emotion_mb"):
+        write_bundle(tfidf_model, tmp_path / "b", FIXTURE_CNN / "crisis.onnx", FIXTURE_CNN / "vocab.json", 0.5, "t",
+                     fixture_protocol, PARITY_TEXTS)
+
+
+def test_bundle_requires_crisis_report(fixture_protocol):
+    from qexp.browser import bundle
+    with pytest.raises(RuntimeError, match="qexp.crisis"):
+        bundle("cand-x", fixture_protocol)
+
+
+def _fake_bundle(protocol):
+    import json
+    from qexp.protocol import resolve
+
+    def fake(name, p):
+        out = resolve(p, p["browser"]["bundle_dir"])
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "parity.json").write_text(json.dumps([{"text": "a"}, {"text": "b"}]))
+        from qexp.protocol import sha256_file
+        return {"parity.json": sha256_file(out / "parity.json")}
+    return fake
+
+
+def test_record_parity_writes_status(fixture_protocol, monkeypatch):
+    import json
+    import subprocess
+    import qexp.browser as br
+    from qexp.protocol import resolve
+    monkeypatch.setattr(br, "bundle", _fake_bundle(fixture_protocol))
+    qe = resolve(fixture_protocol, fixture_protocol["final_dir"]) / "quiz-effect.json"
+    qe.parent.mkdir(parents=True, exist_ok=True)
+    qe.write_text(json.dumps({"ranking": {"status": "blocked"}}))
+    for code, want in ((0, "pass"), (1, "fail")):
+        rec = br.record_parity("cand-t44", fixture_protocol, run=lambda *a, **k: subprocess.CompletedProcess(a, code, "out", "err"))
+        data = json.loads(qe.read_text())
+        assert rec["status"] == want == data["browser_parity"]["status"] and data["ranking"] == {"status": "blocked"}
+        assert rec["candidate"] == "cand-t44" and rec["n_texts"] == 2 and rec["tolerance"] == 1e-4 and list(rec["bundle_sha256"]) == ["parity.json"]
+
+
+def _recorded(fixture_protocol, monkeypatch, evaluated):
+    import json
+    import subprocess
+    import qexp.browser as br
+    from qexp.protocol import resolve
+    monkeypatch.setattr(br, "bundle", _fake_bundle(fixture_protocol))
+    br.record_parity("cand-t44", fixture_protocol, run=lambda *a, **k: subprocess.CompletedProcess(a, 0, "", ""))
+    (resolve(fixture_protocol, fixture_protocol["final_dir"]) / "independent-report.json").write_text(json.dumps(
+        {"evidence": "independent", "candidate": evaluated, "macro_f1": 0.8, "ci": [0.75, 0.85],
+         "per_label": {l: {"f1": 0.8, "support": 40} for l in LABELS}, "paired": {}}))
+
+
+def test_gate_reads_recorded_parity(fixture_protocol, monkeypatch):
+    from qexp.final import production_gate
+    _recorded(fixture_protocol, monkeypatch, "cand-t44")
+    assert production_gate(fixture_protocol)["browser_parity"]["status"] == "pass"
+
+
+def test_gate_blocks_parity_recorded_for_another_candidate(fixture_protocol, monkeypatch):
+    from qexp.final import production_gate
+    _recorded(fixture_protocol, monkeypatch, "cand-t75")  # the ensemble was evaluated, but t44's bundle was checked
+    g = production_gate(fixture_protocol)["browser_parity"]
+    assert g["status"] == "blocked" and "cand-t75" in g["note"]
+
+
+def test_gate_blocks_parity_when_bundle_changed(fixture_protocol, monkeypatch):
+    from qexp.final import production_gate
+    from qexp.protocol import resolve
+    _recorded(fixture_protocol, monkeypatch, "cand-t44")
+    (resolve(fixture_protocol, fixture_protocol["browser"]["bundle_dir"]) / "parity.json").write_text("[]")  # rebuilt after the check
+    g = production_gate(fixture_protocol)["browser_parity"]
+    assert g["status"] == "blocked" and "parity.json" in g["note"]
+
+
+def test_bundle_removes_stale_cnn_emotion_model(tfidf_model, tmp_path, fixture_protocol):
+    from qexp.browser import FIXTURE_CNN, write_bundle
+    out = tmp_path / "b"
+    out.mkdir()
+    (out / "emotion.onnx").write_bytes(b"stale CNN from python -m qcnn.export")
+    (out / "notes.txt").write_text("someone else's file")
+    hashes = write_bundle(tfidf_model, out, FIXTURE_CNN / "crisis.onnx", FIXTURE_CNN / "vocab.json", 0.5, "t",
+                          fixture_protocol, PARITY_TEXTS)
+    assert not (out / "emotion.onnx").exists() and set(hashes) == BUNDLE_FILES and (out / "notes.txt").exists()

@@ -1,0 +1,2 @@
+{"name": "cand-t72", "trial_id": "t72", "macro_f1": 0.8438862207397982, "passed": false, "at": "2026-12-02T15:31:21+00:00"}
+{"name": "cand-t75", "trial_id": "t75", "macro_f1": 0.8549459591468074, "passed": true, "at": "2026-12-02T16:20:03+00:00"}

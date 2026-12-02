@@ -1,0 +1,120 @@
+row_id,wrong,gold,pred,text,prob_anger,prob_disgust,prob_fear,prob_joy,prob_sadness,prob_surprise,prob_neutral
+56914c4b0695f528,2,sadness,fear,"The first time I went to South Quad without my roommate, I still caught myself carrying two trays.",0.001,0.000,0.198,0.007,0.049,0.003,0.004
+2fdbe007786f25b2,2,fear,sadness,I have never walked across that bridge on North Campus at night and I don't think I can make myself do it alone.,0.001,0.001,0.022,0.000,0.633,0.023,0.003
+1f2c1e93652bc32f,2,surprise,disgust,There was motion under the empty grocery bag on our porch. I lifted the edge and a chipmunk darted out.,0.001,0.460,0.013,0.000,0.004,0.075,0.003
+90cd9ee20bc74f41,2,sadness,fear;sadness;surprise,I thought I was doing okay until I saw three unread messages from my old friend in a backup. I've been low all evening.,0.000,0.002,0.562,0.009,0.363,0.791,0.000
+176a3e20f241620e,2,anger,anger;fear;joy,The person I was practicing with kept restarting the recording whenever I spoke. I finally snapped.,0.339,0.000,0.247,0.585,0.000,0.067,0.000
+725f574b7bb89e4f,2,anger,fear,A bike clipped my grocery tote crossing North University. The rider looked back at the apples rolling away and kept going.,0.009,0.007,0.313,0.004,0.012,0.036,0.024
+1eb0d411448ce794,2,surprise,sadness,The course I signed up for listed a field trip and I had no idea it was to a place I used to visit as a kid.,0.005,0.010,0.000,0.002,0.858,0.013,0.001
+c9919cd36d87e794,2,fear;surprise,disgust;surprise,A hand shot out from behind the curtain halfway through setup. I had no idea somebody was back there and nearly fell over trying to back away.,0.016,0.381,0.048,0.000,0.022,0.851,0.000
+16c3e89b58bc07bb,2,joy,anger;joy;sadness,My friend found my missing Mcard and drew a tiny wanted poster for it. I haven't laughed that hard in weeks.,0.169,0.001,0.000,0.714,0.282,0.006,0.000
+4fc16f45555aaf80,2,sadness,surprise,I chose the same seat for rehearsal even though the person I always sat next to has gone home.,0.008,0.001,0.054,0.000,0.120,0.302,0.001
+f09bca95157722f0,2,neutral,anger,I took the charger out of my backpack when I got to the Duderstadt.,0.363,0.088,0.002,0.001,0.001,0.002,0.041
+e8d631636afb972f,2,joy,anger,Someone on our IM bench started chanting my name after I made a free throw. I was grinning through the next possession.,0.346,0.002,0.026,0.123,0.001,0.001,0.000
+d0d25d07d6a6c5bb,2,surprise,anger,"The person next to me at the recital started playing the piece again in the lobby, from memory.",0.229,0.001,0.010,0.004,0.004,0.106,0.014
+79ac548c1935476c,2,fear,sadness,The lecture question sounded easy until I saw everyone turn around to look at me. My mind went blank.,0.001,0.001,0.029,0.003,0.125,0.005,0.007
+2b40e6bc5e9a28f5,2,joy,surprise,I found a note in my coat from the kid I tutored last semester. They'd written that math feels less scary now.,0.001,0.006,0.002,0.135,0.075,0.572,0.001
+a698f02a69d6b82b,1,joy;surprise,surprise,The little envelope I thought was a receipt had a handwritten invitation to join the team. I opened it in line and squealed.,0.002,0.024,0.006,0.001,0.005,0.791,0.000
+bda14e2e4b258621,1,sadness,joy;sadness,I made the soup my grandma used to make when I was sick. It tasted right and that made me cry harder.,0.020,0.046,0.000,0.353,0.775,0.000,0.000
+1c4c80999b78a80b,1,disgust,,There was a drowned bug in the coffee I'd carried across the Diag. I could feel it against my lip.,0.000,0.085,0.001,0.006,0.034,0.029,0.008
+d80906da2dc4a86f,1,anger,anger;sadness,A friend signed me up to haul equipment after our event without asking. I was the last one out of the Union.,0.459,0.001,0.000,0.003,0.185,0.007,0.001
+e17d0260ba545c93,1,neutral,sadness;neutral,The study group moved its meeting to Wednesday this week.,0.130,0.001,0.000,0.000,0.250,0.000,0.980
+25fa9cb96c93c70d,1,joy;surprise,joy;sadness;surprise,I expected three friends at dinner and saw my whole old study group when I walked in. Best surprise of the semester.,0.001,0.000,0.000,0.754,0.262,0.358,0.000
+946100394b75e75d,1,joy,joy;sadness,My sister told me the old hoodie I mailed her still smelled like home. I couldn't stop smiling.,0.004,0.081,0.000,0.427,0.255,0.000,0.000
+221191d7a568eff9,1,neutral,fear;neutral,I keep my Mcard behind my driver's license in the wallet.,0.012,0.001,0.178,0.003,0.006,0.018,0.238
+67cc048308de57d2,1,sadness,joy;sadness,My roommate brought a date to the show we'd planned to see together. I went home feeling like I wasn't anyone's first choice.,0.000,0.000,0.003,0.758,0.471,0.012,0.002
+55293dd1d5acb51a,1,surprise,,what do you mean the entire quiz fits on a postcard,0.012,0.001,0.085,0.005,0.000,0.117,0.112
+33970bcecb6fe03f,1,joy,,The first person to fill out our club interest form turned out to be someone I'd always wanted to work with. Could hardly sit still.,0.018,0.001,0.040,0.033,0.014,0.117,0.000
+91e4a9a927067a8f,1,sadness,fear;sadness,It was my last day working on campus. I walked back past the loading dock because I couldn't quite make myself leave.,0.002,0.001,0.306,0.009,0.498,0.004,0.000
+291d66f40c3fa23e,1,disgust,,Someone got a little old chewing tobacco on the arm of the chair I was moving. I scrubbed my hands twice afterward.,0.016,0.056,0.019,0.024,0.013,0.004,0.000
+5d57dc564ca94ee1,1,fear,fear;sadness,I'm scared my voice will crack during the call home. I haven't figured out how to tell them about the grade.,0.001,0.000,0.721,0.004,0.490,0.005,0.000
+fa5e2d72097b2b16,1,joy,,For once I left a tutoring session knowing exactly how to do the next problem. Felt so good to open the assignment again.,0.018,0.001,0.002,0.075,0.012,0.008,0.015
+5500b7f5f24c576f,1,surprise,joy;surprise,I got the house key back from my roommate and found it marked with a doodle of our front door.,0.006,0.017,0.003,0.346,0.002,0.283,0.000
+05f6ff2b5a0c3441,1,disgust,disgust;joy,I took a bite of the sandwich I'd packed for office hours and tasted the rancid butter immediately.,0.002,0.220,0.003,0.534,0.001,0.002,0.004
+1fc0bd07d7586175,1,surprise,,I asked a visitor for a pencil outside the museum and they handed me one engraved with my high school's name.,0.072,0.001,0.001,0.032,0.012,0.116,0.001
+3afe7be66cd81c67,1,sadness,sadness;surprise,My dad's birthday came around and I opened our old text thread. I wished I could send him something that he'd actually read.,0.001,0.025,0.000,0.051,0.180,0.275,0.000
+1bdb2fa8b2a89dd6,1,disgust,disgust;surprise,My roommate opened our trash bin and there was a layer of tiny flies moving over everything. I backed out of the kitchen.,0.001,0.654,0.000,0.012,0.004,0.504,0.000
+784cddf561a2ac60,1,surprise,joy;surprise,I showed my housemate my favorite shirt and they pulled the exact same one out of the laundry with a different label.,0.043,0.004,0.000,0.465,0.001,0.927,0.001
+d820edae9182ca97,1,anger,,I'm so sick of getting assigned the notes just because I'm the one who remembers to bring a laptop.,0.100,0.001,0.079,0.043,0.036,0.002,0.002
+0ef990eea15dd75f,1,fear,fear;joy,"The second the fire drill started, I couldn't remember which pocket had my keys. I felt my chest tighten.",0.000,0.001,0.185,0.225,0.022,0.005,0.001
+310aef4000f4ea8c,1,fear,fear;surprise,My ride pulled out onto an icy road and I grabbed the door handle without thinking.,0.003,0.060,0.552,0.002,0.003,0.218,0.001
+456631b43c1f1917,1,sadness,joy;sadness,I heard the Michigan Marching Band practicing when my family was supposed to be visiting. They couldn't make it and the whole weekend felt empty.,0.001,0.000,0.009,0.377,0.927,0.017,0.000
+b94f916fa99723ff,0,sadness,sadness,i have people to sit with now but sometimes i still miss the friends i figured i'd grow up with,0.023,0.001,0.018,0.005,0.954,0.001,0.000
+c1eac03f92b25598,0,joy,joy,I got my first letter from home in the East Quad mailbox and read it twice on the walk upstairs.,0.001,0.002,0.005,0.345,0.027,0.001,0.009
+9d6c4ce17c316dad,0,anger,anger,I told the other team we'd agreed to rotate courts and they laughed and started another game.,0.927,0.000,0.001,0.101,0.003,0.003,0.005
+9ed3232d09e97a43,0,joy;sadness,joy;sadness,So happy my friend got the fellowship. I'm already tearing up thinking about how far away they'll be next year.,0.001,0.001,0.005,0.739,0.985,0.000,0.000
+185fca495ede64a9,0,neutral,neutral,We checked the layer order before we exported the poster.,0.000,0.001,0.012,0.095,0.000,0.004,0.744
+a1f873a95f0ee8ca,0,sadness,sadness,Got a rejection this morning. I was really counting on having a reason to stay in Ann Arbor this summer.,0.002,0.002,0.006,0.028,0.522,0.004,0.004
+33e69c7793ae3835,0,anger;sadness,anger;sadness,My roommate agreed to save the last voicemail my grandmother left and deleted it while cleaning up the shared tablet. I can't stop crying and I'm so angry they didn't check.,0.795,0.001,0.052,0.002,0.468,0.000,0.000
+911018fa3a89341c,0,disgust,disgust,I spilled a shake into my bike glove a week ago. This morning it smelled like something died in there.,0.002,0.955,0.001,0.023,0.002,0.009,0.000
+c6265a58af6e33a8,0,disgust,disgust,"I picked up a paper bag by the handle and the bottom came apart, spilling stinking fruit pulp all over my shoes.",0.000,0.884,0.006,0.005,0.002,0.005,0.001
+7641cc1dad890b4e,0,anger,anger,For the third week my housemate took calls right outside my bedroom after midnight. I haven't been this mad in a while.,0.203,0.002,0.008,0.001,0.058,0.001,0.011
+9d60d72b1fa09af2,0,sadness,sadness,I keep getting to the end of a long day and realizing I haven't had a real conversation with anyone.,0.003,0.010,0.005,0.078,0.336,0.006,0.000
+9aab7f0467034ccc,0,neutral,neutral,The sheet on the door lists three discussion sections.,0.000,0.000,0.006,0.011,0.000,0.020,0.963
+678e85e0bd2e1a7d,0,anger,anger,They sent me the page that wouldn't load for the third time. I was fed up with repeating the same registration question.,0.912,0.001,0.020,0.022,0.015,0.014,0.000
+3fbb26cb9012a65d,0,joy,joy,My lab partner brought a little cake because we'd finally finished collecting data. We ate it with coffee stirrers.,0.011,0.000,0.001,0.996,0.002,0.002,0.001
+003b7d9ec9e149b5,0,surprise,surprise,I brought what I thought was a blank notebook to lecture and opened it to notes my sister wrote in middle school.,0.001,0.003,0.002,0.002,0.001,0.964,0.094
+18b76a895accaf36,0,sadness,sadness,I got all the way to the Arb before realizing I no longer had anyone to call and ask to meet me there.,0.001,0.001,0.008,0.000,0.787,0.001,0.008
+4ce9caa48c2a5cc4,0,neutral,neutral,My roommate carried the recycling downstairs.,0.007,0.003,0.004,0.009,0.001,0.004,0.906
+9c6a2e276fb752f9,0,fear,fear,The apartment ceiling started dripping over the old light fixture. I backed out of the room because I was afraid to touch the switch.,0.000,0.013,0.953,0.004,0.003,0.009,0.001
+f86e3b57764f5141,0,surprise,surprise,The street looked completely empty from the bus. Then about thirty runners came around the corner all at once.,0.000,0.001,0.037,0.002,0.057,0.858,0.018
+3567ab40ab897399,0,joy,joy,Watching snow fill in the footprints through the Diag was the nicest five minutes of my whole day.,0.003,0.001,0.125,0.563,0.000,0.014,0.009
+ccc96d8a3f81f46a,0,anger,anger,Someone erased our diagram in the Shapiro study room while we were standing there with our notebooks open.,0.207,0.008,0.006,0.004,0.003,0.004,0.001
+4979b33e7e47c3ea,0,joy,joy,the code ran before the demo ended!! i can finally unclench,0.000,0.001,0.004,0.750,0.011,0.000,0.078
+b72c54a6fdbb7f86,0,disgust,disgust,My cousin handed me a supposedly clean fork and dried sauce flaked off into my lap.,0.017,0.566,0.002,0.056,0.001,0.045,0.002
+94c15a4fd31c7657,0,neutral,neutral,We crossed the Diag and continued down State Street.,0.002,0.009,0.013,0.003,0.014,0.000,0.773
+6d419c068cab0406,0,disgust,disgust,I rinsed out my reusable straw and a gray clump dropped into the sink. I gagged and dropped the straw.,0.001,0.872,0.014,0.000,0.002,0.073,0.020
+b3b3a268bce21dda,0,disgust,disgust,I pulled out the fridge drawer and got a string of mold around my finger where a berry had burst. Ugh.,0.001,0.781,0.002,0.005,0.004,0.090,0.000
+8e1e5e05c14d45d4,0,anger,anger,My roommate waited until I left for class to use the last of my detergent again.,0.834,0.002,0.000,0.129,0.034,0.000,0.018
+bc7f914a5525e507,0,surprise,surprise,I thought I'd ordered a single print and the student worker brought out a stack wider than my backpack.,0.025,0.003,0.018,0.008,0.000,0.664,0.010
+8826f934c42de0a1,0,anger,anger,they tagged my name on the slides even though i told them not to present my section unfinished,0.997,0.000,0.000,0.013,0.007,0.001,0.006
+10a4671005404b3d,0,surprise,surprise,I played our rehearsal back at the Duderstadt and realized the humming in the background was me. I never knew I did that.,0.003,0.008,0.017,0.003,0.003,0.902,0.001
+444ed92a5fea4aca,0,fear,fear,The hallway was dark when the elevator stopped on the wrong floor. I wanted somebody else to step out first.,0.033,0.007,0.167,0.022,0.002,0.023,0.000
+467f77f4eb908d1a,0,fear,fear,I stood outside office hours for ten minutes trying to talk myself into going in. My stomach kept dropping.,0.001,0.004,0.970,0.005,0.002,0.003,0.003
+703cfc5dea81e112,0,sadness,sadness,They cleared our old bulletin board after graduation. The room looked bare in a way I hadn't expected.,0.004,0.004,0.002,0.001,0.884,0.066,0.002
+3f885c72f91e25d9,0,anger;disgust,anger;disgust,Someone pressed a bag of rotten food into the bottom of my locker as a prank. I gagged when I found it and was furious they thought it was funny.,0.810,0.935,0.003,0.001,0.000,0.089,0.000
+401057230781f5cf,0,disgust,disgust,I tilted the rainwater out of my forgotten umbrella and a brown string of sludge came with it.,0.007,0.954,0.001,0.030,0.000,0.004,0.002
+4b7d1e69d110dbd2,0,joy,joy,"Every time I hear my roommate laughing from the kitchen, I'm glad we chose to live together again.",0.073,0.001,0.087,0.323,0.101,0.000,0.001
+f39998e7bae2cea4,0,neutral,neutral,The receipt shows two coffees and a bagel.,0.001,0.022,0.001,0.018,0.002,0.036,0.702
+e7b3d49b91c4f86f,0,fear,fear,I'm going to pick up my contact lenses after class and I'm scared the vision test will show something worse.,0.059,0.002,0.366,0.002,0.002,0.000,0.045
+c6485f71ae76572a,0,joy,joy,First full night of sleep in ages. Woke up before my alarm and actually wanted to get out of bed.,0.002,0.000,0.020,0.846,0.010,0.033,0.002
+105b97caaf49c92f,0,neutral,neutral,I turned in the lab notebook at the end of section.,0.006,0.000,0.001,0.018,0.000,0.022,0.606
+edb532405cc45512,0,surprise,surprise,I checked a video from Festifall and realized I'd walked straight past our table three times without seeing it.,0.014,0.004,0.016,0.003,0.006,0.329,0.000
+b563474d0bf2b660,0,surprise,surprise,One of my Cantonese classmates turned out to know my cousin from summer camp. We worked that out halfway through a completely unrelated conversation.,0.002,0.001,0.007,0.010,0.001,0.942,0.008
+fd61602f931a3804,0,anger;fear,anger;fear,The car next to me wouldn't let me merge and came within inches of my bike. I was furious and had to sit down because my legs were shaking.,0.805,0.017,0.680,0.000,0.032,0.002,0.000
+9e3a02cf3a329ac8,0,neutral,neutral,The MPrint job is in the queue for the library printer.,0.012,0.000,0.001,0.003,0.009,0.003,0.945
+fdabe448aa60166d,0,disgust,disgust,I'd wrapped my gym shoes in a plastic bag to take on TheRide. They smelled like rotten onions when I got home.,0.002,0.935,0.002,0.074,0.001,0.005,0.000
+0f7156c795b687d1,0,fear,fear,i know the interview is only fifteen minutes but i feel sick thinking about the first question,0.002,0.001,0.320,0.018,0.040,0.000,0.010
+de4d4f9af07b5800,0,joy,joy,the sandwich i packed actually survived the bus ride. tiny win,0.000,0.048,0.003,0.478,0.000,0.033,0.015
+1486543fbd2b0d6e,0,fear,fear,The test result notification came up on my screen and I sat with my finger over it too scared to tap.,0.004,0.003,0.416,0.124,0.011,0.002,0.001
+6cca562c6176b943,0,sadness,sadness,A friend moved out of state and returned the book I lent them. I left it on the table for days because putting it away felt final.,0.019,0.004,0.001,0.025,0.803,0.000,0.005
+3598f22d580314f0,0,fear,fear,My laptop shut off before I hit save at the Duderstadt. For a minute I thought I'd lost the whole project.,0.009,0.000,0.175,0.022,0.011,0.005,0.012
+c3f9cb870ba27fc7,0,disgust,disgust,The wet leaves clinging to my porch mat smelled like old fish when I scraped them loose.,0.013,0.877,0.001,0.066,0.006,0.001,0.000
+2ec6828a094a3221,0,anger,anger,"I took two buses to cover the shift my coworker begged me to take, and they never told the manager.",0.725,0.006,0.002,0.003,0.002,0.007,0.085
+87e3e08c87798a3c,0,neutral,neutral,I wrote the next stop on the back of the receipt.,0.007,0.081,0.006,0.002,0.000,0.006,0.740
+b09a4742ceeb32ce,0,joy,joy,I found someone at the student org fair who grew up a block from me. We kept translating our jokes for everybody else.,0.068,0.002,0.008,0.163,0.032,0.007,0.001
+c4e62a1ba9928dda,0,sadness,sadness,Everybody got invited to the trip except me. I stared at the photos longer than I meant to.,0.001,0.000,0.002,0.002,0.976,0.014,0.016
+5880d23297103d27,0,neutral,neutral,I went through the south entrance of the Michigan Union.,0.003,0.005,0.003,0.001,0.006,0.001,0.930
+c62de53d905f282f,0,joy,joy,Our landlord finally fixed the heat. We pushed the couch back into the living room and watched a movie together.,0.001,0.016,0.004,0.733,0.140,0.001,0.001
+3cd9da24c106c642,0,fear,fear,I keep checking my bank app because I don't know if my rent payment will go through tomorrow.,0.004,0.001,0.998,0.000,0.032,0.000,0.005
+b5b4fcffc830655d,0,anger,anger,They handed my exchange ticket to somebody else after I'd been standing right there the whole time. I was furious.,0.936,0.010,0.073,0.039,0.001,0.002,0.000
+d6acd679e30bab83,0,disgust,disgust,Something about the slimy lettuce stuck inside my lunch bag made me gag every time I opened the zipper.,0.001,0.994,0.021,0.000,0.000,0.001,0.000
+ff580e7d15924745,0,disgust,disgust,I brushed something wet off my bag at the bus stop and realized it was a wad of chewed food.,0.012,0.963,0.001,0.001,0.000,0.096,0.000
+76177a4f8eede46a,0,anger,anger,I had to listen to someone read my private message aloud at the Michigan League after I specifically asked them to keep it between us.,0.967,0.018,0.003,0.013,0.024,0.000,0.001
+2f3a1d51e216adc2,0,anger,anger,I found screenshots of my draft in the group chat. I'd asked my teammate to share the finished version only.,0.298,0.004,0.001,0.086,0.001,0.002,0.040
+7259eb47e8319cc6,0,anger,anger,The feedback docked me for a missing citation even though I'd pointed out exactly where it was in my email. I was livid.,0.233,0.001,0.010,0.002,0.126,0.090,0.000
+58306a97f0bd91a3,0,sadness,sadness,I folded my old team jersey into the moving box. I kept thinking about how I'd never wear it to another practice.,0.022,0.006,0.020,0.005,0.485,0.006,0.002
+9d5ac5473100c5a7,0,surprise,surprise,Someone took the lid off a very ordinary cardboard box and there was a working model train inside. I didn't see that coming.,0.059,0.010,0.015,0.004,0.005,0.742,0.000
+669244ff59b24839,0,disgust,disgust,At my desk I could smell something sour but couldn't find it until I turned my pencil case upside down. An old gummy candy had melted into the lining.,0.001,0.953,0.015,0.009,0.023,0.009,0.000
+05dc4693d2e42ed8,0,fear,fear,Canvas went blank while I was uploading the project. My hands started shaking before I could try again.,0.015,0.000,0.880,0.001,0.019,0.000,0.017
+49caccf46e59b8e2,0,disgust;surprise,disgust;surprise,I grabbed what I thought was the fresh wrap from my mini fridge and bit into a cold slimy patch. I hadn't realized I'd saved last week's too. I spat it straight out.,0.001,0.913,0.010,0.001,0.002,0.828,0.000
+fa095667e3152ab1,0,surprise,surprise,I heard the people next door rehearsing and realized I'd learned the same song in three different classes.,0.003,0.001,0.005,0.012,0.006,0.814,0.001
+a99e751ac19d1e46,0,anger,anger,i asked him to stop mentioning my grade in front of people. he did it again at dinner.,0.996,0.000,0.000,0.003,0.000,0.005,0.001
+673745afd6c72653,0,joy,joy,We got to tell our parents in person that both of us are graduating. Their faces made the trip worth it.,0.084,0.001,0.001,0.323,0.077,0.001,0.002
+9559fbf289580947,0,fear,fear,My housemate said someone followed them back from the bus stop. Every sound outside makes me check the window.,0.036,0.012,0.562,0.006,0.001,0.006,0.001
+fa8a5212aa7f9ec2,0,surprise,surprise,I expected to see a paper prop in the old class photo. It was the same actual chair I was sitting in.,0.001,0.004,0.000,0.047,0.008,0.986,0.001
+98bb2ffaf750694b,0,neutral,neutral,I moved the photos from my phone to the class folder.,0.000,0.000,0.001,0.000,0.113,0.005,0.999
+6fddf75c1fec204d,0,neutral,neutral,The deadline in Canvas says 11:59.,0.001,0.005,0.068,0.001,0.001,0.015,0.346
+396f8602768d006a,0,fear,fear,I had no cell service in the basement and got worried when I couldn't find the staircase.,0.003,0.006,0.886,0.006,0.010,0.002,0.000
+7ccebbec1feb0f0b,0,neutral,neutral,I picked up the textbook at the library service desk.,0.000,0.002,0.001,0.008,0.001,0.004,0.987
+1b2822b988e114c4,0,disgust,disgust,There was a mushy bit of salad in the cuff of my jacket after I carried the compost out. I couldn't get the smell off.,0.002,0.859,0.013,0.001,0.022,0.007,0.001

@@ -1,0 +1,157 @@
+schema = 1
+seed = 13
+runs_dir = "experiments/runs"
+trials = "experiments/trials.toml"
+lock = "requirements.lock"
+frozen_dir = "experiments/frozen"
+final_dir = "experiments/final"
+
+[data]
+seed_csv = "data/umich_emotion_seed.csv"      # every split is training data
+dev_csv = "data/umich_emotion_dev.csv"        # selection rows, scored out-of-fold
+benchmark_csv = "data/umich_emotion_eval.csv" # 140-row synthetic benchmark: confirmation and final only
+augment_dir = "data/augment"
+goemotions_dir = ".cache"
+manifest = "data/MANIFEST.json"
+groups = "data/groups.csv"
+
+[external_sha256]
+"train.tsv" = "1c254a142be5c00e80d819b9ae1bbd36d94b2eeb8f4b1271846508d57e57d9c5"
+"dev.tsv" = "575489c079c9de1097062a01738f998590d6b7ead66dd1c9fd1d2ba01fd8bc62"
+"test.tsv" = "0587b2dd8b27b97352adbfc3fb083d46005c8946657fdc2b1ca8b1cc7f1f8be4"
+"emotions.txt" = "45c3ef86782d2a4d7fedcd6d8c111aa0d0e94720689bd164fac94fefb4495a89"
+"ekman_mapping.json" = "d6b1fea382917c1685c42e1324a0344106be9390f52a3850ce032656d103a328"
+"glove.6B.100d.txt" = "be4367dd257eb945217234f16307c5c74236b648a222cc0b4ffd0dda6a3350b6"
+
+[provenance]
+packages = ["torch", "scikit-learn", "numpy", "scipy", "pandas", "onnx", "onnxruntime", "sentence-transformers"]
+
+[reproduce]
+checkpoint = "checkpoints/emotion_ft.pt"
+checkpoint_sha256 = "dd665f5caa65840fa722586158f1e90a27db17bbc751e8c357d242edb8f839b6"
+cutoff_cnn = 0.20
+decimals = 3
+historical = { cnn = 0.488, tfidf = 0.685 }
+retrain_dir = "experiments/runs/baseline/ckpt"
+glove = ".cache/glove.6B.100d.txt"
+[reproduce.tfidf]               # declared baseline; the historical config is not recoverable
+family = "tfidf_lr"
+tokenizer = "sklearn"
+features = "word+char"
+word_ngram = [1, 2]
+char_ngram = [2, 5]
+sublinear_tf = true
+min_df = 1
+C = 10.0
+class_weight = "none"
+estimator = "logreg"
+max_iter = 2000
+threshold_mode = "fixed"
+threshold = 0.20
+train_splits = ["train"]
+
+[defaults.all]                  # data options every trial inherits
+use_seed = true
+goemotions_n = 0
+augment = []
+[defaults.tfidf_lr]
+tokenizer = "qcnn"
+features = "word+char"
+word_ngram = [1, 2]
+char_ngram = [2, 5]
+sublinear_tf = true
+min_df = 1
+C = 10.0
+class_weight = "none"
+estimator = "logreg"
+max_iter = 2000
+threshold_mode = "global"
+threshold = 0.5
+[defaults.cnn_ckpt]
+checkpoint = "experiments/runs/baseline/ckpt/emotion_ft.pt"
+checkpoint_sha256 = ""          # each cnn_ckpt trial must set it; validation rejects ""
+threshold_mode = "global"
+threshold = 0.5
+
+[defaults.encoder_lr]
+model = "sentence-transformers/all-MiniLM-L6-v2"
+revision = "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+cache_dir = "experiments/cache"
+C = 1.0
+class_weight = "none"
+max_iter = 2000
+threshold_mode = "global"
+threshold = 0.5
+[defaults.ensemble]
+threshold_mode = "global"
+threshold = 0.5
+
+[dev_protocol]
+folds = 5
+threshold_grid = [0.05, 0.95, 0.05]   # start, stop, step (inclusive)
+min_pos_per_label_threshold = 5
+near_dup_cosine = 0.6
+
+[search]
+target = 0.85
+max_trials = 96
+batch_size = 4
+min_gain = 0.005
+patience_batches = 3
+categories = ["linear", "data", "encoder", "ensemble"]
+max_confirmations = 3
+baseline_trial = "t01"
+
+[final]
+bootstrap_resamples = 10000
+ci = 0.95
+participant_column = "participant_id"
+
+[holdout]
+lock = "experiments/holdout.lock.json"
+agreement = "experiments/holdout_agreement.json"
+min_support_per_label = 30
+
+[production.emotion]
+macro_f1 = 0.70
+ci_lower = 0.65
+per_label_f1 = 0.60
+min_support_per_label = 30
+agreement_floor = 0.75          # below this, macro_f1 gate = agreement - agreement_margin
+agreement_margin = 0.05
+compare_to = "shipped"          # frozen name of the CNN that ships today (t02)
+[production.crisis]
+recall_ci_lower = 0.95
+max_fpr = 0.05
+signoff = "experiments/final/caps-signoff.md"
+[production.ship]
+parity_tolerance = 1e-4
+
+[browser]
+decimals = 7               # rounding of idf/coef/intercept in the exported JSON
+max_emotion_mb = 8         # size budget for emotion-tfidf.json (measured ~4.2 MB for t44)
+bundle_dir = "web/public"  # deploy bundle; gitignored
+
+[audit]
+review_per_label = 20
+top_ngrams = 20
+top_ngram_n = 3
+
+[crisis]
+checkpoint = "checkpoints/crisis.pt"
+seed_csv = "data/crisis_seed.csv"
+
+[freeze]
+tag = "exp-freeze-2"  # exp-freeze-1 covered the experiment loop; re-frozen after the t44 browser port
+frozen = ["experiments/protocol.toml", "experiments/AGENT.md", "experiments/loop-settings.json", "qexp", "qcnn",
+          "data/umich_emotion_seed.csv", "data/umich_emotion_dev.csv", "data/umich_emotion_eval.csv",
+          "data/MANIFEST.json", "data/groups.csv", "experiments/runs/baseline"]
+# Everything under model/ is frozen at the tag except append_only, regenerated and unfrozen paths.
+# `frozen` is checked explicitly too (it includes runs/baseline, which sits inside append-only runs/) and drives loop-settings.json.
+append_only = ["experiments/trials.toml", "experiments/runs", "data/augment", "experiments/frozen", "experiments/final",
+               "experiments/STOP.md", "experiments/quiz", "experiments/holdout.lock.json",
+               "experiments/holdout_agreement.json", "experiments/synthetic_agreement.json"]
+regenerated = ["experiments/runs/LEADERBOARD.md", "experiments/final/production-gate.json", "experiments/final/crisis-report.json",
+               "experiments/final/quiz-effect.json"]
+unfrozen = ["tests"]
+ignore_names = [".DS_Store"]  # Finder rewrites these

@@ -1,0 +1,50 @@
+{
+  "trial_id": "t02",
+  "name": "shipped",
+  "config": {
+    "use_seed": true,
+    "goemotions_n": 0,
+    "augment": [],
+    "checkpoint": "experiments/runs/baseline/ckpt/emotion_ft.pt",
+    "checkpoint_sha256": "eff492c26bcdceecb881fd567d2a9528780a9151f98d666163d559c8e337feb5",
+    "threshold_mode": "global",
+    "threshold": 0.5,
+    "id": "t02",
+    "family": "cnn_ckpt",
+    "seed": 13
+  },
+  "config_hash": "af7dfa492f09ac4a",
+  "thresholds": [
+    0.2,
+    0.2,
+    0.2,
+    0.2,
+    0.2,
+    0.2,
+    0.2
+  ],
+  "labels": [
+    "anger",
+    "disgust",
+    "fear",
+    "joy",
+    "sadness",
+    "surprise",
+    "neutral"
+  ],
+  "preprocessing": {
+    "normalize": "qcnn.tokenize.normalize (NFKC, curly apostrophes -> ', lowercase)",
+    "tokenize": "qcnn.tokenize.tokenize ([a-z0-9']+)",
+    "no_token_rule": "no tokens -> all-zero scores",
+    "decision": "prob >= threshold per label, thresholds in label order"
+  },
+  "data_version": "a6404459cbfc",
+  "protocol_sha256": "998c05853209fb6aa528faf60a1dac19d7778476d9d5f75c5f6aec99b33107be",
+  "git_commit": "c8d9a3b4b97570f7194080377fce68226ad43f5e",
+  "dev_macro_f1": 0.5400285924354549,
+  "artifacts": {
+    "model.json": "c200bd6cf169b5fa031f0bb4ef06e092324a58efd5118710e768df10db5d0969",
+    "emotion.pt": "eff492c26bcdceecb881fd567d2a9528780a9151f98d666163d559c8e337feb5",
+    "vocab.json": "3e6f6c8455511f6e1512a7d1c1f14685d813687ce0cb6dc77793dc8ac07f60f6"
+  }
+}

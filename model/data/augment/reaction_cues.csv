@@ -1,0 +1,141 @@
+text,labels,split
+"My roommate finished the last of my leftovers again, and I shut the fridge door hard enough that the jars rattled.",anger,train
+"The bus sailed past my stop with half the seats empty, so I smacked the shelter glass and said a word out loud.",anger,train
+"A teammate put my draft slide up as his own, and I typed my reply so fast I mashed the wrong keys twice.",anger,train
+"The TA docked points for a rule he never mentioned, and I crumpled the handout into a tight little ball.",anger,train
+"My jaw stayed set through the whole club meeting after the treasurer changed the budget without asking anyone.",anger,train
+"I stomped up four flights of stairs after the laundry machine took my quarters for the second time.",anger,train
+"My manager moved my shift again without a word, and I stared at the schedule with my teeth pressed together.",anger,train
+"I muttered under my breath all the way to the dining hall after the printer jammed on my very last page.",anger,train
+"The speaker next door thumped through the wall again, so I pounded back on the drywall with my fist.",anger,train
+"My voice went flat and cold when the advisor told me the form had gone missing again.",anger,train
+"I flung my pen across the desk when my group member admitted he never opened the file.",anger,train
+"My face went hot and I answered the lease email in all caps before I could stop myself.",anger,train
+"I yanked my earbuds out and walked out of lecture after the guy behind me kicked my chair a fifth time.",anger,train
+"I hung up on the housing line after forty minutes of hold music and a transfer to the wrong office.",anger,train
+"I shoved my chair back from the table when my partner described the whole poster as his own work.",anger,train
+"I wrote a three-paragraph reply to the dining services survey and sent it before I even reread it.",anger,train
+"I tossed my keys on the counter so hard they skidded into the sink after the stove had been left on again.",anger,train
+"I jabbed a finger at the sign and told the cyclist to get off the sidewalk, my voice sharp.",anger,train
+"I wiped my tongue on a napkin over and over after the dining hall milk came out in lumps.",disgust,train
+"I pulled my sleeve over my nose as I passed the dorm trash chute and kept my head turned the whole way.",disgust,train
+"I lowered the sponge into the sink with two fingers and rinsed my hands under hot water for a full minute.",disgust,train
+"I pushed the tray to the far edge of the table when a long hair came up in my noodles.",disgust,train
+"My stomach lurched and I swallowed hard when I stepped into the shower and saw a clump of someone's hair at the drain.",disgust,train
+"I peeled off my sock with a shudder after stepping in something wet in the hallway.",disgust,train
+"I held my breath the whole walk past the bus stop bin overflowing with old food.",disgust,train
+"I scraped the fuzzy green bread into the garbage with a spatula held at arm's length.",disgust,train
+"My lip curled when my roommate licked the peanut butter knife and put it right back in the jar.",disgust,train
+"I opened the mug cabinet, shut it again fast, and then bleached the shelf with the window open.",disgust,train
+"I shook my hand off in the sink after the bus handrail turned out to be sticky and warm.",disgust,train
+"I stepped back with my elbow over my mouth from the cooler of week-old egg salad someone left in the lounge.",disgust,train
+"I stuck my tongue out and shook my head after an old yogurt cup leaked all over my backpack.",disgust,train
+"I scrubbed my palms until they stung after lifting the soggy mail that had sat in a puddle by the mailboxes.",disgust,train
+"I steered around the lounge couch with my shirt pulled up over my nose.",disgust,train
+"I dumped the whole tray in the trash and went to the vending machine after one look at the grease pooled on the pizza.",disgust,train
+"I shivered and rubbed my arms at the slimy strands I pulled out of the shower drain.",disgust,train
+"I used a paper towel to open the bathroom door and then dropped it in the bin with a grimace.",disgust,train
+"My hands shook so hard I dropped my phone when footsteps started following me down the alley behind the library.",fear,train
+"I kept refreshing the grades page with my knee bouncing under the desk.",fear,train
+"I jammed my desk chair under the doorknob after the knocking started again at 2 a.m.",fear,train
+"I took the long way around to the bus stop with my keys wedged between my fingers.",fear,train
+"My mouth went dry and I read the same sentence five times before my presentation slot.",fear,train
+"I froze on the top step and gripped the railing when the stairwell lights began to flicker.",fear,train
+"I asked my roommate to stay on the phone with me for the entire walk back from the lab.",fear,train
+"My heart pounded in my ears as I opened the financial aid email with one eye shut.",fear,train
+"I whispered the first line of my pitch in the hallway, breathing in counts of four, but my voice still cracked.",fear,train
+"I stayed in the stairwell for ten minutes because my legs wouldn't carry me into the exam room.",fear,train
+"I kept glancing over my shoulder on the Diag, walking faster than everyone around me.",fear,train
+"I clamped both hands around the bus pole when the driver took the icy turn too fast.",fear,train
+"I slid my phone under the pillow and held my breath every time it buzzed after that strange text.",fear,train
+"I tucked my hands under my thighs so nobody would see them tremble before the interview.",fear,train
+"I checked the door lock three times and then went and checked the window.",fear,train
+"I paced the hallway outside my professor's office and turned back twice before I could knock.",fear,train
+"I pulled my hood up and pressed against the wall of the dark bike path while the dog barked closer.",fear,train
+"I pressed my palms flat on my knees and sat very still while the doctor's office kept me on hold.",fear,train
+"I did a little spin in the hallway the second the pass notice popped up on my screen.",joy,train
+"I sent a row of exclamation points to every group chat the minute the job offer arrived.",joy,train
+"My cheeks ached from grinning the whole bus ride after the club told me I was in.",joy,train
+"I hugged my roommate for a full ten seconds when the lab report came back with a top mark.",joy,train
+"I hummed all the way to the dining hall after my mom's care package landed in the mailroom.",joy,train
+"I pumped both fists over my head the second I stepped out of the exam room.",joy,train
+"I laughed out loud alone in my room and then called my sister to tell her every detail.",joy,train
+"I ate the cookie slowly with my eyes closed after the long rehearsal.",joy,train
+"I danced down the grocery aisle when my favorite song came on right after I turned in my last paper.",joy,train
+"I stuck the acceptance letter on the fridge and tapped it each time I walked past.",joy,train
+"I leaned back with a long exhale after the final slide, then high-fived everyone in the group.",joy,train
+"I took a picture of the sunset from the roof and sent it to everyone in my family.",joy,train
+"I whooped across the quad when our team scored in the last minute.",joy,train
+"I bounced on my toes in the coffee line while telling the barista about the scholarship.",joy,train
+"I wrapped both hands around the warm mug and smiled at nothing for the whole ride home.",joy,train
+"I sang off-key in the shower with the door open after the call from my brother.",joy,train
+"I waved both arms at my friends across the Diag and ran over to meet them.",joy,train
+"I tucked the ticket stub into my wallet and kept touching it all the way back to the dorm.",joy,train
+"I sat on the edge of my bed holding my old team jersey and didn't turn the lights on.",sadness,train
+"I stared at my phone for an hour and then put it face down when no one answered my group message.",sadness,train
+"My voice wobbled and I ended the call with Dad earlier than usual.",sadness,train
+"I ate dinner alone in the corner of the dining hall and left most of it on the tray.",sadness,train
+"I scrolled through photos of last year's friends, closed the app, and lay facing the wall.",sadness,train
+"My eyes stung as I taped up the last box from my old room.",sadness,train
+"I let the tea go cold while I looked at the empty chair across from me.",sadness,train
+"I walked home from the bus stop slowly with my head down and skipped the group dinner.",sadness,train
+"I read the rejection email slowly, shut the laptop, and didn't open it again that night.",sadness,train
+"I kept Grandpa's old voicemail and played it twice with my throat tight.",sadness,train
+"I pulled the blanket over my head and stayed there straight through lunch.",sadness,train
+"I wiped my face with my sleeve in the library bathroom after the call from home.",sadness,train
+"I left practice early and sat on the curb outside with my bag in my lap.",sadness,train
+"I stopped answering messages and slept through the afternoon after my best friend moved away.",sadness,train
+"I stood at the mailbox, found it empty again, and walked back upstairs at half speed.",sadness,train
+"I folded my sister's birthday card, unfolded it, folded it again, and sat staring at the wall.",sadness,train
+"I switched off my old roommate's playlist after one song because the room sounded too quiet after.",sadness,train
+"My shoulders dropped when I saw her seat empty in the lecture hall, and I didn't take any notes.",sadness,train
+"The vending machine dropped three bags of chips instead of one and I stood there staring at it.",surprise,train
+"I blinked twice at the schedule because my Tuesday class had suddenly moved to a different building.",surprise,train
+"My mouth fell open when my roommate walked in with a freshly shaved head.",surprise,train
+"I said ""wait, what?"" to the empty hallway when the bus announcement said we were headed the opposite direction.",surprise,train
+"I did a double take when the quiet guy from my lab started singing in the elevator.",surprise,train
+"My head snapped around at the sudden crash of trays in the dining hall.",surprise,train
+"I stopped mid-step on the Diag when a marching band rounded the corner at 8 a.m.",surprise,train
+"I looked from the receipt to the cashier and back again after it came to zero dollars.",surprise,train
+"I let out a short ""huh?"" when I saw my own name on the list of speakers.",surprise,train
+"I dropped my pen when the lights cut out in the middle of the quiz.",surprise,train
+"I froze in the doorway when the professor walked in wearing a full bear costume.",surprise,train
+"My whole body jerked when the mailroom door slammed shut behind me.",surprise,train
+"I read the text three times because it came from my cousin, who I thought was in Spain, and he was standing outside.",surprise,train
+"I whipped around when someone tapped my shoulder in the empty reading room and found my old high school teacher.",surprise,train
+"I paused with my fork halfway up when the fire alarm went off right in the middle of dinner.",surprise,train
+"I sat up and stopped scrolling when my phone lit up with a call from a country code I'd never seen.",surprise,train
+"I leaned in close to the bulletin board with my brows raised at a flyer with my own face on it.",surprise,train
+"My pencil stopped moving when the proctor announced the exam was open-note after all.",surprise,train
+"I jabbed delete on the group photo, then sat down on the hallway floor when my friends left me off the trip.",anger;sadness,train
+"The smoke detector shrieked in the hall and I shot out of my chair, grabbing my laptop and shoes before I'd even registered the noise.",fear;surprise,train
+"I found a plane ticket from my parents in the mail slot, read it twice, and sprinted up the stairs to show my roommate.",joy;surprise,train
+"I held the chewed pen away from my face by one end and told my roommate in a low voice to buy me a new one.",anger;disgust,train
+"I laughed through the whole slideshow of the senior video, then pressed my knuckle against my eyes at the last photo.",joy;sadness,train
+"A car horn blared behind me at the crosswalk and I stumbled back onto the curb with my hands shaking.",fear;surprise,train
+"I tore up the note that cut me from the roster and sat on the bleachers until they turned the lights off.",anger;sadness,train
+"A stranger on the bus handed me a coffee that was already paid for, and I kept looking between the cup and the driver with a huge grin.",joy;surprise,train
+"I slid my chair back fast when I lifted the lid and found the sandwich I'd forgotten had grown fuzzy blue patches.",disgust;surprise,train
+"I stayed awake past three, thumbing through photos of Grandma with my phone beside me in case the hospital called.",fear;sadness,train
+"I dumped the shared bin of dishes in my roommate's room and told him to deal with it, pinching my nose the whole time.",anger;disgust,train
+"My lab partner slid the poster aside to show the award ribbon, and I covered my mouth and bounced on my heels.",joy;surprise,train
+I took the bus to North Campus at nine and had lab until noon.,neutral,train
+My roommate and I split the laundry quarters and carried the baskets down to the basement.,neutral,train
+The club meets on Thursdays in the room behind the dining hall.,neutral,train
+I picked up a package from the mailroom and put it on my desk.,neutral,train
+We checked the sign-up sheet and added our names for the Saturday shift.,neutral,train
+I refilled my water bottle at the fountain outside the library before my study group started.,neutral,train
+The professor posted the reading list and said it covers chapters four through seven.,neutral,train
+I ordered a sandwich at the dining hall and ate it while looking over my notes.,neutral,train
+My manager sent the schedule for next week and I put the shifts in my calendar.,neutral,train
+"The team practices at six, so I ate early and caught the bus from the Diag.",neutral,train
+I wrote my name on the poster and handed the markers to the next person in line.,neutral,train
+My advisor's office hours run from two to four on Wednesdays in the third floor hallway.,neutral,train
+I carried the trash down to the chute and then came back to finish my problem set.,neutral,train
+My group chat is mostly about which room to use for the project meeting.,neutral,train
+I forwarded the lease email to my roommate so she'd have a copy.,neutral,train
+"The bus runs every fifteen minutes on weekdays, so I usually leave about ten minutes before class.",neutral,train
+I put my keys on the hook by the door and plugged my laptop in to charge.,neutral,train
+We split the poster into sections and each wrote one part during the club meeting.,neutral,train
+I picked up a coffee on the way to the lecture hall and found a seat near the back.,neutral,train
+My brother called on Sunday and we talked about the week's schedule for about twenty minutes.,neutral,train

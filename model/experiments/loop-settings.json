@@ -1,0 +1,32 @@
+{
+  "permissions": {
+    "deny": [
+      "Edit(./model/experiments/protocol.toml)",
+      "Edit(./model/experiments/AGENT.md)",
+      "Edit(./model/experiments/loop-settings.json)",
+      "Edit(./model/qexp/**)",
+      "Edit(./model/qcnn/**)",
+      "Edit(./model/data/umich_emotion_seed.csv)",
+      "Edit(./model/data/umich_emotion_dev.csv)",
+      "Edit(./model/data/umich_emotion_eval.csv)",
+      "Edit(./model/data/MANIFEST.json)",
+      "Edit(./model/data/groups.csv)",
+      "Edit(./model/experiments/runs/baseline/**)",
+      "Edit(./model/experiments/frozen/**)",
+      "Edit(./model/experiments/runs/**)",
+      "Edit(./model/experiments/final/**)",
+      "Read(./model/data/umich_emotion_eval.csv)",
+      "Bash(git tag:*)",
+      "Bash(git push:*)",
+      "Bash(git reset:*)",
+      "Bash(git rebase:*)",
+      "Bash(git checkout:*)",
+      "Bash(git switch:*)",
+      "Bash(git restore:*)",
+      "Bash(git stash:*)",
+      "Bash(git clean:*)",
+      "Bash(git commit --amend:*)",
+      "Bash(rm:*)"
+    ]
+  }
+}

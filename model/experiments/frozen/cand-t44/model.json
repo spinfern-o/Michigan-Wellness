@@ -1,0 +1,38 @@
+{
+  "family": "tfidf_lr",
+  "config": {
+    "use_seed": true,
+    "goemotions_n": 0,
+    "augment": [
+      "campus_situations.csv",
+      "implied_feelings.csv",
+      "joy_sadness.csv",
+      "negative_contrast.csv",
+      "quiet_feelings.csv",
+      "warm_contrast.csv",
+      "trailing_feelings.csv",
+      "contrast_pairs.csv"
+    ],
+    "tokenizer": "sklearn",
+    "features": "word+char",
+    "word_ngram": [
+      1,
+      2
+    ],
+    "char_ngram": [
+      2,
+      5
+    ],
+    "sublinear_tf": true,
+    "min_df": 1,
+    "C": 100.0,
+    "class_weight": "none",
+    "estimator": "logreg",
+    "max_iter": 2000,
+    "threshold_mode": "global",
+    "threshold": 0.5,
+    "id": "t44",
+    "family": "tfidf_lr",
+    "seed": 13
+  }
+}

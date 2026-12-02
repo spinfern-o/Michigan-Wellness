@@ -1,0 +1,144 @@
+{
+  "provenance": {
+    "git_commit": "b270e7a3f540d75feafbb2f2dcc8f2372bb0d0fc",
+    "git_dirty": true,
+    "python": "3.14.7",
+    "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "packages": {
+      "torch": "2.15.0",
+      "scikit-learn": "1.9.1",
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "pandas": "3.1.2",
+      "onnx": "1.23.2",
+      "onnxruntime": "1.32.0",
+      "sentence-transformers": null
+    },
+    "protocol_sha256": "9216d3def369db5728d375de3340ef493eb03d5226fdc83fb71ed6ddc9c404ee"
+  },
+  "inputs": {
+    "/Users/larrywang/umich-wellness-mproduct/model/data/umich_emotion_seed.csv": "cf9426aac69d9270a3e1f247914c23d90afa31c463700abf130f54c5807c4f60",
+    "/Users/larrywang/umich-wellness-mproduct/model/data/umich_emotion_eval.csv": "7df40bd512367ea6b7eb57efeead077a8c7f20a6e86e9efcdc34091b17e60f24",
+    "/Users/larrywang/umich-wellness-mproduct/model/checkpoints/emotion_ft.pt": "dd665f5caa65840fa722586158f1e90a27db17bbc751e8c357d242edb8f839b6"
+  },
+  "commands": {
+    "reproduce": [
+      "python",
+      "-m",
+      "qexp.reproduce",
+      "--retrain"
+    ],
+    "retrain": {
+      "train": [
+        "python",
+        "-m",
+        "qcnn.train",
+        "--task",
+        "emotion",
+        "--device",
+        "cpu",
+        "--cache",
+        "/Users/larrywang/umich-wellness-mproduct/model/.cache",
+        "--seed-dir",
+        "/Users/larrywang/umich-wellness-mproduct/model/data",
+        "--glove",
+        "/Users/larrywang/umich-wellness-mproduct/model/.cache/glove.6B.100d.txt",
+        "--out",
+        "/Users/larrywang/umich-wellness-mproduct/model/experiments/runs/baseline/ckpt",
+        "--metrics",
+        "/Users/larrywang/umich-wellness-mproduct/model/experiments/runs/baseline/ckpt/metrics.json"
+      ],
+      "finetune": [
+        "python",
+        "-m",
+        "qcnn.finetune",
+        "--ckpt-in",
+        "/Users/larrywang/umich-wellness-mproduct/model/experiments/runs/baseline/ckpt/emotion.pt",
+        "--seed",
+        "/Users/larrywang/umich-wellness-mproduct/model/data/umich_emotion_seed.csv",
+        "--ckpt-out",
+        "/Users/larrywang/umich-wellness-mproduct/model/experiments/runs/baseline/ckpt/emotion_ft.pt",
+        "--metrics",
+        "/Users/larrywang/umich-wellness-mproduct/model/experiments/runs/baseline/ckpt/metrics.json",
+        "--device",
+        "cpu"
+      ]
+    }
+  },
+  "cnn": {
+    "measured": 0.4884247711628663,
+    "historical": 0.488,
+    "delta": 0.000424771162866322,
+    "match": true,
+    "cutoff": 0.2,
+    "checkpoint": "/Users/larrywang/umich-wellness-mproduct/model/checkpoints/emotion_ft.pt",
+    "checkpoint_sha256": "dd665f5caa65840fa722586158f1e90a27db17bbc751e8c357d242edb8f839b6",
+    "per_label_f1": {
+      "anger": 0.30303030303030304,
+      "disgust": 0.4444444444444444,
+      "fear": 0.7567567567567568,
+      "joy": 0.5679012345679012,
+      "sadness": 0.5641025641025641,
+      "surprise": 0.42857142857142855,
+      "neutral": 0.3541666666666667
+    }
+  },
+  "tfidf": {
+    "measured": 0.6873789260907447,
+    "historical": 0.685,
+    "delta": 0.0023789260907446375,
+    "match": false,
+    "config": {
+      "family": "tfidf_lr",
+      "tokenizer": "sklearn",
+      "features": "word+char",
+      "word_ngram": [
+        1,
+        2
+      ],
+      "char_ngram": [
+        2,
+        5
+      ],
+      "sublinear_tf": true,
+      "min_df": 1,
+      "C": 10.0,
+      "class_weight": "none",
+      "estimator": "logreg",
+      "max_iter": 2000,
+      "threshold_mode": "fixed",
+      "threshold": 0.2,
+      "train_splits": [
+        "train"
+      ],
+      "seed": 13
+    },
+    "per_label_f1": {
+      "anger": 0.6818181818181818,
+      "disgust": 0.8,
+      "fear": 0.6666666666666666,
+      "joy": 0.6511627906976745,
+      "sadness": 0.6829268292682927,
+      "surprise": 0.5957446808510638,
+      "neutral": 0.7333333333333333
+    }
+  },
+  "cnn_retrained": {
+    "measured": 0.5371949836468406,
+    "historical": 0.488,
+    "delta": 0.04919498364684061,
+    "match": false,
+    "cutoff": 0.2,
+    "checkpoint": "/Users/larrywang/umich-wellness-mproduct/model/experiments/runs/baseline/ckpt/emotion_ft.pt",
+    "checkpoint_sha256": "eff492c26bcdceecb881fd567d2a9528780a9151f98d666163d559c8e337feb5",
+    "per_label_f1": {
+      "anger": 0.3225806451612903,
+      "disgust": 0.6451612903225806,
+      "fear": 0.7567567567567568,
+      "joy": 0.5679012345679012,
+      "sadness": 0.6511627906976745,
+      "surprise": 0.43902439024390244,
+      "neutral": 0.37777777777777777
+    }
+  }
+}

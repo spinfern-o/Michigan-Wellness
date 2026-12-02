@@ -1,0 +1,67 @@
+{
+  "trial_id": "t75",
+  "name": "cand-t75",
+  "config": {
+    "use_seed": true,
+    "goemotions_n": 0,
+    "augment": [
+      "campus_situations.csv",
+      "implied_feelings.csv",
+      "joy_sadness.csv",
+      "negative_contrast.csv",
+      "quiet_feelings.csv",
+      "warm_contrast.csv",
+      "trailing_feelings.csv",
+      "contrast_pairs.csv"
+    ],
+    "threshold_mode": "global",
+    "threshold": 0.5,
+    "id": "t75",
+    "family": "ensemble",
+    "members": [
+      "t44",
+      "t63"
+    ],
+    "weights": [
+      0.5,
+      0.5
+    ],
+    "seed": 13
+  },
+  "config_hash": "a0d4b2dae49197c0",
+  "thresholds": [
+    0.35,
+    0.35,
+    0.35,
+    0.35,
+    0.35,
+    0.35,
+    0.35
+  ],
+  "labels": [
+    "anger",
+    "disgust",
+    "fear",
+    "joy",
+    "sadness",
+    "surprise",
+    "neutral"
+  ],
+  "preprocessing": {
+    "normalize": "qcnn.tokenize.normalize (NFKC, curly apostrophes -> ', lowercase)",
+    "tokenize": "qcnn.tokenize.tokenize ([a-z0-9']+)",
+    "no_token_rule": "no tokens -> all-zero scores",
+    "decision": "prob >= threshold per label, thresholds in label order"
+  },
+  "data_version": "a6404459cbfc",
+  "protocol_sha256": "998c05853209fb6aa528faf60a1dac19d7778476d9d5f75c5f6aec99b33107be",
+  "git_commit": "becd8d370df9f476bb29a8bde23bf2ec4476a7f9",
+  "dev_macro_f1": 0.8707472429955615,
+  "artifacts": {
+    "model.json": "a6d06054d38e9dd65947b8793acfe7952d215959f57e2827cce675f646c341be",
+    "member0/model.json": "9d0f41a2b797f3f43dbba0b487e7b119b5d55a7a7d838521596b7f1dca0efffe",
+    "member0/model.joblib": "6a7c777318d209a001ddfb24752f2f16affa6fe2df84118dd67660f3c5986f18",
+    "member1/model.json": "1f100c88ab41439ca6a3a82c006ee201022500820b8efcea18a683ca7f5771ba",
+    "member1/head.joblib": "2414a6556b7ef5612639501cbd070557fa0df9ff8879a7f3cec5438cfe5b1def"
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "trial_id": "t01",
+  "name": "baseline",
+  "config": {
+    "use_seed": true,
+    "goemotions_n": 0,
+    "augment": [],
+    "tokenizer": "sklearn",
+    "features": "word+char",
+    "word_ngram": [
+      1,
+      2
+    ],
+    "char_ngram": [
+      2,
+      5
+    ],
+    "sublinear_tf": true,
+    "min_df": 1,
+    "C": 10.0,
+    "class_weight": "none",
+    "estimator": "logreg",
+    "max_iter": 2000,
+    "threshold_mode": "fixed",
+    "threshold": 0.2,
+    "id": "t01",
+    "family": "tfidf_lr",
+    "seed": 13
+  },
+  "config_hash": "a7c2ef4e4cb57143",
+  "thresholds": [
+    0.2,
+    0.2,
+    0.2,
+    0.2,
+    0.2,
+    0.2,
+    0.2
+  ],
+  "labels": [
+    "anger",
+    "disgust",
+    "fear",
+    "joy",
+    "sadness",
+    "surprise",
+    "neutral"
+  ],
+  "preprocessing": {
+    "normalize": "qcnn.tokenize.normalize (NFKC, curly apostrophes -> ', lowercase)",
+    "tokenize": "qcnn.tokenize.tokenize ([a-z0-9']+)",
+    "no_token_rule": "no tokens -> all-zero scores",
+    "decision": "prob >= threshold per label, thresholds in label order"
+  },
+  "data_version": "a6404459cbfc",
+  "protocol_sha256": "998c05853209fb6aa528faf60a1dac19d7778476d9d5f75c5f6aec99b33107be",
+  "git_commit": "c8d9a3b4b97570f7194080377fce68226ad43f5e",
+  "dev_macro_f1": 0.6719169034825061,
+  "artifacts": {
+    "model.json": "67b1ad9ac6187bfa5bb22d12d686fab0f111a34c6de31981027d6c8d00304e59",
+    "model.joblib": "5e172754e1f1eeb586bc609a14ac73706ba807fdbf0e2786651887bb4c7e0914"
+  }
+}

@@ -1,0 +1,141 @@
+text,labels,split
+My roommate let her alarm go off for twenty minutes again this morning. Honestly a little annoyed.,anger,train
+the 2 bus skipped my stop for the second time this week. kind of irked ngl,anger,train
+"My group partner said he'd do the slides and then didn't, which bugged me more than I let on.",anger,train
+Mildly peeved that the people in the study room I booked wouldn't leave.,anger,train
+Someone keeps taking my oat milk from the dorm fridge and I'm getting a little sick of it.,anger,train
+"Office hours got cut short again because the TA showed up late, which kinda grinds my gears.",anger,train
+My laptop updated itself in the middle of my essay for the third time this month. I shut the lid a little harder than I needed to.,anger,train
+The guy next to me in lecture talked through the whole thing again. I finally moved two rows up.,anger,train
+"My roommate used my charger and didn't plug it back in, again. I stuck a note on it with my name in big letters.",anger,train
+Got the same 'did you see my message' text from my club president three times today. I just turned my phone face down.,anger,train
+"The coffee cart got my order wrong again, so I sighed and walked back to the counter for the fourth time this semester.",anger,train
+my group chat scheduled the meeting over my shift after i told them twice i work tuesdays. left it on read,anger,train
+"For the third week in a row, the group before me ran twenty minutes over into my study room booking.",anger,train
+My roommate borrowed my calculator again without asking and brought it back with dead batteries.,anger,train
+"The tutoring center double-booked my slot again, so someone else got my tutor.",anger,train
+My manager at the dining hall moved my shift for the fourth time without telling me.,anger,train
+The library printer ate my dollar again and still didn't print anything.,anger,train
+My lab partner keeps rewriting my half of the report and then asking me why it's late.,anger,train
+Found a long hair baked into my lunch at the dining hall. Small ick.,disgust,train
+"the shared microwave in our dorm has something orange crusted on the ceiling of it, ew",disgust,train
+Someone left a damp sock on the study room table and it was a little nasty.,disgust,train
+My roommate's week-old ramen bowl was still on the desk this morning. Mildly grossed out.,disgust,train
+"The back seat of my ride's car smelled like old fries and wet dog, and it kind of skeeved me out.",disgust,train
+Took a sip of my coffee and realized the milk had turned. Yuck.,disgust,train
+My water bottle had a slimy film inside after I forgot it in my car all week. I dumped it out and scrubbed it twice.,disgust,train
+My phone case smelled like old lunch when I took it off. I wiped it down and then washed my hands.,disgust,train
+"The library computer keyboard had crumbs and something sticky between the keys, so I typed with my sleeve over my fingers.",disgust,train
+Opened the dorm fridge and got a whiff of whatever was in my roommate's container. Closed it right back.,disgust,train
+Someone sneezed right onto the office hours table and then picked up my pen. I told him to keep it.,disgust,train
+a guy on the bus was clipping his nails. i moved to the back,disgust,train
+There was a used tissue tucked between the pages of the library book I checked out.,disgust,train
+The half-eaten sandwich on the study room windowsill had grown a light green fuzz.,disgust,train
+My roommate's gym shirt has been sitting in a damp ball under her bed since Sunday.,disgust,train
+Someone stuck their chewed gum under my lecture desk right where my hand rests.,disgust,train
+The dining hall salad had a little brown slug on one of the lettuce leaves.,disgust,train
+The mug I grabbed in the club office had a film of old coffee and something fuzzy at the bottom.,disgust,train
+"My laptop made a weird clicking sound right before my paper was due, and I'm a little nervous about it.",fear,train
+Slightly uneasy about my midterm grade posting tonight.,fear,train
+"Got an email from my professor asking me to stop by office hours with no explanation, so I'm a bit on edge.",fear,train
+kinda anxious about my first tutoring session tomorrow since i've never taught anyone calc,fear,train
+My ride to Detroit hasn't texted back and we're supposed to leave in an hour. Low-key worried.,fear,train
+"Feeling jittery about presenting at my club meeting tonight, even though it's only five minutes.",fear,train
+"My phone hit 3 percent on the bus with my ticket on it, so I switched to low power and didn't touch it.",fear,train
+"My manager asked to talk after my shift, so I rehearsed what I'd say the whole walk over.",fear,train
+"The TA said the quiz might include chapter 6, which I skipped. I spent lunch skimming it under the table.",fear,train
+Our dorm door handle rattled late last night while my roommate was away. I texted her before I got up to check.,fear,train
+"Couldn't find my laptop charger an hour before the deadline, so I started saving my draft every two minutes.",fear,train
+there's a pop quiz rumor for tomorrow so i checked the syllabus like four times,fear,train
+My bus is running twenty minutes late and my exam starts in thirty.,fear,train
+"The professor said she'd cold call someone from the back row tomorrow, and that's where I always sit.",fear,train
+My laptop won't turn on and my lab report is due at midnight.,fear,train
+The Wi-Fi in my dorm keeps cutting out and my timed online quiz starts in five minutes.,fear,train
+"Tomorrow I'm covering office hours for the first time, and the TA I'm subbing for won't be around.",fear,train
+My club's budget presentation is tomorrow and I'm the only one who knows the numbers.,fear,train
+"Got a 94 on my stats midterm, which was a nice little win.",joy,train
+"My roommate made extra pasta and saved me a bowl. Small thing, but it made my day.",joy,train
+Pretty pleased that my code finally ran on the first try before office hours.,joy,train
+Relieved the professor pushed the problem set back a day.,joy,train
+"the bus pulled up the second i got to the stop, love when that happens",joy,train
+Found a quiet study room with a window on the first floor and I'm honestly happy about it.,joy,train
+My tutoring student got the derivative right on her own. I did a tiny fist pump under the table.,joy,train
+The barista remembered my order before I said it. I tipped extra and smiled the whole walk to class.,joy,train
+Got a text that my shift was covered so I could go to club game night. Bought myself the big iced coffee to mark the occasion.,joy,train
+My TA replied to my email with 'great question.' I screenshotted it and sent it to my mom.,joy,train
+finished all my homework by 8 and texted my roommate a string of party emojis,joy,train
+My laptop survived the coffee spill with zero damage. I gave it a little pat before class.,joy,train
+My professor read my short answer out loud as an example of a strong response.,joy,train
+The dining hall had the good cookies today and they were still warm.,joy,train
+My club president picked my logo design for the new T-shirts.,joy,train
+Got a free upgrade to a large coffee because they'd made too much.,joy,train
+My lab report came back with full marks and a note saying it was really clear.,joy,train
+My roommate and I finally rearranged the room so we each get a desk by the window.,joy,train
+"My favorite TA is leaving after this semester, which is kind of a bummer.",sadness,train
+The club trip got cancelled for budget reasons. Small letdown.,sadness,train
+"Ate lunch by myself in the Union today and felt a little lonely, honestly.",sadness,train
+"Got a B on the essay I was proudest of, and I'm a bit disappointed.",sadness,train
+my roommate moved out over the weekend and the room feels kinda empty now,sadness,train
+Missing my dad's coffee a little this morning. The dorm stuff isn't the same.,sadness,train
+My high school friend never answered my birthday text. I scrolled through our old messages for a while on the bus.,sadness,train
+"Nobody showed up to my tutoring slot tonight, so I packed up early and walked home slowly.",sadness,train
+The coffee shop I went to with my friends freshman year closed. I stood outside it for a minute before class.,sadness,train
+Didn't get the job at the library. I closed the email and just lay on my bed for a bit.,sadness,train
+My study group made plans without me. I saw it in the group chat and put my phone away.,sadness,train
+my old roommate posted pics with her new friends and i liked it and then just stared at the ceiling for a while,sadness,train
+"My grandpa used to text me good luck before every exam, and this is my first finals week without that.",sadness,train
+The club I helped start freshman year only had two people at the meeting this week.,sadness,train
+My best friend from home transferred to a school across the country this semester.,sadness,train
+I studied all weekend for the quiz and still got a 61.,sadness,train
+"My roommate and I used to get coffee every Friday, but this term our schedules don't overlap at all.",sadness,train
+The scholarship I applied for went to someone else.,sadness,train
+"Huh, the bus was totally empty at 5 pm today.",surprise,train
+"My roommate was up before me for once, which kind of caught me off guard.",surprise,train
+"Didn't expect my TA to be in my Spanish class too, sitting right behind me.",surprise,train
+Mildly surprised the dining hall had sushi on a random Tuesday.,surprise,train
+Wild that my new tutoring student turned out to be my roommate's cousin.,surprise,train
+"Saw my professor at the coffee shop at 7 am in full running gear, which was not what I pictured.",surprise,train
+A text came in from a number I haven't heard from since freshman orientation. I read it twice to make sure.,surprise,train
+Opened my lunch bag and found my roommate's lunch instead of mine. I just stared at it for a second.,surprise,train
+"My professor walked into lecture holding a cat carrier, and I looked around to see if anyone else noticed.",surprise,train
+The coffee machine in our dorm lounge played a little song when I hit start. I leaned in to see where it was coming from.,surprise,train
+Our club meeting room had been turned into a nap room overnight. I stepped back out and checked the room number.,surprise,train
+a guy on my bus had the exact same laptop with the exact same stickers. i did a double take,surprise,train
+The TA I've emailed all semester turned out to be the guy who works the register at my coffee place.,surprise,train
+"My roommate, who never cooks, was making dumplings from scratch when I got home.",surprise,train
+"My lab partner, who always wears gray, showed up today with bright blue hair.",surprise,train
+The quiet guy from my discussion section is the lead singer of the band at the club fair.,surprise,train
+There was a full-size snowman sitting in one of the study rooms at the Ugli this morning.,surprise,train
+The guy who sits next to me in lecture is apparently my TA's twin brother.,surprise,train
+"My group took my name off the final slides and nobody said anything. Kind of annoyed, mostly just a little deflated.",anger;sadness,train
+My phone lit up with a call from my professor at 10 pm. I jumped a little and let it ring twice before answering.,fear;surprise,train
+My old tutoring student found me in the Union just to tell me she passed calc.,joy;surprise,train
+"My roommate left raw chicken juice pooled in the sink again. Gross, and honestly I'm over it.",anger;disgust,train
+"Last club meeting with the seniors tonight, which felt pretty bittersweet.",joy;sadness,train
+"Reached into my backpack for a pen and pulled out a black, squishy banana I'd forgotten about.",disgust;surprise,train
+"Didn't get the campus job I applied for, and now I'm a little stressed about money next month.",fear;sadness,train
+Got to my booked study room and found the desk had quietly given it to another club. I just stood in the doorway.,anger;surprise,train
+My roommate showed up at my late shift with a coffee for me. Didn't see that coming.,joy;surprise,train
+My laptop screen flashed blue and restarted halfway through saving my essay.,fear;surprise,train
+the TA emailed out of nowhere to say my old quiz got regraded up 8 points. did a little dance in the hallway,joy;surprise,train
+"My ride home for break bailed the night before, again. I sat on my suitcase in the dorm lobby for a while.",anger;sadness,train
+My roommate and I split the grocery list for this week.,neutral,train
+Office hours for my stats class are Tuesdays from 3 to 5 in Mason Hall.,neutral,train
+I booked a study room on the second floor of the Ugli for Thursday.,neutral,train
+The 2 bus runs every fifteen minutes after 6 pm.,neutral,train
+I charged my laptop during lecture and moved my notes into a new folder.,neutral,train
+My tutoring session got moved from 4 to 4:30.,neutral,train
+I picked up a coffee on the way to my shift at the front desk.,neutral,train
+My club meets in the Union on Wednesday nights.,neutral,train
+I texted my TA to confirm the problem set covers sections 3 and 4.,neutral,train
+my roommate is driving us to Meijer at noon,neutral,train
+I ate lunch at South Quad before my 1 pm discussion.,neutral,train
+The professor posted the slides on Canvas after class.,neutral,train
+I set my phone to do not disturb before the quiz.,neutral,train
+My lab partner and I divided the data entry by trial number.,neutral,train
+I renewed my library book online for another two weeks.,neutral,train
+We're carpooling to the club volunteer event and leaving from Bursley at 9.,neutral,train
+I updated my laptop and reinstalled the stats software.,neutral,train
+My shift at the dining hall starts at 7 tomorrow.,neutral,train
+The study group decided to meet in the Duderstadt instead of the Union.,neutral,train
+I put my coffee mug in the dorm dishwasher and started it.,neutral,train

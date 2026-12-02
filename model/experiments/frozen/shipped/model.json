@@ -1,0 +1,15 @@
+{
+  "family": "cnn_ckpt",
+  "config": {
+    "use_seed": true,
+    "goemotions_n": 0,
+    "augment": [],
+    "checkpoint": "/Users/larrywang/umich-wellness-mproduct/model/experiments/runs/baseline/ckpt/emotion_ft.pt",
+    "checkpoint_sha256": "eff492c26bcdceecb881fd567d2a9528780a9151f98d666163d559c8e337feb5",
+    "threshold_mode": "global",
+    "threshold": 0.5,
+    "id": "t02",
+    "family": "cnn_ckpt",
+    "seed": 13
+  }
+}

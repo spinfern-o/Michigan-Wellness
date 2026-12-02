@@ -1,0 +1,141 @@
+text,labels,split
+My roommate borrowed my bike for one afternoon and brought it back with a bent wheel. He leaned it against the porch and went upstairs without a word.,anger,train
+I asked my housemates three times to stop leaving pans in the sink overnight. This morning there were five of them stacked on top of my clean mug.,anger,train
+A coworker at the dining hall took credit for the closing checklist I finished alone. Our manager thanked him in front of everyone while I wiped the counters.,anger,train
+"My lab partner skipped every meeting, then emailed the professor asking to have his name on the report. He cc'd me like I would just go along with it.",anger,train
+"Someone in my club used the shared card to buy pizza for their own birthday party and called it a ""team expense"" in the group chat.",anger,train
+"the bus driver saw me running with my backpack, made eye contact, and pulled away anyway. second time this week.",anger,train
+My sister read my texts over my shoulder and repeated all of it to Mom at dinner. She just shrugged when I asked her why.,anger,train
+I left a note asking people not to move my laundry while it was still damp. Came back and it was dumped on the floor next to the dryer.,anger,train
+"My Uber driver circled campus twice and the app charged me double. When I pointed it out, he turned the music up.",anger,train
+A classmate copied my code for the project and the grader flagged both of us. He told the professor he had never seen my files.,anger,train
+My housemate knocked coffee onto my laptop charger and set it back on my desk without telling me. I found out when it stopped working.,anger,train
+Our rehearsal started forty minutes late because the section leader was on a phone call. Then she told the rest of us to stop wasting time.,anger,train
+"My dad promised to pick me up from the airport, then texted after I landed that he forgot and I should have reminded him.",anger,train
+I asked my roommate to keep her friends out of my room while I was home for the weekend. My desk chair was in the hallway and my charger was gone.,anger,train
+My coworker swapped her Saturday shift onto my schedule without asking and the manager approved it. She texted me a thumbs up.,anger,train
+My group partners scheduled the final meeting during my shift even though I sent my availability twice. Then they told the TA I wasn't contributing.,anger,train
+the guy next to me at the library kept taking phone calls on speaker. i pointed at the quiet sign and he turned his back to me.,anger,train
+"My brother used my water bottle at practice, lost it, and told me to stop being dramatic when I asked where it was.",anger,train
+I reached into my backpack for a granola bar and my hand came out sticky. A banana from last week had split open at the bottom.,disgust,train
+"My roommate's mug had been on the windowsill since October. When I picked it up, a fuzzy green skin was floating on top.",disgust,train
+"The fork I grabbed from the dining hall bin still had dried egg crusted between the prongs, and the next one did too.",disgust,train
+I pulled my hoodie out of the house washer and it was coated in soggy shreds of tissue and smelled like pond water.,disgust,train
+There was a long hair baked into the slice of pizza my friend handed me. I pulled it out and it just kept going.,disgust,train
+"our kitchen sponge had gone gray and slimy, and it left a film on every plate my housemate washed with it.",disgust,train
+I opened the Tupperware my mom packed me two weeks ago that got shoved behind the milk. The chicken had turned slick and gray.,disgust,train
+"The guy across from me on the bus wiped his nose on the seat rail, right where I grabbed when we braked.",disgust,train
+"The shower drain in our house backed up, and a clump of hair and soap scum floated over and wrapped around my toes.",disgust,train
+I took a sip from my water bottle after practice and something soft hit my tongue. It had been sitting in the hot car all week.,disgust,train
+"My brother left his gym towel balled up in the trunk for a month. When I unrolled it, there were black spots all over it.",disgust,train
+The milk from the club's shared fridge came out in chunks when I poured it over my cereal.,disgust,train
+My lab partner sneezed into his hand and then reached right into the bag of chips we were sharing.,disgust,train
+"The couch in the rehearsal room had a sticky patch, and when I lifted my arm a brown string came up with it.",disgust,train
+"Looking for the remote, I found half a sandwich wedged in our couch cushions, green and fuzzy along the crust.",disgust,train
+"My coworker licked his thumb before counting out the change he handed back to me, then did it again for the next customer.",disgust,train
+"My package showed up with the box soaked through, soft and smelling like sour milk from whatever leaked on it in the mailroom.",disgust,train
+Our trash bag split on the stairs and coffee grounds and old noodles slid down every step to the front door.,disgust,train
+My ride home was doing ninety on I-94 in freezing rain and kept checking his phone. I held the door handle the whole way.,fear,train
+My mom called twice during my lecture and then texted me to call her back as soon as I could. She didn't say why.,fear,train
+"Someone was trying the handle on our front door at 3 a.m., and all my roommates were gone for the weekend.",fear,train
+"The clinic said my test results were in, but the doctor wanted to go over them in person on Monday.",fear,train
+my bus broke down on a dark stretch of Plymouth Road and a man outside kept knocking on the door asking to be let in.,fear,train
+"The tornado sirens went off while I was walking back from practice, and the sky over the stadium turned a greenish gray.",fear,train
+"My little brother didn't come home after his game last night, and nobody in the family can get through to his phone.",fear,train
+"A car followed me for four blocks after rehearsal, slowing down every time I did and speeding up when I walked faster.",fear,train
+"I smelled gas in our apartment kitchen when I got home, even though all the stove knobs were turned off.",fear,train
+My grandpa went into surgery this afternoon and my dad said he would call when the surgeon came out. That was five hours ago.,fear,train
+Someone in our group chat posted that a person with a weapon was reported near the Union. I was two buildings away.,fear,train
+The roads were black ice tonight and my coworker insisted on driving me home on tires that were basically bald.,fear,train
+I got an email from the dean's office asking me to come in about a possible academic integrity issue in my lab report. The meeting is Thursday.,fear,train
+A dog at my friend's house growled and backed me into the corner of the kitchen while she was in the shower.,fear,train
+"My housemate's space heater buzzes and the cord gets hot to the touch, and she leaves it running next to her bed all night.",fear,train
+"The club van's brakes squealed every time we stopped, and we still had three hours of highway to go before the tournament.",fear,train
+My sister texted from a party that her ride left and her phone was at four percent. Then her messages stopped.,fear,train
+"I left my backpack with my laptop and passport on a library table, and when I went back twenty minutes later the table was empty.",fear,train
+My roommate saw my exam on the calendar and left a mug of tea and a sticky note on my desk before my alarm went off.,joy,train
+My grandma mailed me a package of her cookies along with a crossword she clipped from the paper because she remembered I do them.,joy,train
+"We stayed up in the kitchen until 2 a.m. telling stories about our worst first dates, and my housemate laughed so hard she slid off her chair.",joy,train
+The bus driver on my usual route waved me on when I was a dollar short and said I could get him next time.,joy,train
+"I finally landed the jump at skating practice, and the whole team cheered and banged on the boards.",joy,train
+"My coworker covered my shift so I could make it to my sister's recital, and she refused to let me pay her back.",joy,train
+My lab partner and I got the circuit working at 11 p.m. and high-fived so hard the multimeter fell off the bench.,joy,train
+My dad called just to tell me he tried the recipe I sent him and the whole family went back for seconds.,joy,train
+"Someone in the group chat remembered my birthday before I was even awake, and by noon there were fifty messages and a very off-key song.",joy,train
+my friend drove forty minutes to bring me soup and a stack of movies when I had the flu.,joy,train
+"After our first show, the whole cast squeezed into one booth at the diner and kept retelling the part where the set door got stuck.",joy,train
+My little brother FaceTimed me to show off the backpack he picked for his first day of middle school and wanted my vote on the keychain.,joy,train
+A classmate I'd only talked to twice saved me a seat in lecture and slid half her notes over when I came in late.,joy,train
+"I got the internship offer email while waiting on my laundry, and my roommate made me read it out loud three times.",joy,train
+"My housemates threw a tiny party in our living room when I passed my driving test, complete with a cardboard license they drew themselves.",joy,train
+"Rehearsal ended early, so the four of us walked to the Arb and lay in the grass until it was time for dinner.",joy,train
+My Uber driver noticed my cello case and played me a recording of his daughter's recital the whole ride to the airport.,joy,train
+"My roommate learned my grandma's dumpling recipe from a voice memo I played her, and we folded forty of them together on Sunday.",joy,train
+I still take two mugs down every morning before I remember my roommate moved out over break.,sadness,train
+My grandpa used to call every Sunday at noon. My phone stayed quiet again today and I kept checking it anyway.,sadness,train
+Everyone in the group chat posted pictures from the lake house trip. Nobody had asked me to come.,sadness,train
+Today was my last shift at the coffee shop. I hung my apron on the hook and walked out the back door for the final time.,sadness,train
+my dog wasn't at the door when i got home for break. my parents had already put his bowl in the garage.,sadness,train
+"My best friend from home hasn't answered my texts in three weeks, and her stories are all with a new group of people.",sadness,train
+I packed up the dorm and the walls looked bare where our photos used to hang. My roommate's side was already empty.,sadness,train
+"My sister's half of the bunk bed has been stripped since she left for basic training, and Mom still sets the table for four.",sadness,train
+"I saved two seats at my recital for my parents, but their flight got canceled and the seats stayed empty the whole night.",sadness,train
+"Our club folded after the seniors graduated, and the room where we used to meet is storage now.",sadness,train
+"I still have my grandma's last voicemail saved, and I play it on the walk home from the library.",sadness,train
+"At the end of practice, Coach told us this was his final season, and nobody moved toward the locker room for a long time.",sadness,train
+The housemates I lived with for three years have all signed leases in different cities. The kitchen is just boxes now.,sadness,train
+"My dad sold the car we used to drive to my swim meets, and I watched the new owner back it out of the driveway.",sadness,train
+I was the only one in my lab group who wasn't invited to the dinner after our presentation. I saw the photos the next morning.,sadness,train
+"My little brother asked on the phone whether I was coming home for his birthday, and I had to tell him I couldn't afford the bus ticket.",sadness,train
+"My friend's name is still taped on her locker in the rehearsal space, months after she dropped out and went home.",sadness,train
+"I found my old practice schedule folded in the bottom of my backpack, from the season before my knee surgery ended it.",sadness,train
+I reached into my backpack for a pen and pulled out a tiny rubber duck that definitely wasn't in there this morning.,surprise,train
+My new lab partner turned out to be the same kid who sat behind me in second grade back in Lansing.,surprise,train
+The package I thought was my textbook turned out to be thirty rolls of duct tape with my name on the label.,surprise,train
+The bus I catch every morning pulled up today with my old high school band director behind the wheel.,surprise,train
+My mom answered the phone in a full British accent and kept it going for the entire call without explaining.,surprise,train
+I walked into the dining hall for lunch and the whole room was full of baby goats for some petting event.,surprise,train
+"My housemate, who barely talks at dinner, stepped up at the open mic and started beatboxing.",surprise,train
+The mug I bought at a thrift store in Ypsi had my high school's mascot printed on the bottom.,surprise,train
+"I thought practice was canceled, but when I walked past the field the whole team was out there in Halloween costumes.",surprise,train
+My coworker and I were comparing IDs and figured out we were born in the same hospital on the same day.,surprise,train
+I flipped my exam over and the professor had printed the whole thing in Comic Sans with a cat drawn in the corner.,surprise,train
+"My dad, who never texts, dropped a meme into the family group chat with three emojis after it.",surprise,train
+"The bike I reported stolen last spring was locked to the rack outside my building, same stickers and everything.",surprise,train
+My roommate came back from break with half her head shaved and the other half dyed blue.,surprise,train
+I opened the fridge for milk and found a full-size pumpkin taking up the entire middle shelf.,surprise,train
+Turns out the guy from rehearsal who never says a word is the voice on the campus radio morning show.,surprise,train
+I called the number on a sublet flyer and my own sister picked up.,surprise,train
+The ride I booked to the formal pulled up as a stretch limo because the company was out of regular cars.,surprise,train
+My roommate threw out the dried flowers I kept from my grandma's funeral while she was cleaning the kitchen. She said they looked like trash.,anger;sadness,train
+"The smoke alarm went off at 3 a.m. with everyone in the house asleep, and the hallway smelled like something burning.",fear;surprise,train
+"My housemates were hiding in the dark living room and flipped on the lights when I got home from my last exam, holding a cake shaped like a bus.",joy;surprise,train
+"My housemate fried fish in my good pan, left it in the sink with grease and scales caked on, and went to bed.",anger;disgust,train
+"On my last day at the coffee shop, my coworkers signed an apron for me and the regulars lined up at the counter to say goodbye.",joy;sadness,train
+"My phone rang at 4 a.m., and the caller ID showed the hospital back in my hometown.",fear;surprise,train
+"A package forwarded from home had my grandpa's watch inside, with a note he wrote before he passed that nobody had told me about.",sadness;surprise,train
+"A driver ran the red on State Street and nearly clipped my bike, then leaned out the window and yelled at me to get off the road.",anger;fear,train
+I took a big gulp from the mug on my desk and realized it was my roommate's week-old coffee with a skin on top.,disgust;surprise,train
+"The quiet guy from my chem section turned out to be the one leaving doodles on my bike seat, and he asked if I wanted boba after lab.",joy;surprise,train
+"My brother sold the guitar Dad left me while I was away at school, and he said he needed the money more than I did.",anger;sadness,train
+"Mom called to say our dog stopped eating, and tomorrow's vet visit will decide whether they keep treating him.",fear;sadness,train
+My roommate and I split the electric bill on Venmo on the first of every month.,neutral,train
+The bus to North Campus leaves from the stop outside the Union every ten minutes.,neutral,train
+i put my laptop and charger in my backpack before heading to the library.,neutral,train
+My mom called to ask which weekend I'm coming home so she can plan around the car.,neutral,train
+We moved rehearsal from Tuesday to Wednesday because the room was already reserved.,neutral,train
+I picked up a package from the mailroom on my way back from class.,neutral,train
+"My housemate is doing laundry, so I'll start mine after hers finishes.",neutral,train
+The dining hall switches to its brunch menu at ten on Saturdays and Sundays.,neutral,train
+My lab partner uploaded our data to the shared drive this afternoon.,neutral,train
+I rinsed my mug and put it back on the shelf above the sink.,neutral,train
+Our club meets in the basement room of the library on Thursdays at seven.,neutral,train
+My dad texted me the tracking number for the box he shipped on Tuesday.,neutral,train
+"Practice is at six tomorrow, and everyone needs to bring their own water bottle.",neutral,train
+I booked a ride to the airport for 5:30 on Friday morning.,neutral,train
+"My coworker and I swapped Sunday shifts this week, so I work the morning instead.",neutral,train
+My sister asked me to send her a photo of the course syllabus.,neutral,train
+the group chat agreed to put in one grocery order together on Monday afternoon.,neutral,train
+I hung my hoodie on the back of my desk chair before bed.,neutral,train
+We added a phone call with the TA to our Thursday schedule.,neutral,train
+I moved the leftovers to the top shelf of the fridge so my roommate's groceries fit.,neutral,train

@@ -1,0 +1,28 @@
+{
+  "family": "encoder_lr",
+  "config": {
+    "use_seed": true,
+    "goemotions_n": 0,
+    "augment": [
+      "campus_situations.csv",
+      "implied_feelings.csv",
+      "joy_sadness.csv",
+      "negative_contrast.csv",
+      "quiet_feelings.csv",
+      "warm_contrast.csv",
+      "trailing_feelings.csv",
+      "contrast_pairs.csv"
+    ],
+    "model": "sentence-transformers/all-MiniLM-L6-v2",
+    "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+    "cache_dir": "/Users/larrywang/umich-wellness-mproduct/model/experiments/cache",
+    "C": 1.0,
+    "class_weight": "none",
+    "max_iter": 2000,
+    "threshold_mode": "per_label",
+    "threshold": 0.5,
+    "id": "t62",
+    "family": "encoder_lr",
+    "seed": 13
+  }
+}

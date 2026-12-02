@@ -1,0 +1,547 @@
+[[batch]]
+id = 1
+category = "linear"
+hypothesis = "Baselines under the dev protocol, and global vs per-emotion thresholds on the declared TF-IDF baseline."
+[[batch.trial]]
+id = "t01"   # reproduce.tfidf's model and cutoff, trained under the dev protocol (seed + dev folds)
+family = "tfidf_lr"
+tokenizer = "sklearn"
+threshold_mode = "fixed"
+threshold = 0.20
+[[batch.trial]]
+id = "t02"   # existing CNN (CPU retrain from Task 4), never trained on dev rows
+family = "cnn_ckpt"
+checkpoint_sha256 = "eff492c26bcdceecb881fd567d2a9528780a9151f98d666163d559c8e337feb5"
+[[batch.trial]]
+id = "t03"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+threshold_mode = "global"
+[[batch.trial]]
+id = "t04"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+threshold_mode = "per_label"
+
+[[batch]]
+id = 2
+category = "linear"
+hypothesis = "t03 needs a 0.15 cutoff and its errors are mostly weak labels set off by incidental place and object words (Duderstadt, receipt, bridge), so a sharper fit (higher C), word-only features, or balanced class weights should separate emotion cues from topic words."
+[[batch.trial]]
+id = "t05"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 30.0
+[[batch.trial]]
+id = "t06"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+[[batch.trial]]
+id = "t07"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+features = "word"
+[[batch.trial]]
+id = "t08"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+class_weight = "balanced"
+
+[[batch]]
+id = 3
+category = "linear"
+hypothesis = "t06's errors split between missed explicit emotion words (mad, livid, snapped) where every label scores low and spurious labels from place or object words (Duderstadt, receipt, bridge), so a different feature view (browser-matching qcnn tokens, char 3-5 grams without noisy 2-grams, word trigrams) or a margin-trained linear SVM should weight emotion cues over topic fragments."
+[[batch.trial]]
+id = "t09"   # t06 with the default qcnn tokenizer (matches the browser)
+family = "tfidf_lr"
+C = 100.0
+[[batch.trial]]
+id = "t10"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+char_ngram = [3, 5]
+[[batch.trial]]
+id = "t11"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+word_ngram = [1, 3]
+[[batch.trial]]
+id = "t12"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+estimator = "linear_svc"
+
+[[batch]]
+id = 4
+category = "linear"
+hypothesis = "t06 still misses rows with explicit cues (livid, mad, mind went blank) where every label scores low, and fires labels on one-off place or object words (Duderstadt, receipt, loading dock), so at C=100 it is memorizing rare tokens: balanced class weights should lift rare-label recall, and min_df 2-3 or word-only features should drop one-off topic fragments."
+[[batch.trial]]
+id = "t13"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+class_weight = "balanced"
+[[batch.trial]]
+id = "t14"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+min_df = 2
+[[batch.trial]]
+id = "t15"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+min_df = 3
+[[batch.trial]]
+id = "t16"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+features = "word"
+
+[[batch]]
+id = 5
+category = "linear"
+hypothesis = "t06's false positives come from whole topic words and phrases (Duderstadt, receipt, loading dock, North Campus) and from surprise firing at 0.4-0.9 while true anger and neutral hits sit near the 0.10 cutoff, so char-only features, unigram-only words, char 2-4 grams that cannot memorize whole names, or per-label cutoffs should cut those false positives without losing the low-scoring true hits."
+[[batch.trial]]
+id = "t17"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+features = "char"
+[[batch.trial]]
+id = "t18"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+word_ngram = [1, 1]
+[[batch.trial]]
+id = "t19"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+char_ngram = [2, 4]
+[[batch.trial]]
+id = "t20"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+threshold_mode = "per_label"
+
+[[batch]]
+id = 6
+category = "data"
+hypothesis = "t06 misses explicit feeling words the 514 seed rows rarely use (livid, mad, low) and fires labels on campus place and object words that sit under one label in the seed rows, so broader training text (2k or 10k GoEmotions rows, blind-written rows with varied explicit feeling words, or blind-written rows that spread campus places and objects across every label including neutral) should teach emotion cues over topic words."
+[[batch.trial]]
+id = "t21"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+goemotions_n = 2000
+[[batch.trial]]
+id = "t22"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+goemotions_n = 10000
+[[batch.trial]]
+id = "t23"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["explicit_feelings.csv"]
+[[batch.trial]]
+id = "t24"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv"]
+
+[[batch]]
+id = 7
+category = "data"
+hypothesis = "t24 still misses explicit feeling words (mad, livid, low) and reads feeling-free social moments (connection, absence, endings, being wronged) as surprise, fear or anger, so adding the explicit-feeling rows, new blind rows of feeling-free social situations, or both, and testing training without the seed rows, should teach emotion cues over topic words."
+[[batch.trial]]
+id = "t25"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "explicit_feelings.csv"]
+[[batch.trial]]
+id = "t26"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv"]
+[[batch.trial]]
+id = "t27"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "explicit_feelings.csv", "implied_feelings.csv"]
+[[batch.trial]]
+id = "t28"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+use_seed = false
+augment = ["campus_situations.csv", "explicit_feelings.csv", "implied_feelings.csv"]
+
+[[batch]]
+id = 8
+category = "data"
+hypothesis = "t26's weakest labels are joy (0.585) and sadness (0.619): it misses feelings shown through a reaction instead of a feeling word (grinning, snapped, mind went blank) and reads warm or lonely moments as anger, surprise or fear, so blind rows that show every label through reactions, blind joy and sadness rows built from shared people and objects, or both, should teach those cues over topic words."
+[[batch.trial]]
+id = "t29"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "reaction_cues.csv"]
+[[batch.trial]]
+id = "t30"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv"]
+[[batch.trial]]
+id = "t31"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "reaction_cues.csv", "joy_sadness.csv"]
+[[batch.trial]]
+id = "t32"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "explicit_feelings.csv", "reaction_cues.csv", "joy_sadness.csv"]
+
+[[batch]]
+id = 9
+category = "data"
+hypothesis = "t30's weakest labels are joy (0.636) and fear (0.706): the joy_sadness rows put everyday people, meals and gifts only under joy, sadness and neutral, so t30 fires joy on anger and disgust rows about those same people and food and misses fear and anger shown through body reactions or repeated slights, so blind anger, disgust, fear and surprise rows built from the same everyday people and objects should move those words off joy and teach the negative cues."
+[[batch.trial]]
+id = "t33"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv"]
+[[batch.trial]]
+id = "t34"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "reaction_cues.csv", "joy_sadness.csv", "negative_contrast.csv"]
+[[batch.trial]]
+id = "t35"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv"]
+[[batch.trial]]
+id = "t36"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "explicit_feelings.csv", "joy_sadness.csv", "negative_contrast.csv"]
+
+[[batch]]
+id = 10
+category = "data"
+hypothesis = "t33's weakest label is joy (0.667): 13 dev rows score under the 0.15 cutoff on every label because the feeling is low-key and mentioned in passing, and joy still fires on sadness and anger rows about family, favorite food and laughter while disgust fires on pleasant smells and harmless finds in bags, so blind rows of low-stakes understated feelings for every label, blind sadness and anger rows built from warm words alongside pleasant-sensory joy and harmless-find surprise rows, or both, should lift the quiet rows and stop warm and sensory words from belonging to one label."
+[[batch.trial]]
+id = "t37"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv"]
+[[batch.trial]]
+id = "t38"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "warm_contrast.csv"]
+[[batch.trial]]
+id = "t39"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv"]
+
+[[batch]]
+id = 11
+category = "data"
+hypothesis = "t39's weakest labels are joy (0.683) and surprise (0.732): sadness fires on joy, surprise and fear rows that mention home, family, childhood or old friends while joy fires on sadness rows about family meals and shows, and 7 low-key rows whose feeling arrives only in a short closing phrase or reaction still score under the cutoff on every label, so blind rows that put home, family and past words under joy, surprise, fear and anger as well as sadness, blind rows with a plain setup and a short trailing feeling for every label, both, or the home rows in place of joy_sadness should stop those words from belonging to sadness and lift the quiet rows."
+[[batch.trial]]
+id = "t40"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "home_and_past.csv"]
+[[batch.trial]]
+id = "t41"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv"]
+[[batch.trial]]
+id = "t42"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "home_and_past.csv", "trailing_feelings.csv"]
+[[batch.trial]]
+id = "t43"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "home_and_past.csv"]
+
+[[batch]]
+id = 12
+category = "data"
+hypothesis = "t41's weakest labels are fear (0.706) and joy (0.718): joy fires on sadness, anger and disgust rows that mention pleasant things (shows, dates, family visits, home cooking, packed food) and sadness fires on joy, fear and surprise rows with old, home, alone or past words, while fear and joy told as quick in-the-moment events (a sudden scare, a device failing, being put on the spot, being cheered, something finally clicking) still score under the cutoff, so blind contrast pairs that share a setup and differ only in the deciding detail, blind rows of sudden in-the-moment fear and lively joy, or both, should move each label onto its deciding words and lift the missed fear and joy rows."
+[[batch.trial]]
+id = "t44"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+[[batch.trial]]
+id = "t45"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "sudden_moments.csv"]
+[[batch.trial]]
+id = "t46"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv", "sudden_moments.csv"]
+
+[[batch]]
+id = 13
+category = "data"
+hypothesis = "t44's weakest label is joy (0.703) and 13 dev rows still score under the cutoff on every label, mostly anger at another person's careless or presumptuous act and joy in a social moment told with a mild word or none, while joy fires on gross, sad and angry rows about food, dates, shows and practice and disgust fires on surprise rows where something harmless comes out from under or behind things, so blind rows of others' careless acts set against the same acts done with care, blind social-joy rows set against negative rows with the same social and food words, blind harmless-startle rows set against gross-find rows, or all three, should lift the silent anger and joy rows and pull joy and disgust off their topic words."
+[[batch.trial]]
+id = "t47"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv", "careless_acts.csv"]
+[[batch.trial]]
+id = "t48"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv", "social_joy.csv"]
+[[batch.trial]]
+id = "t49"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv", "startle_and_ick.csv"]
+[[batch.trial]]
+id = "t50"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv", "careless_acts.csv", "social_joy.csv", "startle_and_ick.csv"]
+
+[[batch]]
+id = 14
+category = "data"
+hypothesis = "t44 still mixes up labels on shared topic words (sadness fires on fear, surprise and joy rows with alone, night, old-friend, childhood and call-home words, joy fires on gross, sad and angry rows about packed food, shows, dates and practice, and disgust fires on harmless things that pop out from under or behind something), and since contrast pairs fixed this kind of confusion in batch 12 while batch 13's single-topic sets did not and the joy_sadness rows still put meals, family and gifts under joy and sadness only, a second blind set of contrast pairs aimed at these remaining label pairs, dropping joy_sadness, or both should move each label onto its deciding words."
+[[batch.trial]]
+id = "t51"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv", "contrast_pairs_2.csv"]
+[[batch.trial]]
+id = "t52"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv", "contrast_pairs_2.csv"]
+[[batch.trial]]
+id = "t53"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+
+[[batch]]
+id = 15
+category = "data"
+hypothesis = "t44's 34 dev errors are mostly 14 rows where no label clears the cutoff and 10 rows where the right label fires alongside an extra one tied to topic words (joy on food, show and family words, sadness on old-friend, home and alone words, surprise on gross finds), and since every batch after 12 that added rows (single-topic sets, a second contrast set) lowered dev, the older files with the smallest measured gain or many named-feeling rows (negative_contrast, campus_situations, implied_feelings, quiet_feelings) may now add topic-word noise, so leaving each one out of t44 should show whether a leaner training set scores higher."
+[[batch.trial]]
+id = "t54"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+[[batch.trial]]
+id = "t55"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+[[batch.trial]]
+id = "t56"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+[[batch.trial]]
+id = "t57"
+family = "tfidf_lr"
+tokenizer = "sklearn"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+
+[[batch]]
+id = 16
+category = "encoder"
+hypothesis = "t44's remaining dev errors follow topic words rather than meaning (sadness fires on fear and surprise rows with alone, night, old-friend and childhood words, joy fires on disgust and sadness rows about food, shows and dates, disgust fires on harmless pop-out surprises) or miss feelings that are implied with no telltale word (silent anger at others' acts, mild social joy), so a frozen sentence encoder trained on t44's same data should read the situation instead of the words, and since its unit-length embeddings make the default C=1 strongly regularized, sweeping C up to 100 and trying balanced class weights should find where it beats the bag-of-words model."
+[[batch.trial]]
+id = "t58"
+family = "encoder_lr"
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+[[batch.trial]]
+id = "t59"
+family = "encoder_lr"
+C = 10.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+[[batch.trial]]
+id = "t60"
+family = "encoder_lr"
+C = 100.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+[[batch.trial]]
+id = "t61"
+family = "encoder_lr"
+C = 10.0
+class_weight = "balanced"
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+
+[[batch]]
+id = 17
+category = "encoder"
+hypothesis = "t44's errors follow topic words or miss implied feelings, and the encoder on the same data fixes part of that (disgust 0.973, joy up to 0.80) but loses on neutral (6 false positives) and surprise (8 misses) under one shared 0.30 cutoff while C=1 and C=10 tied and C=100 and balanced weights lost, so per-label cutoffs at C=1 and C=10 should show whether neutral and surprise need their own cutoffs, and C=0.3 and C=3 should bracket the tie."
+[[batch.trial]]
+id = "t62"
+family = "encoder_lr"
+threshold_mode = "per_label"
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+[[batch.trial]]
+id = "t63"
+family = "encoder_lr"
+C = 10.0
+threshold_mode = "per_label"
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+[[batch.trial]]
+id = "t64"
+family = "encoder_lr"
+C = 0.3
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+[[batch.trial]]
+id = "t65"
+family = "encoder_lr"
+C = 3.0
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+
+[[batch]]
+id = 18
+category = "encoder"
+hypothesis = "t44's errors follow topic words or miss implied feelings, and per-label cutoffs lifted the encoder to 0.808 at C=1 but not at C=10, leaving surprise over-firing (11 false positives at a 0.20 cutoff) and anger and sadness under-firing (6 and 5 misses), so per-label cutoffs at C=0.3 and C=3 should show whether a softer or sharper fit separates those, and balanced class weights with per-label cutoffs at C=1 and C=0.3 should lift the missed anger and sadness rows now that each label picks its own cutoff."
+[[batch.trial]]
+id = "t66"
+family = "encoder_lr"
+C = 0.3
+threshold_mode = "per_label"
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+[[batch.trial]]
+id = "t67"
+family = "encoder_lr"
+C = 3.0
+threshold_mode = "per_label"
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+[[batch.trial]]
+id = "t68"
+family = "encoder_lr"
+class_weight = "balanced"
+threshold_mode = "per_label"
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+[[batch.trial]]
+id = "t69"
+family = "encoder_lr"
+C = 0.3
+class_weight = "balanced"
+threshold_mode = "per_label"
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+
+[[batch]]
+id = 19
+category = "ensemble"
+hypothesis = "t44's errors follow topic words (sadness fires on 6 fear, surprise and joy rows, joy on 5 gross, sad and angry rows) or miss implied feelings, while the C=1 encoder on the same data errs on different rows (no disgust false positives, one sadness false positive, joy recall 0.89, but surprise over-fires), so averaging t44's and t62's probabilities should let each cancel the other's mistakes, and equal weights under global and per-label cutoffs plus 0.3 and 0.7 encoder weights should find the best mix given the encoder's softer probabilities."
+[[batch.trial]]
+id = "t70"   # members train on the ensemble's own pool, so it repeats t44's augment list
+family = "ensemble"
+members = ["t44", "t62"]
+weights = [0.5, 0.5]
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+[[batch.trial]]
+id = "t71"
+family = "ensemble"
+members = ["t44", "t62"]
+weights = [0.5, 0.5]
+threshold_mode = "per_label"
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+[[batch.trial]]
+id = "t72"
+family = "ensemble"
+members = ["t44", "t62"]
+weights = [0.3, 0.7]
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+[[batch.trial]]
+id = "t73"
+family = "ensemble"
+members = ["t44", "t62"]
+weights = [0.7, 0.3]
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+
+[[batch]]
+id = 20
+category = "ensemble"
+hypothesis = "t70's 31 dev errors are mostly 12 rows where no label clears the 0.25-0.30 cutoff (4 anger, 3 joy, 2 fear) and 6 rows where joy and sadness fire together, and since shifting weight toward the encoder (t72) gained on dev but failed confirmation, changing the encoder member's probability shape instead should help: the balanced-weight encoder t68 (best single-model sadness and fear) should lift the silent rows, the C=10 encoder t63 (best single-model joy) should sharpen the joy-sadness split, and adding each as a third member beside t62 should show whether diversity beats a swap."
+[[batch.trial]]
+id = "t74"
+family = "ensemble"
+members = ["t44", "t68"]
+weights = [0.5, 0.5]
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+[[batch.trial]]
+id = "t75"
+family = "ensemble"
+members = ["t44", "t63"]
+weights = [0.5, 0.5]
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+[[batch.trial]]
+id = "t76"
+family = "ensemble"
+members = ["t44", "t62", "t68"]
+weights = [0.4, 0.3, 0.3]
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+[[batch.trial]]
+id = "t77"
+family = "ensemble"
+members = ["t44", "t62", "t63"]
+weights = [0.4, 0.3, 0.3]
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]

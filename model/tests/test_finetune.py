@@ -46,3 +46,11 @@ def test_header_only_seed_exits_without_ckpt(ckpt):
     with pytest.raises(SystemExit, match="no train rows"):
         finetune(ckpt / "in.pt", empty, ckpt / "out.pt")
     assert not (ckpt / "out.pt").exists()
+
+
+def test_main_accepts_device_cpu(ckpt):
+    from qcnn.finetune import main
+    out = ckpt / "main_out.pt"
+    main(["--ckpt-in", str(ckpt / "in.pt"), "--seed", str(SEED), "--ckpt-out", str(out),
+          "--metrics", str(ckpt / "m.json"), "--device", "cpu"])
+    assert out.exists()

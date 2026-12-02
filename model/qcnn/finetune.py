@@ -35,8 +35,9 @@ def main(argv=None):
     ap.add_argument("--seed", type=Path, default=Path("data/umich_emotion_seed.csv"))
     ap.add_argument("--ckpt-out", type=Path, default=Path("checkpoints/emotion_ft.pt"))
     ap.add_argument("--metrics", type=Path, default=Path("export/metrics.json"))
+    ap.add_argument("--device", default=None)
     a = ap.parse_args(argv)
-    out = finetune(a.ckpt_in, a.seed, a.ckpt_out)
+    out = finetune(a.ckpt_in, a.seed, a.ckpt_out, device=a.device)
     m = json.loads(a.metrics.read_text()) if a.metrics.exists() else {}
     m["emotion_ft"] = out
     a.metrics.write_text(json.dumps(m, indent=2))
