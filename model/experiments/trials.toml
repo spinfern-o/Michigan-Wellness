@@ -486,3 +486,33 @@ C = 0.3
 class_weight = "balanced"
 threshold_mode = "per_label"
 augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+
+[[batch]]
+id = 19
+category = "ensemble"
+hypothesis = "t44's errors follow topic words (sadness fires on 6 fear, surprise and joy rows, joy on 5 gross, sad and angry rows) or miss implied feelings, while the C=1 encoder on the same data errs on different rows (no disgust false positives, one sadness false positive, joy recall 0.89, but surprise over-fires), so averaging t44's and t62's probabilities should let each cancel the other's mistakes, and equal weights under global and per-label cutoffs plus 0.3 and 0.7 encoder weights should find the best mix given the encoder's softer probabilities."
+[[batch.trial]]
+id = "t70"   # members train on the ensemble's own pool, so it repeats t44's augment list
+family = "ensemble"
+members = ["t44", "t62"]
+weights = [0.5, 0.5]
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+[[batch.trial]]
+id = "t71"
+family = "ensemble"
+members = ["t44", "t62"]
+weights = [0.5, 0.5]
+threshold_mode = "per_label"
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+[[batch.trial]]
+id = "t72"
+family = "ensemble"
+members = ["t44", "t62"]
+weights = [0.3, 0.7]
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
+[[batch.trial]]
+id = "t73"
+family = "ensemble"
+members = ["t44", "t62"]
+weights = [0.7, 0.3]
+augment = ["campus_situations.csv", "implied_feelings.csv", "joy_sadness.csv", "negative_contrast.csv", "quiet_feelings.csv", "warm_contrast.csv", "trailing_feelings.csv", "contrast_pairs.csv"]
