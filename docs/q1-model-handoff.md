@@ -1,0 +1,76 @@
+# Q1 model handoff: plugging the emotion and crisis model into the quiz
+
+For whoever builds the quiz's multiple-choice questions (MCQs) and resource list. The model side is finished and frozen (`exp-freeze-2`). The quiz side needs only what's below.
+
+## The seven emotion categories (final)
+
+`anger`, `disgust`, `fear`, `joy`, `sadness`, `surprise`, `neutral`
+
+These are the categories used to redirect students to resources. Spell them exactly as shown, in lowercase. Definitions and examples are in `model/data/ANNOTATION_GUIDE.md`.
+
+## What the model gives you
+
+```js
+import { createClassifier } from './model/web/src/classify.js';
+import { route } from './model/web/src/route.js';
+
+const clf = await createClassifier();          // loads /model/* once; resolves null if anything fails
+const out = clf && await clf.classify(q1Text);  // runs in the browser, no network, nothing stored
+// out = { emotions: { anger: 0.03, disgust: 0.01, fear: 0.71, joy: 0.02, sadness: 0.40, surprise: 0.05, neutral: 0.02 },
+//         crisisScore: 0.04 }    or null on failure
+```
+
+- Each emotion score is a probability from 0 to 1, scored independently, so the seven don't sum to 1.
+- Empty, whitespace-only or emoji-only Q1 text returns all zeros.
+- If `clf` or `out` is `null`, call `route` with `model: null`. The quiz then runs on rules and keywords only.
+- If you need yes/no per category, for example to log nothing but show a category, the model's tuned cutoff is **0.25**: a category is "present" when its score is ≥ 0.25 (from `model/experiments/frozen/cand-t44/FROZEN.json`). `route()` doesn't need the cutoff.
+
+## What the quiz side provides
+
+**1. Answers** in the shape `route()` expects:
+
+```js
+{ audience: 'student', campus: 'ann-arbor',
+  q2: { dimensions: ['emotional'], focus: 'emotional' },
+  q3: 'anxiety',          // subtopic id; 'something-else' sends the student to the browse screen
+  q4: 'peer',             // support type; 'not-sure' skips this match
+  q5: 'now' }             // speed
+```
+
+`audience` values `prefer-not-to-say` and `student-and-employee` see every audience's resources.
+
+**2. Resources.** Each one carries `emotions`, a list drawn from the seven categories above:
+
+```js
+{ id, name, url, howItDiffers, audience: [...], campus: [...], dimension,
+  subtopics: [...], supportType: [...], speed: [...],
+  emotions: ['sadness', 'fear'] }        // which feelings this resource suits; [] is fine
+```
+
+**3. `keywordHit`**: `true` when the crisis keyword matcher fires on the Q1 text. The matcher lives in the quiz, not in this repo.
+
+```js
+const result = route(answers, resources, { keywordHit, model: out, crisisThreshold: clf?.meta.crisisThreshold });
+// { screen: 'crisis' } | { screen: 'browse', dimension } | { screen: 'results', options: [up to 3 resources] }
+```
+
+## How emotion affects the redirect today
+
+- Ranking uses the MCQ answers first: subtopic match 3 points, support type 2, speed 1.
+- **Emotion only breaks ties between resources with equal MCQ scores.** It never lifts a resource above a higher-scored one. `neutral` is ignored.
+- This is a deliberate safety decision, recorded in the deck and safety brief as ruling R14. Letting emotion override the MCQ answers would mean changing `route.js` and that decision with the reviewers.
+- Crisis always comes first: a keyword hit, or `crisisScore` ≥ `crisisThreshold`, opens the crisis screen. The model can add a crisis screen but never remove one.
+
+## Hosting
+
+- Build the bundle with `cd model && .venv/bin/python -m qexp.browser bundle cand-t44`.
+- Serve `model/web/public/` at `/model/` with gzip on (the emotion file is about 4 MB raw, about 1.2 MB compressed).
+- `parity.json` and `analyzer.json` are for tests only; leave them off the server.
+- Cap the Q1 text box at a sensible length, for example 1,000 characters. Very long pastes are slow on phones.
+
+## Before real students use it
+
+`cd model && .venv/bin/python -m qexp.final gate` must report `ready: true`. That requires:
+- the real-student holdout evaluation;
+- the crisis model's CAPS sign-off and recall checks;
+- the ranking check, which needs the real resource list above plus a set of example quiz answers with the resources a person judges relevant.
