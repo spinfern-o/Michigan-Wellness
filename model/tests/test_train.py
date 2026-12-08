@@ -5,7 +5,7 @@ import pytest
 import torch
 
 from qcnn.model import TextCNN
-from qcnn.train import fit, macro_f1, main, pick_threshold
+from qcnn.train import crisis_threshold, fit, macro_f1, main, pick_threshold
 
 FIX = Path(__file__).parent / "fixtures"
 
@@ -69,3 +69,8 @@ def test_crisis_split_without_negatives_raises(tmp_path):
     with pytest.raises(ValueError, match="negative"):
         main(_args(tmp_path, "crisis"))
     assert not (tmp_path / "ck" / "crisis.pt").exists()
+
+
+def test_crisis_threshold_sits_margin_below_lowest_positive():
+    assert crisis_threshold([0.31] * 20 + [0.2, 0.9], [1] * 20 + [0, 0]) == 0.21
+    assert crisis_threshold([0.05] * 20, [1] * 20) == 0.01  # never below 0.01

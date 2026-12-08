@@ -1,9 +1,9 @@
 {
   "checkpoint": "/Users/larrywang/umich-wellness-mproduct/model/checkpoints/crisis.pt",
-  "checkpoint_sha256": "7af8f2a56553c66fa97432f6cb584a3b0512883f1274269715299dc31eb4b929",
+  "checkpoint_sha256": "a9add6f8941466d0102dfc8f94bba6079350036b1d06d5fa30a2e350e69b0d20",
   "negatives_note": "dev/test negatives are the seed's hand-written hard negatives only (qcnn/train.py takes no GoEmotions negatives for dev/test), so FPR says nothing about ordinary answers",
-  "threshold": 0.17,
-  "min_dev_positive": 0.17995114624500275,
+  "threshold": 0.44,
+  "min_dev_positive": 0.5465928912162781,
   "dev": {
     "n_pos": 25,
     "n_neg": 25,
@@ -12,10 +12,10 @@
       0.8668077490609515,
       0.9999999999999999
     ],
-    "fpr": 0.08,
+    "fpr": 0.04,
     "fpr_ci": [
-      0.022220401284847563,
-      0.24966108950395313
+      0.007096233501987265,
+      0.19544063736193734
     ]
   },
   "test": {
@@ -26,10 +26,10 @@
       0.8668077490609515,
       0.9999999999999999
     ],
-    "fpr": 0.08,
+    "fpr": 0.0,
     "fpr_ci": [
-      0.022220401284847563,
-      0.24966108950395313
+      1.3877787807814457e-17,
+      0.13319225093904846
     ]
   }
 }

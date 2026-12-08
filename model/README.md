@@ -13,12 +13,13 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python scripts/download.py               # GoEmotions + GloVe into .cache/
 .venv/bin/python -m qcnn.train --task emotion      # -> checkpoints/emotion.pt, export/metrics.json
 .venv/bin/python -m qcnn.finetune                  # optional: fine-tune on data/umich_emotion_seed.csv
-.venv/bin/python -m qcnn.train --task crisis       # -> checkpoints/crisis.pt (threshold picked on dev)
+.venv/bin/python -m qcnn.train --task crisis --cssrs data/augment/crisis_umich.csv   # -> checkpoints/crisis.pt
+PYTHONPATH=. .venv/bin/python scripts/crisis_loop.py   # candidate in checkpoints/crisis_aug/, checked against targets
 .venv/bin/python -m qcnn.export --fixture          # tiny test bundle -> web/test/fixtures/ (for parity tests only)
 .venv/bin/python -m qcnn.export                    # real bundle -> web/public/
 ```
 
-The real export refuses to run unless `export/metrics.json` has a crisis entry with at least 20 positives in both dev and test (`n_dev_pos`, `n_test_pos`). The crisis threshold is chosen on dev positives; test recall and FPR are reported as measured.
+The real export refuses to run unless `export/metrics.json` has a crisis entry with at least 20 positives in both dev and test (`n_dev_pos`, `n_test_pos`). The crisis threshold is the highest cutoff that catches every dev positive, minus a 0.10 safety margin (`qcnn.train.CRISIS_MARGIN`); test recall and FPR are reported as measured. `data/augment/crisis_umich.csv` (230 crisis, 226 hard non-crisis rows, training only) is written in-session and needs CAPS review like the seed; dev and test stay the team's rows.
 
 The crisis model ships only after CAPS has reviewed its training examples.
 
