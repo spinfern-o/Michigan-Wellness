@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Well-being Resource Finder</title>
+<meta name="description" content="A private resource-navigation guide that helps the U-M community discover existing well-being support. It is not a clinical assessment or crisis service.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Source Sans 3 and Oswald approximate the Well-Being Collective site. Without internet the page falls back to system fonts. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Oswald:wght@400;500&display=swap">
+<link rel="stylesheet" href="css/styles.css?v=10">
+</head>
+<body>
+<a class="skip" href="#stage">Skip to the quiz</a>
+
+<header class="bar">
+  <div class="bar-in">
+    <button class="brand" type="button" data-act="home" aria-label="Well-being Resource Finder, back to start">
+      <span class="markbox">
+        <!-- Stand-in drawing of the U-M block M. Swap in the official file from brand.umich.edu before any public use. -->
+        <svg class="blockm" id="blockM" viewBox="-4 -18 108 108" aria-hidden="true"><path d="M0 0H30L50 30L70 0H100V16H92V56H100V72H62V56H70V36L50 64L30 36V56H38V72H0V56H8V16H0Z" fill="#FFCB05"/></svg>
+        <svg class="mark" id="mark" viewBox="-104 -104 208 208" aria-hidden="true"></svg>
+      </span>
+      <span class="rule" aria-hidden="true"></span>
+      <span class="wordmark"><b>Well-being Resource Finder</b><small>University of Michigan</small></span>
+    </button>
+    <nav class="bar-nav" aria-label="Quiz tools">
+      <button class="navlink" id="reviewBtn" type="button" aria-pressed="false" aria-controls="review">Reviewer mode</button>
+      <button class="helpbox" id="helpBtn" type="button">Need help now?<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 006.6 6.6l2.2-2.2a1 1 0 011-.25 11.4 11.4 0 003.6.6 1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.45.6 3.6a1 1 0 01-.25 1z" fill="currentColor"/></svg></button>
+    </nav>
+  </div>
+</header>
+
+<details class="draft" id="banner">
+  <summary><span class="pill">Draft</span> Prototype for professional review. Not validated yet.</summary>
+  <p>This is an outreach and resource-navigation prototype, not a clinical assessment or mental health service. Questions, scoring weights, the crisis phrase list and the on-device Q1 model have not been validated; the model has not been tested on real student text or reviewed by CAPS. Resources are sample data until the team's inventory is finished.</p>
+</details>
+
+<main id="stage" class="stage" aria-live="polite"></main>
+
+<aside class="drawer" id="review" aria-label="Reviewer mode" hidden></aside>
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheetTitle"></div>
+<div class="fx" id="fx" aria-hidden="true"></div>
+
+<script src="js/content.js?v=10"></script>
+<script src="js/app.js?v=10"></script>
+<!-- On-device Q1 model (prototype). If it fails to load, the page runs on keywords plus rules. -->
+<script type="module" src="js/q1/load.js?v=10"></script>
+</body>
+</html>
