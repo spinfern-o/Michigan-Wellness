@@ -1,17 +1,19 @@
 {
   "browser_parity": {
     "status": "pass",
-    "candidate": "cand-t44",
+    "candidate": "cand-t75",
     "tolerance": 0.0001,
     "n_texts": 147,
     "bundle_sha256": {
       "emotion-tfidf.json": "a9e8a99f309b02600f924a05ba325d959964873fe2b97a15fdf85545697a73dc",
-      "crisis.onnx": "b242dcfab20811ec7a321ac3f1d3eebd8d7cc9b9e9742d721afc1977875ca097",
-      "vocab.json": "3e6f6c8455511f6e1512a7d1c1f14685d813687ce0cb6dc77793dc8ac07f60f6",
-      "meta.json": "6c62363b2f5a5dc09b7070f14dea6cb3008ac21a2f59d35c9e4e35b0996a56e9",
-      "parity.json": "e8af4163be191dcb374ee444c18da4a27f1c0c14fa725f72a984a81e9930e488",
-      "analyzer.json": "f01ab8221f71627f7255723b56a72a8a43a35987f2667ae5b776da166207133d"
+      "crisis.onnx": "6cfda36f3128260b267ded4d560c50c8aca8230b51ccc2296f87111d5682e039",
+      "meta.json": "52d8eb49e43b054e17e2c56929eef61f9a307df9aa7b4eabd9c4063315d9a38b",
+      "parity.json": "f48aca865be7093bfe477d5b9c4b7a7b8f2db7f06abfa8aa6a0c3b494bd978cb",
+      "analyzer.json": "f01ab8221f71627f7255723b56a72a8a43a35987f2667ae5b776da166207133d",
+      "emotion-encoder.onnx": "1e0251998964e3aa85908df8e5032022bbf1a7720857ebe056f8c7d604d294d5",
+      "encoder-vocab.json": "6749d120a1b6a9ba079c3315a8d67f8d1e1f78fb839b02fcd5b08e7ff271c6ca",
+      "encoder-cases.json": "61d1ffdda99e624f18d7ab8792d2293e0f563ad69672797b366fd1740f050b5a"
     },
-    "at": "2026-12-08T22:07:51+00:00"
+    "at": "2026-12-15T20:35:57+00:00"
   }
 }

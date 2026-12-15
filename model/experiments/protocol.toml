@@ -130,6 +130,7 @@ parity_tolerance = 1e-4
 [browser]
 decimals = 7               # rounding of idf/coef/intercept in the exported JSON
 max_emotion_mb = 8         # size budget for emotion-tfidf.json (measured ~4.2 MB for t44)
+max_encoder_mb = 100       # size budget for emotion-encoder.onnx, fp32 (measured 91.1 MB for t75's MiniLM)
 bundle_dir = "web/public"  # deploy bundle; gitignored
 
 [audit]

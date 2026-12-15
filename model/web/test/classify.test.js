@@ -4,14 +4,16 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import * as ort from 'onnxruntime-web';
 import { createClassifier } from '../src/classify.js';
+import { crisisVocab } from '../src/onnxmeta.js';
+import { withVocab } from './craft.js';
 
 ort.env.wasm.numThreads = 1;
 ort.env.wasm.wasmPaths = new URL('../node_modules/onnxruntime-web/dist/', import.meta.url).pathname;
 
-// QCNN_BUNDLE_DIR checks one real export; by default both fixture bundles run: CNN emotion and TF-IDF emotion.
+// QCNN_BUNDLE_DIR checks one real export; by default all fixture bundles run: CNN, TF-IDF and TF-IDF + encoder emotion.
 const DIRS = process.env.QCNN_BUNDLE_DIR
   ? [pathToFileURL(`${resolve(process.env.QCNN_BUNDLE_DIR)}/`).href]
-  : [new URL('./fixtures/', import.meta.url).href, new URL('./fixtures-tfidf/', import.meta.url).href];
+  : ['./fixtures/', './fixtures-tfidf/', './fixtures-encoder/'].map((d) => new URL(d, import.meta.url).href);
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -22,6 +24,7 @@ describe.each(DIRS)('classifier %s', (dir) => {
   const parity = JSON.parse(readFileSync(p('parity.json'), 'utf8'));
   const meta = JSON.parse(readFileSync(p('meta.json'), 'utf8'));
   const tol = meta.parityTolerance ?? 1e-4; // CNN fixture bundles predate parityTolerance
+  const sessions = meta.emotion?.type === 'tfidf_lr' ? 1 : 2; // crisis, plus the CNN or encoder emotion session
 
   it('matches Python probabilities', async () => {
     expect(parity.length).toBeGreaterThanOrEqual(11);
@@ -49,7 +52,31 @@ describe.each(DIRS)('classifier %s', (dir) => {
     }
     expect(run).not.toHaveBeenCalled();
     await c.classify('i feel sad');
-    expect(run).toHaveBeenCalledTimes(meta.emotion ? 1 : 2); // TF-IDF emotion runs no ONNX session
+    expect(run).toHaveBeenCalledTimes(sessions);
+  });
+
+  it('resolves null and warns when crisis.onnx has no embedded vocab', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const noVocab = new Uint8Array(readFileSync(new URL('./fixtures/emotion.onnx', import.meta.url)));
+    expect(await createClassifier({ loadBytes: async (n) => (n === 'crisis.onnx' ? noVocab : loadBytes(n)), loadJson })).toBeNull();
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it('resolves null and warns when the embedded vocab does not fit crisis.onnx', async () => {
+    const cb = await loadBytes('crisis.onnx');
+    const v = crisisVocab(cb);
+    const fixtureVocab = crisisVocab(new Uint8Array(readFileSync(new URL('./fixtures/crisis.onnx', import.meta.url))));
+    const ok = await createClassifier({ loadBytes: async (n) => (n === 'crisis.onnx' ? withVocab(cb, JSON.stringify(v)) : loadBytes(n)), loadJson });
+    expect(ok).not.toBeNull(); // the crafted file itself loads when its vocab fits
+    const bad = ['[]', '[1,2,3]', '["i","want","to","die"]', 'not json', JSON.stringify(v.slice(0, -1)), JSON.stringify([...v, 'x']),
+      JSON.stringify([v[1], v[0], ...v.slice(2)]), JSON.stringify([...v.slice(0, -1), 7])];
+    if (fixtureVocab.length !== v.length) bad.push(JSON.stringify(fixtureVocab)); // another model's vocab (QCNN_BUNDLE_DIR=public)
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    for (const raw of bad) {
+      const c = await createClassifier({ loadBytes: async (n) => (n === 'crisis.onnx' ? withVocab(cb, raw) : loadBytes(n)), loadJson });
+      expect(c, raw.slice(0, 40)).toBeNull();
+    }
+    expect(warn).toHaveBeenCalledTimes(bad.length);
   });
 
   it('resolves null when a session run rejects', async () => {
@@ -57,7 +84,7 @@ describe.each(DIRS)('classifier %s', (dir) => {
     let n = 0;
     vi.spyOn(ort.InferenceSession, 'create').mockImplementation(async (...a) => {
       const s = await create(...a);
-      if (n++ === (meta.emotion ? 0 : 1)) s.run = async () => { throw new Error('boom'); }; // TF-IDF bundles create one session
+      if (n++ === sessions - 1) s.run = async () => { throw new Error('boom'); }; // crisis is created first
       return s;
     });
     const c = await createClassifier({ loadBytes, loadJson });
@@ -102,6 +129,16 @@ describe.each(DIRS)('classifier %s', (dir) => {
       'unknown type': async (n) => (n === 'meta.json' ? { ...meta, emotion: { ...meta.emotion, type: 'svm' } } : loadJson(n)),
       'missing file': async (n) => { if (n === meta.emotion.file) throw new Error('404'); return loadJson(n); },
     };
+    const lb = {};
+    if (meta.emotion.type === 'tfidf_encoder') {
+      const withEmotion = (o) => async (n) => (n === 'meta.json' ? { ...meta, emotion: { ...meta.emotion, ...o } } : loadJson(n));
+      cases['missing vocab'] = async (n) => { if (n === meta.emotion.vocab) throw new Error('404'); return loadJson(n); };
+      for (const w of [[0.5, 0.6], [1, 0], [0.5], [0.5, '0.5']]) cases[`weights ${JSON.stringify(w)}`] = withEmotion({ weights: w });
+      for (const m of [1, 257, 2.5, '256']) cases[`maxTokens ${JSON.stringify(m)}`] = withEmotion({ maxTokens: m });
+      lb['missing encoder'] = async (n) => { if (n === meta.emotion.encoder) throw new Error('404'); return loadBytes(n); };
+      lb['corrupt encoder'] = async (n) => (n === meta.emotion.encoder ? new Uint8Array([1, 2, 3]) : loadBytes(n));
+    }
     for (const [name, lj] of Object.entries(cases)) expect(await createClassifier({ loadBytes, loadJson: lj }), name).toBeNull();
+    for (const [name, b] of Object.entries(lb)) expect(await createClassifier({ loadBytes: b, loadJson }), name).toBeNull();
   });
 });
