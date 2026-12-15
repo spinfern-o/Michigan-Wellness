@@ -4,6 +4,7 @@ import tempfile
 from datetime import date
 from pathlib import Path
 
+import onnx
 import torch
 
 from qcnn.data import LABELS
@@ -28,22 +29,51 @@ def predict(model, vocab: Vocab, text: str) -> list[float]:
         return model(torch.tensor([vocab.encode(text, MAX_LEN)]))[0].tolist()
 
 
-def _to_onnx(model, path: Path) -> int:
+def finish_onnx(path: Path, vocab: Vocab | None = None) -> None:
+    """Drop the exporter's per-node metadata (stack traces with local file paths) and, given a vocab, store its token
+    list in the model's metadata_props so model and vocab cannot be paired wrongly. Graph and weights are unchanged."""
+    m = onnx.load(str(path))
+    for n in m.graph.node:
+        del n.metadata_props[:]
+    if vocab is not None:
+        del m.metadata_props[:]
+        m.metadata_props.add(key="vocab", value=json.dumps(vocab.tokens, ensure_ascii=False, separators=(",", ":")))
+    onnx.save(m, str(path))
+
+
+def onnx_vocab(path: Path) -> Vocab:
+    """The vocab embedded in a CNN ONNX file; raises unless it fits that model (same checks as web/src/onnxmeta.js)."""
+    m = onnx.load(str(path), load_external_data=False)
+    md = {p.key: p.value for p in m.metadata_props}
+    if "vocab" not in md:
+        raise ValueError(f"{path} has no embedded vocab: re-export it")
+    v = json.loads(md["vocab"])
+    rows = next((i.dims[0] for i in m.graph.initializer if i.name == "emb.weight" and i.dims), None)
+    if not (isinstance(v, list) and len(v) >= 3 and all(isinstance(t, str) for t in v) and v[:2] == ["<pad>", "<unk>"]
+            and len(v) == rows and len(set(v)) == len(v)):
+        raise ValueError(f"{path}: embedded vocab does not fit the model ({len(v) if isinstance(v, list) else type(v).__name__} "
+                         f"tokens, {rows} embedding rows)")
+    return Vocab(v)
+
+
+def _to_onnx(model, path: Path, vocab: Vocab | None = None) -> int:
     prog = torch.onnx.export(model.eval(), (torch.zeros(1, MAX_LEN, dtype=torch.int64),),
                              input_names=["ids"], output_names=["probs"], dynamo=True, opset_version=OPSET)
     prog.save(str(path))
+    finish_onnx(path, vocab)
     return prog.model.opset_imports[""]
 
 
 def _write(out: Path, emo_pt: Path, cri_pt: Path, threshold: float, version: str) -> None:
     out.mkdir(parents=True, exist_ok=True)
     emo, ck = load_ckpt(emo_pt)
-    cri, _ = load_ckpt(cri_pt)
+    cri, cck = load_ckpt(cri_pt)
     assert ck["labels"] == LABELS
-    vocab = Vocab.load(ck["vocab_path"])
+    vocab = ck["vocab"]
+    if vocab.tokens != cck["vocab"].tokens:
+        raise ValueError("emotion and crisis checkpoints use different vocabs; the CNN bundle encodes both with one")
     opset = _to_onnx(emo, out / "emotion.onnx")
-    _to_onnx(cri, out / "crisis.onnx")
-    vocab.save(out / "vocab.json")
+    _to_onnx(cri, out / "crisis.onnx", vocab)
     (out / "meta.json").write_text(json.dumps(
         {"labels": LABELS, "maxLen": MAX_LEN, "crisisThreshold": threshold, "version": version, "opset": opset}, indent=2))
     parity = [{"text": t, "ids": vocab.encode(t, MAX_LEN), "emotion": predict(emo, vocab, t),

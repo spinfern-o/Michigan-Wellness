@@ -9,7 +9,6 @@ from scipy.stats import norm
 from qcnn.data import _crisis_rows
 from qcnn.export import predict
 from qcnn.model import load_ckpt
-from qcnn.tokenize import Vocab
 from qcnn.train import crisis_threshold
 from qexp.protocol import load_protocol, resolve, sha256_file
 
@@ -36,8 +35,7 @@ def report(protocol: dict) -> dict:
     c, ci = protocol["crisis"], protocol["final"]["ci"]
     ck = resolve(protocol, c["checkpoint"])
     model, meta = load_ckpt(ck)
-    vp = Path(meta["vocab_path"])
-    vocab = Vocab.load(vp if vp.is_absolute() else resolve(protocol, str(vp)))
+    vocab = meta["vocab"]
     seed = resolve(protocol, c["seed_csv"])
     out = {"checkpoint": str(ck), "checkpoint_sha256": sha256_file(ck),
            "negatives_note": "dev/test negatives are the seed's hand-written hard negatives only (qcnn/train.py takes no "

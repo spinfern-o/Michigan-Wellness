@@ -7,8 +7,8 @@ import pytest
 import torch
 
 from qcnn.data import LABELS
-from qcnn.export import PARITY_TEXTS, export_all, fixture_export, predict
-from qcnn.model import load_ckpt
+from qcnn.export import PARITY_TEXTS, _write, export_all, fixture_export, onnx_vocab, predict
+from qcnn.model import TextCNN, load_ckpt, save_ckpt
 from qcnn.tokenize import Vocab
 
 
@@ -20,7 +20,7 @@ def bundle(tmp_path_factory):
 
 
 def test_onnx_matches_torch(bundle):
-    vocab = Vocab.load(bundle / "vocab.json")
+    vocab = onnx_vocab(bundle / "crisis.onnx")
     for name in ("emotion", "crisis"):
         sess = ort.InferenceSession(str(bundle / f"{name}.onnx"))
         assert sess.get_inputs()[0].name == "ids" and sess.get_outputs()[0].name == "probs"
@@ -42,7 +42,7 @@ def test_meta_and_sizes(bundle):
     assert 0 < meta["crisisThreshold"] < 1 and isinstance(meta["opset"], int)
     for f in bundle.glob("*.onnx"):
         assert f.stat().st_size < 10_000_000
-    assert {p.name for p in bundle.iterdir()} == {"emotion.onnx", "crisis.onnx", "vocab.json", "meta.json", "parity.json"}
+    assert {p.name for p in bundle.iterdir()} == {"emotion.onnx", "crisis.onnx", "meta.json", "parity.json"}
 
 
 def test_no_token_texts_give_zeros(bundle):
@@ -56,7 +56,8 @@ def test_predict_matches_torch_eval(bundle, tmp_path):
     from qcnn import export
     ck = export._fixture_ckpts
     model, _ = load_ckpt(ck / "emotion.pt")
-    vocab = Vocab.load(bundle / "vocab.json")
+    vocab = onnx_vocab(bundle / "crisis.onnx")
+    assert vocab.tokens == load_ckpt(ck / "crisis.pt")[1]["vocab"].tokens
     sess = ort.InferenceSession(str(bundle / "emotion.onnx"))
     for t in PARITY_TEXTS:
         want = predict(model, vocab, t)
@@ -78,3 +79,47 @@ def test_real_export_refuses_without_enough_crisis_positives(tmp_path):
 def test_parity_ids_use_real_vocab(bundle):
     par = json.loads((bundle / "parity.json").read_text())
     assert any(sum(i > 1 for i in e["ids"]) > 3 for e in par)
+
+
+def test_onnx_vocab_missing_raises(bundle):
+    with pytest.raises(ValueError, match="no embedded vocab"):
+        onnx_vocab(bundle / "emotion.onnx")
+
+
+def test_write_refuses_different_vocabs(tmp_path):
+    for name, toks in (("emotion", ["<pad>", "<unk>", "a"]), ("crisis", ["<pad>", "<unk>", "b"])):
+        Vocab(toks).save(tmp_path / f"{name}.json")
+        save_ckpt(TextCNN(3, len(LABELS) if name == "emotion" else 1), tmp_path / f"{name}.pt",
+                  LABELS if name == "emotion" else ["crisis"], tmp_path / f"{name}.json")
+    with pytest.raises(ValueError, match="different vocabs"):
+        _write(tmp_path / "o", tmp_path / "emotion.pt", tmp_path / "crisis.pt", 0.5, "t")
+
+
+def _restamp(src, dst, raw):
+    import onnx
+    m = onnx.load(str(src))
+    del m.metadata_props[:]
+    if raw is not None:
+        m.metadata_props.add(key="vocab", value=raw)
+    onnx.save(m, str(dst))
+
+
+@pytest.mark.parametrize("raw", ["[]", "[1,2,3]", '["i","want","to","die"]', "not json", '{"a":1}',
+                                 "SHORT", "LONG", "SWAPPED", "NUL", "DUP"])
+def test_onnx_vocab_rejects_vocab_that_does_not_fit(bundle, tmp_path, raw):
+    v = onnx_vocab(bundle / "crisis.onnx").tokens
+    raw = {"SHORT": json.dumps(v[:-1]), "LONG": json.dumps(v + ["x"]), "SWAPPED": json.dumps([v[1], v[0], *v[2:]]),
+           "NUL": json.dumps(v[:-1] + [None]), "DUP": json.dumps(v[:-1] + [v[2]])}.get(raw, raw)
+    _restamp(bundle / "crisis.onnx", tmp_path / "c.onnx", raw)
+    with pytest.raises(ValueError):
+        onnx_vocab(tmp_path / "c.onnx")
+    _restamp(bundle / "crisis.onnx", tmp_path / "ok.onnx", json.dumps(v))
+    assert onnx_vocab(tmp_path / "ok.onnx").tokens == v
+
+
+def test_exported_onnx_has_no_local_paths(bundle):
+    import onnx
+    for f in ("emotion.onnx", "crisis.onnx"):
+        b = (bundle / f).read_bytes()
+        assert b"/Users/" not in b and str(Path.home()).encode() not in b and str(Path(__file__).parent.parent).encode() not in b, f
+        assert not any(n.metadata_props for n in onnx.load(str(bundle / f)).graph.node)
