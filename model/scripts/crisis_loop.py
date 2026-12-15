@@ -6,6 +6,7 @@
 The candidate goes to checkpoints/crisis_slang/ with its own vocab.json; the shipped checkpoints/crisis.pt,
 checkpoints/vocab.json and experiments/final/ are untouched. Prints numbers only.
 Dev and test are the team's rows in data/crisis_seed.csv. Extra rows must be split=train.
+Rows listed in data/augment/retired.csv are dropped before the leak check, the vocab and training (augment files are append-only).
 """
 import csv
 import json
@@ -22,6 +23,7 @@ from qexp.crisis import _split  # recall/FPR with Wilson intervals
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "checkpoints" / "crisis_slang"
 SHIPPED = ROOT / "checkpoints" / "crisis.pt"
+RETIRED = ROOT / "data" / "augment" / "retired.csv"  # file (name under data/augment), text, reason
 DEFAULT_EXTRA = [ROOT / "data" / "augment" / "crisis_umich.csv", ROOT / "data" / "augment" / "crisis_slang.csv"]
 # Ordinary non-crisis answers (team-written emotion rows, never used in crisis training): the false-alarm probe.
 PROBE = [ROOT / "data" / "umich_emotion_seed.csv", ROOT / "data" / "umich_emotion_dev.csv"]
@@ -44,12 +46,20 @@ def _rows(path: Path) -> list[dict]:
         return list(csv.DictReader(f))
 
 
-def build_vocab(extras: list[Path], cache: Path, seed_dir: Path) -> Vocab:
-    """qcnn.train's vocab recipe (same texts, same order) plus the extra files' train rows."""
+def extra_rows(extras: list[Path], retired: Path = RETIRED) -> list[dict]:
+    """The extra files' rows minus those retired in `retired`; exit if a retired row is not in its file."""
+    gone = {(r["file"], r["text"]) for r in _rows(retired)} if retired.exists() else set()
+    missing = [(f, t) for f, t in gone if t not in {r["text"] for r in _rows(retired.parent / f)}]
+    if missing:
+        sys.exit(f"{retired}: {len(missing)} retired row(s) not in their file:\n" + "\n".join(f"  {f}: {t!r}" for f, t in missing))
+    return [r for p in extras for r in _rows(p) if (p.name, r["text"]) not in gone]
+
+
+def build_vocab(extras: list[Path], cache: Path, seed_dir: Path, retired: Path = RETIRED) -> Vocab:
+    """qcnn.train's vocab recipe (same texts, same order) plus the extra files' unretired train rows."""
     texts = [t for t, _ in load_goemotions(cache, "train") + load_emotion_seed(seed_dir / "umich_emotion_seed.csv", "train")]
     texts += [t for t, _ in _crisis_rows(seed_dir / "crisis_seed.csv", "train")]
-    for p in extras:
-        texts += [t for t, _ in _crisis_rows(p, "train")]
+    texts += [r["text"] for r in extra_rows(extras, retired) if r["split"] == "train"]
     return Vocab.build(dict.fromkeys(texts))
 
 
@@ -58,11 +68,11 @@ def jaccard(a: str, b: str) -> float:
     return len(A & B) / len(A | B) if A | B else 1.0
 
 
-def check_no_leak(train: list[Path], held_out: list[Path]) -> None:
-    """Exit if any training row equals (after normalize) or nearly duplicates (token Jaccard >= NEAR_DUP) a non-train row."""
+def check_no_leak(train: list[Path], held_out: list[Path], retired: Path = RETIRED) -> None:
+    """Exit if any unretired training row equals (after normalize) or nearly duplicates (token Jaccard >= NEAR_DUP) a non-train row."""
     held = [r["text"] for p in held_out for r in _rows(p) if r["split"] != "train"]
     seen = {normalize(t) for t in held}
-    leaks = [(r["text"], h) for p in train for r in _rows(p) for h in held
+    leaks = [(r["text"], h) for r in extra_rows(train, retired) for h in held
              if normalize(r["text"]) in seen or jaccard(r["text"], h) >= NEAR_DUP]
     if leaks:
         sys.exit(f"{len(leaks)} training row(s) equal or near-duplicate (Jaccard >= {NEAR_DUP}) a dev/test row:\n"
@@ -121,7 +131,7 @@ def main(extras: list[Path]) -> int:
     # The candidate has its own vocab (shipped vocab lacks kms, suicidal, ...); checkpoints/vocab.json is not touched.
     vocab = build_vocab(extras, ROOT / ".cache", ROOT / "data")
     vocab.save(OUT / "vocab.json")  # qcnn.train reuses an existing <out>/vocab.json
-    train_rows = [[r["text"], r["label"], r["split"]] for p in extras for r in _rows(p)]
+    train_rows = [[r["text"], r["label"], r["split"]] for r in extra_rows(extras)]
     with open(OUT / "train_extra.csv", "w", newline="") as f:  # qcnn.train takes one --cssrs file
         csv.writer(f).writerows([["text", "label", "split"], *train_rows])
     subprocess.run([sys.executable, "-m", "qcnn.train", "--task", "crisis", "--cssrs", str(OUT / "train_extra.csv"),

@@ -106,3 +106,36 @@ def test_laughter_does_not_predict_label():
     rows = [r for p in ("crisis_umich.csv", "crisis_slang.csv") for r in _rows(ROOT / "data" / "augment" / p)]
     n = {y: sum(bool(LAUGH & set(tokenize(r["text"]))) for r in rows if r["label"] == y) for y in ("0", "1")}
     assert n["1"] >= 20 and abs(n["0"] - n["1"]) <= 5, n
+
+
+def _retire(path, rows):
+    with open(path, "w", newline="") as f:
+        csv.writer(f).writerows([["file", "text", "reason"], *rows])
+    return path
+
+
+def test_retired_rows_dropped_before_vocab_and_leak_check(tmp_path):
+    loop = _loop()
+    te = _write(tmp_path / "te.csv", [["kms fr", 1, "test"]])
+    x = _write(tmp_path / "x.csv", [["KMS fr", 1, "train"], ["zzgone a", 1, "train"], ["zzgone b", 0, "train"],
+                                    ["zzkept one", 0, "train"], ["zzkept two", 1, "train"]])
+    with pytest.raises(SystemExit):
+        loop.check_no_leak([x], [te], retired=_retire(tmp_path / "none.csv", []))
+    ret = _retire(tmp_path / "retired.csv", [["x.csv", t, "test"] for t in ("KMS fr", "zzgone a", "zzgone b")])
+    assert [r["text"] for r in loop.extra_rows([x], ret)] == ["zzkept one", "zzkept two"]
+    loop.check_no_leak([x], [te], retired=ret)  # leak check runs after retirement
+    v = loop.build_vocab([x], cache=FIX / "goemotions_tiny", seed_dir=FIX, retired=ret)
+    assert "zzkept" in v.index and "zzgone" not in v.index
+
+
+def test_retired_row_missing_from_its_file_is_an_error(tmp_path):
+    x = _write(tmp_path / "x.csv", [["zzkept one", 0, "train"]])
+    with pytest.raises(SystemExit, match="not in"):
+        _loop().extra_rows([x], _retire(tmp_path / "retired.csv", [["x.csv", "never written", "typo"]]))
+
+
+def test_real_retired_list_clears_the_leak_check():
+    loop = _loop()
+    retired = _rows(loop.RETIRED)
+    assert retired and all(r["reason"] for r in retired)
+    loop.check_no_leak(loop.DEFAULT_EXTRA, [ROOT / "data" / "crisis_seed.csv", *loop.TEST_SETS.values()])
