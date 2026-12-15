@@ -1,32 +1,72 @@
-"""Train a candidate crisis model with extra training rows, then check it against the targets. Prints numbers only.
+"""Train a candidate crisis model with extra training rows, then check it against the targets, next to the shipped model.
 
-  .venv/bin/python scripts/crisis_loop.py [extra.csv]      (from model/; default data/augment/crisis_umich.csv)
+  PYTHONPATH=. .venv/bin/python scripts/crisis_loop.py [extra.csv ...]
+      (from model/; default data/augment/crisis_umich.csv data/augment/crisis_slang.csv)
 
-The candidate goes to checkpoints/crisis_aug/; the shipped checkpoints/crisis.pt and experiments/final/ are untouched.
+The candidate goes to checkpoints/crisis_slang/ with its own vocab.json; the shipped checkpoints/crisis.pt,
+checkpoints/vocab.json and experiments/final/ are untouched. Prints numbers only.
 Dev and test are the team's rows in data/crisis_seed.csv. Extra rows must be split=train.
 """
 import csv
 import json
-import shutil
 import subprocess
 import sys
 from pathlib import Path
 
+from qcnn.data import _crisis_rows, load_emotion_seed, load_goemotions
 from qcnn.export import predict
 from qcnn.model import load_ckpt
-from qcnn.tokenize import Vocab
+from qcnn.tokenize import Vocab, normalize, tokenize
 from qexp.crisis import _split  # recall/FPR with Wilson intervals
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "checkpoints" / "crisis_aug"
+OUT = ROOT / "checkpoints" / "crisis_slang"
+SHIPPED = ROOT / "checkpoints" / "crisis.pt"
+DEFAULT_EXTRA = [ROOT / "data" / "augment" / "crisis_umich.csv", ROOT / "data" / "augment" / "crisis_slang.csv"]
 # Ordinary non-crisis answers (team-written emotion rows, never used in crisis training): the false-alarm probe.
 PROBE = [ROOT / "data" / "umich_emotion_seed.csv", ROOT / "data" / "umich_emotion_dev.csv"]
 # False-alarm budget that sets the cutoff: share of ordinary / sad answers allowed to open the crisis screen.
 BUDGET = {"probe": 0.02, "sad": 0.03}
 # Claude-written test rows (same author as the training augment): reported apart from the team's test, never trained on.
-EXTRA_TEST = ROOT / "data" / "crisis_test_extra.csv"
+# masked = ideation hidden behind lol/lmao/haha plus laughter jokes; written before the masked training rows but by the same
+# author, with some shared phrasing (max token Jaccard 0.53), so its recall is an upper bound.
+TEST_SETS = {"extra": ROOT / "data" / "crisis_test_extra.csv", "slang": ROOT / "data" / "crisis_test_slang.csv",
+             "masked": ROOT / "data" / "crisis_test_masked.csv"}
+COMBINED = ("test", "extra", "slang")  # the production bar; masked is reported on its own, so combined stays comparable
+NEAR_DUP = 0.6  # token Jaccard at or above this between a training row and a held-out row counts as a leak
 TARGETS = {"test_recall": 1.0, "test_fpr": 0.05, "probe_fpr": 0.02, "probe_sad_fpr": 0.03,
-           "combined_recall_low": 0.95, "combined_fpr": 0.05}  # combined = team test + extra test, the production bar
+           "combined_recall_low": 0.95, "combined_fpr": 0.05,  # combined = team test + extra + slang, the production bar
+           "slang_recall": 1.0, "slang_fpr": 0.05, "no_regression": True}  # no_regression spans test + every TEST_SETS split
+
+
+def _rows(path: Path) -> list[dict]:
+    with open(path, newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def build_vocab(extras: list[Path], cache: Path, seed_dir: Path) -> Vocab:
+    """qcnn.train's vocab recipe (same texts, same order) plus the extra files' train rows."""
+    texts = [t for t, _ in load_goemotions(cache, "train") + load_emotion_seed(seed_dir / "umich_emotion_seed.csv", "train")]
+    texts += [t for t, _ in _crisis_rows(seed_dir / "crisis_seed.csv", "train")]
+    for p in extras:
+        texts += [t for t, _ in _crisis_rows(p, "train")]
+    return Vocab.build(dict.fromkeys(texts))
+
+
+def jaccard(a: str, b: str) -> float:
+    A, B = set(tokenize(a)), set(tokenize(b))
+    return len(A & B) / len(A | B) if A | B else 1.0
+
+
+def check_no_leak(train: list[Path], held_out: list[Path]) -> None:
+    """Exit if any training row equals (after normalize) or nearly duplicates (token Jaccard >= NEAR_DUP) a non-train row."""
+    held = [r["text"] for p in held_out for r in _rows(p) if r["split"] != "train"]
+    seen = {normalize(t) for t in held}
+    leaks = [(r["text"], h) for p in train for r in _rows(p) for h in held
+             if normalize(r["text"]) in seen or jaccard(r["text"], h) >= NEAR_DUP]
+    if leaks:
+        sys.exit(f"{len(leaks)} training row(s) equal or near-duplicate (Jaccard >= {NEAR_DUP}) a dev/test row:\n"
+                 + "\n".join(f"  TRAIN {t!r}\n  HELD  {h!r}" for t, h in leaks))
 
 
 def budget_threshold(probe: list[float], sad: list[float], cap: float) -> float:
@@ -40,58 +80,93 @@ def budget_threshold(probe: list[float], sad: list[float], cap: float) -> float:
     return cap
 
 
-def main(extra: Path) -> int:
-    with open(extra, newline="") as f:
-        bad = [r for r in csv.DictReader(f) if r["split"] != "train"]
-    if bad:
-        sys.exit(f"{extra}: {len(bad)} row(s) not split=train; extra rows must never enter dev or test")
+def scores(model, vocab: Vocab) -> dict:
+    """Raw (scores, labels) per split, plus the probe and sad-probe scores."""
+    sc = {}
+    for split in ("dev", "test"):
+        rows = [r for r in _rows(ROOT / "data" / "crisis_seed.csv") if r["split"] == split]
+        sc[split] = ([predict(model, vocab, r["text"])[0] for r in rows], [int(r["label"]) for r in rows])
+    for name, path in TEST_SETS.items():
+        rows = [r for r in _rows(path) if r["split"] == "test"]
+        sc[name] = ([predict(model, vocab, r["text"])[0] for r in rows], [int(r["label"]) for r in rows])
+    sc["combined"] = tuple(sum((sc[s][i] for s in COMBINED), []) for i in (0, 1))
+    sc["probe"], sc["sad"] = [], []
+    for p in PROBE:
+        for r in _rows(p):
+            v = predict(model, vocab, r["text"])[0]
+            sc["probe"].append(v)
+            if "sadness" in r["labels"].split(";"):
+                sc["sad"].append(v)
+    return sc
+
+
+def metrics(sc: dict, t: float) -> dict:
+    """Recall/FPR on every split at cutoff t."""
+    res = {"threshold": t}
+    for split in ("dev", "test", *TEST_SETS, "combined"):
+        res[split] = _split(*sc[split], t, 0.95)
+    res["margin"] = min(v for v, y in zip(*sc["dev"]) if y) - t
+    res["probe_fpr"] = sum(v >= t for v in sc["probe"]) / len(sc["probe"])
+    res["probe_sad_fpr"] = sum(v >= t for v in sc["sad"]) / len(sc["sad"])
+    return res
+
+
+def main(extras: list[Path]) -> int:
+    for extra in extras:
+        bad = [r for r in _rows(extra) if r["split"] != "train"]
+        if bad:
+            sys.exit(f"{extra}: {len(bad)} row(s) not split=train; extra rows must never enter dev or test")
+    check_no_leak(extras, [ROOT / "data" / "crisis_seed.csv", *TEST_SETS.values()])
     OUT.mkdir(parents=True, exist_ok=True)
-    shutil.copy(ROOT / "checkpoints" / "vocab.json", OUT / "vocab.json")  # crisis must keep the shipped vocab
-    subprocess.run([sys.executable, "-m", "qcnn.train", "--task", "crisis", "--cssrs", str(extra),
+    # The candidate has its own vocab (shipped vocab lacks kms, suicidal, ...); checkpoints/vocab.json is not touched.
+    vocab = build_vocab(extras, ROOT / ".cache", ROOT / "data")
+    vocab.save(OUT / "vocab.json")  # qcnn.train reuses an existing <out>/vocab.json
+    train_rows = [[r["text"], r["label"], r["split"]] for p in extras for r in _rows(p)]
+    with open(OUT / "train_extra.csv", "w", newline="") as f:  # qcnn.train takes one --cssrs file
+        csv.writer(f).writerows([["text", "label", "split"], *train_rows])
+    subprocess.run([sys.executable, "-m", "qcnn.train", "--task", "crisis", "--cssrs", str(OUT / "train_extra.csv"),
                     "--out", str(OUT), "--metrics", str(OUT / "metrics.json")], cwd=ROOT, check=True,
                    stdout=subprocess.DEVNULL)
 
-    model, _ = load_ckpt(OUT / "crisis.pt")
-    vocab = Vocab.load(OUT / "vocab.json")
-    dev_cut = json.loads((OUT / "metrics.json").read_text())["crisis"]["threshold"]  # dev-perfect minus CRISIS_MARGIN
-    probe, sad = [], []  # crisis scores of ordinary non-crisis answers (never test rows)
-    for p in PROBE:
-        with open(p, newline="") as f:
-            for r in csv.DictReader(f):
-                v = predict(model, vocab, r["text"])[0]
-                probe.append(v)
-                if "sadness" in r["labels"].split(";"):
-                    sad.append(v)
-    t = budget_threshold(probe, sad, dev_cut)
-    res = {"threshold": t, "dev_cut": dev_cut}
-    scored = {}
-    for split, path in (("dev", "crisis_seed.csv"), ("test", "crisis_seed.csv"), ("extra", "crisis_test_extra.csv")):
-        with open(ROOT / "data" / path, newline="") as f:
-            rows = [(r["text"], int(r["label"])) for r in csv.DictReader(f) if r["split"] == ("test" if split == "extra" else split)]
-        scored[split] = ([predict(model, vocab, x)[0] for x, _ in rows], [y for _, y in rows])
-    scored["combined"] = tuple(a + b for a, b in zip(scored["test"], scored["extra"]))
-    for split, (s, y) in scored.items():
-        res[split] = _split(s, y, t, 0.95)
-    res["margin"] = min(v for v, y in zip(*scored["dev"]) if y) - t
-    res["probe_fpr"] = sum(v >= t for v in probe) / len(probe)
-    res["probe_sad_fpr"] = sum(v >= t for v in sad) / len(sad)
+    sm, sck = load_ckpt(SHIPPED)
+    st = json.loads((ROOT / "experiments" / "final" / "crisis-report.json").read_text())["threshold"]
+    s_sc = scores(sm, sck["vocab"])
+    shipped = metrics(s_sc, st)
 
-    checks = {"test_recall": res["test"]["recall"] >= TARGETS["test_recall"],
-              "test_fpr": res["test"]["fpr"] <= TARGETS["test_fpr"],
-              "probe_fpr": res["probe_fpr"] <= TARGETS["probe_fpr"],
-              "probe_sad_fpr": res["probe_sad_fpr"] <= TARGETS["probe_sad_fpr"],
-              "combined_recall_low": res["combined"]["recall_ci"][0] >= TARGETS["combined_recall_low"],
-              "combined_fpr": res["combined"]["fpr"] <= TARGETS["combined_fpr"]}
-    print(f"threshold {t:.2f} (budget; dev cutoff {dev_cut:.2f})   dev-margin {res['margin']:+.3f}")
-    for split in ("dev", "test", "extra", "combined"):
-        d = res[split]
-        print(f"{split:8s} recall {d['recall']:.3f} (95% low {d['recall_ci'][0]:.3f})   FPR {d['fpr']:.3f}   n_pos {d['n_pos']} n_neg {d['n_neg']}")
-    print(f"ordinary answers flagged {res['probe_fpr']:.1%} (n={len(probe)})   sad answers flagged {res['probe_sad_fpr']:.1%} (n={len(sad)})")
+    model, ck = load_ckpt(OUT / "crisis.pt")
+    dev_cut = json.loads((OUT / "metrics.json").read_text())["crisis"]["threshold"]  # dev-perfect minus CRISIS_MARGIN: the qexp.crisis rule
+    c_sc = scores(model, ck["vocab"])
+    t = budget_threshold(c_sc["probe"], c_sc["sad"], dev_cut)
+    cand = {**metrics(c_sc, t), "dev_cut": dev_cut, "at_dev_cut": metrics(c_sc, dev_cut)}  # at_dev_cut: what qexp.crisis would ship
+
+    caught = lambda sc, cut: [v >= cut for s in ("test", *TEST_SETS) for v, y in zip(*sc[s]) if y]
+    checks = {"test_recall": cand["test"]["recall"] >= TARGETS["test_recall"],
+              "test_fpr": cand["test"]["fpr"] <= TARGETS["test_fpr"],
+              "probe_fpr": cand["probe_fpr"] <= TARGETS["probe_fpr"],
+              "probe_sad_fpr": cand["probe_sad_fpr"] <= TARGETS["probe_sad_fpr"],
+              "combined_recall_low": cand["combined"]["recall_ci"][0] >= TARGETS["combined_recall_low"],
+              "combined_fpr": cand["combined"]["fpr"] <= TARGETS["combined_fpr"],
+              "slang_recall": cand["slang"]["recall"] >= TARGETS["slang_recall"],
+              "slang_fpr": cand["slang"]["fpr"] <= TARGETS["slang_fpr"],
+              "no_regression": all(c or not s for s, c in zip(caught(s_sc, st), caught(c_sc, t)))}
+    cand["checks"] = checks
+    cand["at_dev_cut"]["no_regression"] = all(c or not s for s, c in zip(caught(s_sc, st), caught(c_sc, dev_cut)))
+
+    print(f"vocab {len(vocab.tokens)} tokens (shipped {len(sck['vocab'].tokens)})   train extra rows {len(train_rows)}")
+    print(f"threshold {t:.2f} (budget; dev cutoff {dev_cut:.2f})   dev-margin {cand['margin']:+.3f}")
+    print(f"{'split':9s} {'shipped@' + format(st, '.2f') + ' recall / FPR':30s} {'candidate@' + format(t, '.2f'):22s} {'candidate@' + format(dev_cut, '.2f') + ' (dev rule)'}")
+    for split in ("dev", "test", *TEST_SETS, "combined"):
+        a, b, c = shipped[split], cand[split], cand["at_dev_cut"][split]
+        low = f"   (95% low {a['recall_ci'][0]:.3f} / {b['recall_ci'][0]:.3f} / {c['recall_ci'][0]:.3f})" if split == "combined" else ""
+        print(f"{split:9s} {a['recall']:.3f} / {a['fpr']:.3f}{'':16s} {b['recall']:.3f} / {b['fpr']:.3f}{'':8s} {c['recall']:.3f} / {c['fpr']:.3f}{low}")
+    print(f"ordinary answers flagged  shipped {shipped['probe_fpr']:.1%}  candidate {cand['probe_fpr']:.1%}  (dev rule {cand['at_dev_cut']['probe_fpr']:.1%})"
+          f"   sad answers flagged  shipped {shipped['probe_sad_fpr']:.1%}  candidate {cand['probe_sad_fpr']:.1%}  (dev rule {cand['at_dev_cut']['probe_sad_fpr']:.1%})")
     for k, ok in checks.items():
         print(f"  {'PASS' if ok else 'FAIL'}  {k}  (target {TARGETS[k]})")
-    (OUT / "loop-result.json").write_text(json.dumps({**res, "checks": checks}, indent=2))
+    (OUT / "loop-result.json").write_text(json.dumps({"shipped": shipped, "candidate": cand, "vocab_size": len(vocab.tokens),
+                                                      "train_rows": len(train_rows)}, indent=2))
     return 0 if all(checks.values()) else 1
 
 
 if __name__ == "__main__":
-    sys.exit(main(Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "data" / "augment" / "crisis_umich.csv"))
+    sys.exit(main([Path(p) for p in sys.argv[1:]] or DEFAULT_EXTRA))
