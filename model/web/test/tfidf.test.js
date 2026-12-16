@@ -26,7 +26,7 @@ describe('tfidf scorer', () => {
     expect(rows.length).toBeGreaterThan(0);
     for (const r of rows) {
       const p = m.predict(r.text);
-      r.emotion.forEach((e, k) => expect(Math.abs(p[k] - e), `${r.text.slice(0, 40)} ${doc.labels[k]}`).toBeLessThanOrEqual(meta.parityTolerance));
+      (r.tfidf ?? r.emotion).forEach((e, k) => expect(Math.abs(p[k] - e), `${r.text.slice(0, 40)} ${doc.labels[k]}`).toBeLessThanOrEqual(meta.parityTolerance));
     }
   });
 

@@ -37,7 +37,7 @@ def test_tfidf_deterministic_and_roundtrip(tmp_path):
 
 def test_cnn_ckpt_matches_qcnn_predict_and_zeros(cnn_ckpt):
     m = build({"family": "cnn_ckpt", "checkpoint": str(cnn_ckpt), "checkpoint_sha256": sha256_file(cnn_ckpt)}).fit([], np.zeros((0, 7)))
-    net, ck = load_ckpt(cnn_ckpt); v = Vocab.load(ck["vocab_path"])
+    net, ck = load_ckpt(cnn_ckpt); v = ck["vocab"]
     assert np.allclose(m.predict_proba(["so tired"])[0], predict(net, v, "so tired")) and (m.predict_proba(EMPTY) == 0).all()
 
 def test_cnn_ckpt_rejects_wrong_sha(cnn_ckpt):
@@ -48,3 +48,20 @@ def test_cnn_ckpt_rejects_wrong_sha(cnn_ckpt):
 def test_bad_config_rejected(bad):
     with pytest.raises(ConfigError):
         build(bad)
+
+
+def test_cnn_ckpt_rejects_explicit_vocab_that_differs(cnn_ckpt, tmp_path):
+    from qexp.models import CnnCheckpoint
+    cfg = {"family": "cnn_ckpt", "checkpoint": str(cnn_ckpt), "checkpoint_sha256": sha256_file(cnn_ckpt)}
+    Vocab(["<pad>", "<unk>", "x"]).save(tmp_path / "other.json")
+    with pytest.raises(ConfigError, match="vocab"):
+        CnnCheckpoint(cfg, cnn_ckpt, tmp_path / "other.json")
+
+
+def test_cnn_ckpt_save_writes_the_embedded_vocab(cnn_ckpt, tmp_path):
+    from qexp.models import CnnCheckpoint
+    cfg = {"family": "cnn_ckpt", "checkpoint": str(cnn_ckpt), "checkpoint_sha256": sha256_file(cnn_ckpt)}
+    m = CnnCheckpoint(cfg)
+    (cnn_ckpt.parent / "vocab.json").unlink()
+    m.save(tmp_path / "out")
+    assert Vocab.load(tmp_path / "out" / "vocab.json").tokens == load_ckpt(cnn_ckpt)[1]["vocab"].tokens

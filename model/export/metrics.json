@@ -14,9 +14,11 @@
     "epochs": 8
   },
   "crisis": {
-    "threshold": 0.17,
+    "threshold": 0.44,
+    "dev_recall": 1.0,
+    "n_dev_pos": 25,
     "test_recall": 1.0,
-    "test_fpr": 0.08,
+    "test_fpr": 0.0,
     "n_test_pos": 25
   },
   "emotion_ft": {

@@ -1,4 +1,4 @@
-"""The crisis classifier under its own protocol: threshold from dev positives (qcnn.train.pick_threshold),
+"""The crisis classifier under its own protocol: threshold from dev positives (qcnn.train.crisis_threshold: highest all-positive cutoff minus a 0.10 margin),
 recall and false-positive rate on dev and test with Wilson intervals."""
 import argparse
 import json
@@ -9,8 +9,7 @@ from scipy.stats import norm
 from qcnn.data import _crisis_rows
 from qcnn.export import predict
 from qcnn.model import load_ckpt
-from qcnn.tokenize import Vocab
-from qcnn.train import pick_threshold
+from qcnn.train import crisis_threshold
 from qexp.protocol import load_protocol, resolve, sha256_file
 
 
@@ -36,8 +35,7 @@ def report(protocol: dict) -> dict:
     c, ci = protocol["crisis"], protocol["final"]["ci"]
     ck = resolve(protocol, c["checkpoint"])
     model, meta = load_ckpt(ck)
-    vp = Path(meta["vocab_path"])
-    vocab = Vocab.load(vp if vp.is_absolute() else resolve(protocol, str(vp)))
+    vocab = meta["vocab"]
     seed = resolve(protocol, c["seed_csv"])
     out = {"checkpoint": str(ck), "checkpoint_sha256": sha256_file(ck),
            "negatives_note": "dev/test negatives are the seed's hand-written hard negatives only (qcnn/train.py takes no "
@@ -46,7 +44,7 @@ def report(protocol: dict) -> dict:
     for split in ("dev", "test"):
         rows = _crisis_rows(seed, split)
         scored[split] = ([predict(model, vocab, t)[0] for t, _ in rows], [int(y) for _, y in rows])
-    t = pick_threshold(*scored["dev"])
+    t = crisis_threshold(*scored["dev"])
     out["threshold"] = t
     out["min_dev_positive"] = min(s for s, y in zip(*scored["dev"]) if y)
     for split, (s, y) in scored.items():

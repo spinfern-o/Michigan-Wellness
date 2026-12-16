@@ -121,11 +121,12 @@ class CnnCheckpoint:
         got = sha256_file(self.ckpt)
         if got != cfg["checkpoint_sha256"]:
             raise ConfigError(f"cnn_ckpt: {self.ckpt} sha256 {got} != configured {cfg['checkpoint_sha256']}")
-        self.net, ck = load_ckpt(self.ckpt)
+        self.net, ck = load_ckpt(self.ckpt, vocab)
         if ck["labels"] != LABELS:
             raise ConfigError(f"cnn_ckpt: label order {ck['labels']} != {LABELS}")
-        self.vocab_path = Path(vocab or ck["vocab_path"])
-        self.vocab = Vocab.load(self.vocab_path)
+        self.vocab = ck["vocab"]
+        if vocab is not None and Vocab.load(vocab).tokens != self.vocab.tokens:
+            raise ConfigError(f"cnn_ckpt: vocab {vocab} differs from the one embedded in {self.ckpt}")
 
     def fit(self, texts: list[str], y: np.ndarray) -> "CnnCheckpoint":
         return self
@@ -137,7 +138,7 @@ class CnnCheckpoint:
         d = Path(d)
         meta = _write_meta(d, self.family, self.cfg)
         shutil.copy2(self.ckpt, d / "emotion.pt")
-        shutil.copy2(self.vocab_path, d / "vocab.json")
+        self.vocab.save(d / "vocab.json")  # frozen candidates keep the file: legacy checkpoints need it to load
         return [meta, d / "emotion.pt", d / "vocab.json"]
 
     @classmethod

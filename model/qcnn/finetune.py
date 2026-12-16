@@ -6,7 +6,6 @@ import torch
 
 from qcnn.data import load_emotion_seed
 from qcnn.model import load_ckpt, save_ckpt
-from qcnn.tokenize import Vocab
 from qcnn.train import _predict, _tensors, fit, macro_f1
 
 
@@ -18,10 +17,10 @@ def finetune(ckpt_in: Path, seed_csv: Path, ckpt_out: Path, device: str | None =
             raise SystemExit(f"{Path(seed_csv).name} has no {s} rows; nothing to fine-tune on")
     torch.manual_seed(13)
     model, ck = load_ckpt(ckpt_in)
-    vocab = Vocab.load(ck["vocab_path"])
+    vocab = ck["vocab"]
     tr, dv = (_tensors(rows[s], vocab) for s in ("train", "dev"))
     res = fit(model, tr, dv, lr=1e-4, epochs=5, patience=2, monitor="macro_f1", device=device)
-    save_ckpt(model, ckpt_out, ck["labels"], ck["vocab_path"])
+    save_ckpt(model, ckpt_out, ck["labels"], ck["vocab_path"], vocab)
     out = {"best_dev": res["best"], "epochs": res["epochs"]}
     if rows["test"]:
         te = _tensors(rows["test"], vocab)

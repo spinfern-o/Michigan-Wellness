@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -50,7 +52,7 @@ def test_analyzer_cases_match_sklearn(tfidf_model):
     assert rows[1]["char"][:4] == [" 🙂", "🙂 ", " 🙂 ", " a"]   # a padded word shorter than n counts once
 
 
-BUNDLE_FILES = {"emotion-tfidf.json", "crisis.onnx", "vocab.json", "meta.json", "parity.json", "analyzer.json"}
+BUNDLE_FILES = {"emotion-tfidf.json", "crisis.onnx", "meta.json", "parity.json", "analyzer.json"}
 
 
 @pytest.fixture
@@ -80,8 +82,15 @@ def test_bundle_refuses_oversize(tfidf_model, tmp_path, fixture_protocol):
     from qexp.browser import FIXTURE_CNN, write_bundle
     fixture_protocol["browser"]["max_emotion_mb"] = 0.001
     with pytest.raises(ValueError, match="max_emotion_mb"):
-        write_bundle(tfidf_model, tmp_path / "b", FIXTURE_CNN / "crisis.onnx", FIXTURE_CNN / "vocab.json", 0.5, "t",
+        write_bundle(tfidf_model, tmp_path / "b", FIXTURE_CNN / "crisis.onnx", 0.5, "t",
                      fixture_protocol, PARITY_TEXTS)
+
+
+def test_write_bundle_rejects_crisis_onnx_without_vocab(tfidf_model, tmp_path, fixture_protocol):
+    from qexp.browser import FIXTURE_CNN, write_bundle
+    with pytest.raises(ValueError, match="no embedded vocab"):
+        write_bundle(tfidf_model, tmp_path / "b", FIXTURE_CNN / "emotion.onnx", 0.5, "t", fixture_protocol, PARITY_TEXTS)
+    assert not (tmp_path / "b").exists()
 
 
 def test_bundle_requires_crisis_report(fixture_protocol):
@@ -157,8 +166,118 @@ def test_bundle_removes_stale_cnn_emotion_model(tfidf_model, tmp_path, fixture_p
     from qexp.browser import FIXTURE_CNN, write_bundle
     out = tmp_path / "b"
     out.mkdir()
-    (out / "emotion.onnx").write_bytes(b"stale CNN from python -m qcnn.export")
+    stale = ("emotion.onnx", "emotion-encoder.onnx", "encoder-vocab.json", "encoder-cases.json", "vocab.json")  # CNN export, older t75 bundle
+    for f in stale:
+        (out / f).write_bytes(b"stale")
     (out / "notes.txt").write_text("someone else's file")
-    hashes = write_bundle(tfidf_model, out, FIXTURE_CNN / "crisis.onnx", FIXTURE_CNN / "vocab.json", 0.5, "t",
+    hashes = write_bundle(tfidf_model, out, FIXTURE_CNN / "crisis.onnx", 0.5, "t",
                           fixture_protocol, PARITY_TEXTS)
-    assert not (out / "emotion.onnx").exists() and set(hashes) == BUNDLE_FILES and (out / "notes.txt").exists()
+    assert not any((out / f).exists() for f in stale) and set(hashes) == BUNDLE_FILES and (out / "notes.txt").exists()
+
+
+# --- encoder (cand-t75 member1) export: a tiny random BERT over the real 30,522-token vocab ---
+
+@pytest.fixture(scope="module")
+def tiny_encoder():
+    from qexp.browser import encoder_tokenizer, hf_encode, tiny_encoder_member
+    tok = encoder_tokenizer()
+    bert, member = tiny_encoder_member(encode := hf_encode(tok))
+    return bert, member, encode, tok
+
+
+def test_score_encoder_matches_torch(tiny_encoder, tmp_path):
+    import torch
+    from qexp.browser import EncoderHead, export_encoder, score_encoder
+    bert, member, encode, _ = tiny_encoder
+    export_encoder(bert, member, tmp_path / "e.onnx")
+    from qcnn.tokenize import tokenize
+    texts = [t for t in PARITY_TEXTS + ANALYZER_CASES if tokenize(t)]
+    wrap = EncoderHead(bert, member.clf).eval()
+    with torch.no_grad():
+        want = np.array([wrap(torch.tensor([encode(t)])).numpy()[0] for t in texts])
+    assert np.abs(score_encoder(tmp_path / "e.onnx", encode, texts) - want).max() < 1e-6
+
+
+def test_score_encoder_no_token_rows_zero(tiny_encoder, tmp_path):
+    from qexp.browser import export_encoder, score_encoder
+    bert, member, encode, _ = tiny_encoder
+    export_encoder(bert, member, tmp_path / "e.onnx")
+    assert (score_encoder(tmp_path / "e.onnx", encode, ["", "   ", "🙂🙂"]) == 0).all()
+
+
+def test_encode_truncates_to_256(tiny_encoder):
+    ids = tiny_encoder[2]("so tired after the exam " * 1000)
+    assert len(ids) == 256 and ids[0] == 101 and ids[-1] == 102
+
+
+def test_export_encoder_rejects_non_encoder_lr(tiny_encoder, tfidf_model, tmp_path):
+    from qexp.browser import export_encoder
+    with pytest.raises(ValueError, match="encoder_lr"):
+        export_encoder(tiny_encoder[0], tfidf_model, tmp_path / "e.onnx")
+
+
+ENCODER_FILES = {"emotion-tfidf.json", "emotion-encoder.onnx", "encoder-vocab.json", "encoder-cases.json",
+                 "crisis.onnx", "meta.json", "parity.json", "analyzer.json"}
+
+
+@pytest.fixture(scope="module")
+def encoder_fixture_dir(tmp_path_factory):
+    from qexp.browser import fixture_bundle_encoder
+    from qexp.protocol import load_protocol
+    out = tmp_path_factory.mktemp("enc") / "b"
+    fixture_bundle_encoder(out, load_protocol())
+    return out
+
+
+def test_encoder_fixture_bundle_files(encoder_fixture_dir):
+    import json
+    d = encoder_fixture_dir
+    assert {p.name for p in d.iterdir()} == ENCODER_FILES
+    meta = json.loads((d / "meta.json").read_text())
+    assert meta["emotion"] == {"type": "tfidf_encoder", "file": "emotion-tfidf.json", "encoder": "emotion-encoder.onnx",
+                               "vocab": "encoder-vocab.json", "weights": [0.5, 0.5], "maxTokens": 256}
+    rows = json.loads((d / "parity.json").read_text())
+    assert len(rows) == len(PARITY_TEXTS + ANALYZER_CASES) and all(len(r["tfidf"]) == 7 and len(r["emotion"]) == 7 for r in rows)
+    assert len(json.loads((d / "encoder-vocab.json").read_text())) == 30522
+
+
+def _ensemble(members):
+    from qexp.models import Ensemble
+    cfg = {"family": "ensemble", "members": ["a", "b"], "weights": [0.5, 0.5], "member_configs": [m.cfg for m in members]}
+    return Ensemble(cfg, members)
+
+
+def test_bundle_rejects_other_ensembles(tfidf_model, tiny_encoder, tmp_path, fixture_protocol):
+    from qexp.browser import FIXTURE_CNN, write_bundle
+    with pytest.raises(ValueError, match="tfidf_lr, encoder_lr"):
+        write_bundle(_ensemble([tfidf_model, tfidf_model]), tmp_path / "b", FIXTURE_CNN / "crisis.onnx", 0.5, "t",
+                     fixture_protocol, PARITY_TEXTS, encoder=(tiny_encoder[0], tiny_encoder[3]))
+
+
+def test_bundle_refuses_oversize_encoder(tfidf_model, tiny_encoder, tmp_path, fixture_protocol):
+    from qexp.browser import FIXTURE_CNN, write_bundle
+    fixture_protocol["browser"]["max_encoder_mb"] = 0.001
+    with pytest.raises(ValueError, match="max_encoder_mb"):
+        write_bundle(_ensemble([tfidf_model, tiny_encoder[1]]), tmp_path / "b", FIXTURE_CNN / "crisis.onnx",
+                     0.5, "t", fixture_protocol, PARITY_TEXTS, encoder=(tiny_encoder[0], tiny_encoder[3]))
+    assert not (tmp_path / "b").exists()
+
+
+def test_encoder_bundle_removes_stale_emotion_files(tfidf_model, tiny_encoder, tmp_path, fixture_protocol):
+    from qexp.browser import FIXTURE_CNN, write_bundle
+    out = tmp_path / "b"
+    out.mkdir()
+    (out / "emotion.onnx").write_bytes(b"stale CNN")
+    hashes = write_bundle(_ensemble([tfidf_model, tiny_encoder[1]]), out, FIXTURE_CNN / "crisis.onnx", 0.5, "t",
+                          fixture_protocol, PARITY_TEXTS, encoder=(tiny_encoder[0], tiny_encoder[3]))
+    assert not (out / "emotion.onnx").exists() and set(hashes) == ENCODER_FILES
+
+
+def test_no_onnx_file_carries_local_paths(encoder_fixture_dir):
+    from qexp.browser import HERE
+    home, repo = str(Path.home()).encode(), str(HERE).encode()
+    files = [*encoder_fixture_dir.glob("*.onnx"), *(HERE / "web" / "test").rglob("*.onnx"), *(HERE / "web" / "public").glob("*.onnx")]
+    assert len(files) >= 7
+    for f in files:
+        b = f.read_bytes()
+        assert b"/Users/" not in b and home not in b and repo not in b, f

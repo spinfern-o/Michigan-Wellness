@@ -1,5 +1,6 @@
-"""Run a frozen tfidf_lr model in the browser: export it to JSON, score that JSON in Python exactly as
-web/src/tfidf.js does, and write the deploy bundle and parity fixtures."""
+"""Run a frozen tfidf_lr model, or a [tfidf_lr, encoder_lr] ensemble, in the browser: export the tf-idf member to
+JSON (scored in Python exactly as web/src/tfidf.js does) and the encoder member to one ONNX graph, and write the
+deploy bundle and parity fixtures."""
 import argparse
 import json
 import math
@@ -7,17 +8,19 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
 from collections import Counter
 from datetime import date, datetime, timezone
 from pathlib import Path
 
 import numpy as np
+import torch
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import FeatureUnion
 
 from qcnn.data import LABELS, load_emotion_seed
-from qcnn.export import MAX_LEN, PARITY_TEXTS, _to_onnx
+from qcnn.export import MAX_LEN, PARITY_TEXTS, _to_onnx, finish_onnx, onnx_vocab
 from qcnn.model import load_ckpt
 from qcnn.tokenize import Vocab, tokenize
 from qexp.protocol import load_protocol, resolve, sha256_file
@@ -25,8 +28,13 @@ from qexp.protocol import load_protocol, resolve, sha256_file
 HERE = Path(__file__).resolve().parent.parent
 FIXTURE_CNN = HERE / "web" / "test" / "fixtures"            # tiny CNN bundle the JS tests already use (crisis side)
 FIXTURE_TFIDF = HERE / "web" / "test" / "fixtures-tfidf"    # tiny TF-IDF bundle written by fixture_bundle
+FIXTURE_ENCODER = HERE / "web" / "test" / "fixtures-encoder"  # tiny tf-idf + random-BERT bundle written by fixture_bundle_encoder
 FIXTURE_SEED = HERE / "tests" / "fixtures" / "umich_emotion_seed.csv"
 EMOTION_FILE = "emotion-tfidf.json"
+ENCODER_FILE, ENCODER_VOCAB, ENCODER_CASES = "emotion-encoder.onnx", "encoder-vocab.json", "encoder-cases.json"
+EMOTION_FILES = ("emotion.onnx", EMOTION_FILE, ENCODER_FILE, ENCODER_VOCAB, ENCODER_CASES)  # one bundle ships only its own
+MAX_TOKENS = 256  # sentence-transformers max_seq_length for all-MiniLM-L6-v2 (tokenizer.json says 128; ST overrides it)
+MINILM = ("sentence-transformers/all-MiniLM-L6-v2", "1110a243fdf4706b3f48f1d95db1a4f5529b4d41")  # fixture vocab source
 
 FORMAT = "tfidf_lr/1"
 PY_SPACE = "".join(chr(c) for c in range(0x110000) if chr(c).isspace())  # what str.split() splits on
@@ -38,6 +46,13 @@ ANALYZER_CASES = ["I’m fine, really — fine.", "DON'T   stop\t\tnow\n\nplease
                   "ΟΔΥΣΣΕΥΣ ΣΟΦΟΣ", "İstanbul IŞIK", "x² + y² = 10_000", "🙂🙂 happy 😢", "a b c d e", "日本語のテキスト",
                   " non breaking space", "﻿bom start", "sep\x1cfile\x1dgroup", "tab\tand line",
                   "xq 0v xj", "so tired after the exam " * 1000]
+# WordPiece edge cases for web/src/wordpiece.js (encoder-cases.json): controls, CJK, accents, punctuation, long words
+WORDPIECE_CASES = ["a\ufeffb", "a\x85b", "a\x0bb\x0cc", "x\u200by", "\u3000wide\u3000space", "\u01c4emo \u01c5", "ß STRASSE",
+                   "ﬁne ﬂow", "ı İ ŉ", "Ⅻ ①②", "你好世界 hi", "한국어 텍스트", "ｈａｌｆ\u3000ｗｉｄｔｈ", "e\u0301 \xe9",
+                   "a$b+c<d=e>f^g`h|i~j", "¿qué? ¡sí!", "“quoted” ‘single’ «guillemets»", "word" * 30, "x" * 101, "x" * 100,
+                   "🙂👍🏽 emoji", "tab\tnew\nline\rcr", "😀", "0xDEADBEEF 3.14 1,000", "\xa0nbsp", "\u2028ls\u2029ps",
+                   "\u092e\u0948\u0902 \u0920\u0940\u0915 \u0939\u0942\u0901", "العربية", "Ελληνικά ΣΟΦΟΣ",
+                   "ab\x00cd\ufffdef", "\U0002070e ext-b cjk", "a\u0300\u0301\u0302", "ﬀ ﬃ", "\u212b \xc5", "İstanbul"]
 
 
 def _blocks(model) -> list[tuple[str, TfidfVectorizer]]:
@@ -118,6 +133,94 @@ def analyzer_cases(model, texts: list[str]) -> list[dict]:
     return [{"text": t, **{name: list(f(t)) for name, f in an.items()}} for t in texts]
 
 
+def _pool(bert, ids):
+    """sentence-transformers mean pooling + L2 norm; for a batch of one without padding the mask is all ones."""
+    h = bert(input_ids=ids, attention_mask=torch.ones_like(ids), token_type_ids=torch.zeros_like(ids)).last_hidden_state
+    return torch.nn.functional.normalize(h.mean(1), dim=-1)
+
+
+class EncoderHead(torch.nn.Module):
+    """ids [1, seq] -> sigmoid(pooled embedding @ W.T + b) [1, 7]: the whole encoder_lr member in one graph."""
+    def __init__(self, bert, head):
+        super().__init__()
+        ests = getattr(head, "estimators_", [])
+        if len(ests) != len(LABELS) or not all(isinstance(e, LogisticRegression) for e in ests):
+            raise ValueError("unsupported encoder head: expected one LogisticRegression per label")
+        self.bert = bert
+        self.W = torch.nn.Parameter(torch.tensor(np.stack([e.coef_[0] for e in ests]), dtype=torch.float32))
+        self.b = torch.nn.Parameter(torch.tensor([e.intercept_[0] for e in ests], dtype=torch.float32))
+
+    def forward(self, ids):
+        return torch.sigmoid(_pool(self.bert, ids) @ self.W.T + self.b)
+
+
+def export_encoder(bert, member, path: Path) -> None:
+    """The encoder_lr member (encoder + pooling + norm + LR heads + sigmoid) as one fp32 ONNX graph: ids -> probs."""
+    if getattr(member, "family", None) != "encoder_lr":
+        raise ValueError(f"unsupported member {getattr(member, 'family', None)!r}: only encoder_lr exports to ONNX")
+    m = EncoderHead(bert.eval(), member.clf).eval()
+    torch.onnx.export(m, (torch.tensor([[101, 1045, 2514, 6517, 102]]),), str(path), input_names=["ids"], output_names=["probs"],
+                      dynamic_shapes=({1: torch.export.Dim("seq", min=2, max=MAX_TOKENS)},), opset_version=18, dynamo=True,
+                      external_data=False, verbose=False)
+    finish_onnx(path)
+
+
+def hf_encode(tokenizer):
+    return lambda t: tokenizer(t, truncation=True, max_length=MAX_TOKENS)["input_ids"]
+
+
+def score_encoder(onnx_path: Path, encode, texts: list[str]) -> np.ndarray:
+    """The reference for the encoder half of classify.js: one text per run, no tokens -> zeros."""
+    import onnxruntime as ort
+    sess = ort.InferenceSession(str(onnx_path))
+    out = np.zeros((len(texts), len(LABELS)))
+    for r, t in enumerate(texts):
+        if tokenize(t):
+            out[r] = sess.run(["probs"], {"ids": np.array([encode(t)], dtype=np.int64)})[0][0]
+    return out
+
+
+def _vocab_list(tokenizer) -> list[str]:
+    v = tokenizer.get_vocab()
+    out = [None] * len(v)
+    for t, i in v.items():
+        out[i] = t
+    assert all(x is not None for x in out) and len(set(out)) == len(out), "tokenizer ids must be 0..n-1 without gaps"
+    return out
+
+
+def encoder_tokenizer():
+    """BertTokenizerFast over the real MiniLM vocab (from the committed fixture, else the offline HF cache)."""
+    from transformers import BertTokenizerFast
+    src = FIXTURE_ENCODER / ENCODER_VOCAB
+    if src.exists():
+        vocab = json.loads(src.read_text())
+    else:
+        from huggingface_hub import try_to_load_from_cache
+        vocab = Path(try_to_load_from_cache(MINILM[0], "vocab.txt", revision=MINILM[1])).read_text(encoding="utf-8").splitlines()
+    with tempfile.TemporaryDirectory() as d:
+        (Path(d) / "vocab.txt").write_text("\n".join(vocab) + "\n", encoding="utf-8")
+        return BertTokenizerFast(str(Path(d) / "vocab.txt"), do_lower_case=True)
+
+
+def tiny_encoder_member(encode):
+    """A seeded random 1-layer BERT (hidden 8) and an encoder_lr member whose head is fit on its embeddings of the seed rows."""
+    from transformers import BertConfig, BertModel
+    from qexp.models import EncoderLinear
+    torch.manual_seed(13)
+    bert = BertModel(BertConfig(vocab_size=30522, hidden_size=8, num_hidden_layers=1, num_attention_heads=1,
+                                intermediate_size=16, max_position_embeddings=MAX_TOKENS)).eval()
+
+    def vectors(texts):
+        with torch.no_grad():
+            return np.array([_pool(bert, torch.tensor([encode(t)]))[0].numpy() for t in texts])
+    member = EncoderLinear({"family": "encoder_lr", "model": "tiny-random-bert", "revision": "seed13", "C": 1.0,
+                            "class_weight": "none", "max_iter": 2000, "seed": 13, "cache_dir": "unused"})
+    member._vectors = vectors  # embeddings from the tiny BERT, never the on-disk cache
+    rows = load_emotion_seed(FIXTURE_SEED, "train")
+    return bert, member.fit([t for t, _ in rows], np.array([y for _, y in rows]) > 0.5)
+
+
 def _opset(onnx_path: Path) -> int:
     import onnx
     return next(o.version for o in onnx.load(str(onnx_path)).opset_import if o.domain == "")
@@ -131,75 +234,126 @@ def _crisis_scores(onnx_path: Path, vocab: Vocab, texts: list[str]) -> list[floa
             for t in texts]
 
 
-def write_bundle(model, out: Path, crisis_onnx: Path, vocab: Path, crisis_threshold: float, version: str,
-                 protocol: dict, parity_texts: list[str]) -> dict[str, str]:
-    """emotion-tfidf.json + crisis.onnx + vocab.json + meta.json + parity.json + analyzer.json; returns {file: sha256}."""
+def write_bundle(model, out: Path, crisis_onnx: Path, crisis_threshold: float, version: str,
+                 protocol: dict, parity_texts: list[str], encoder=None) -> dict[str, str]:
+    """emotion-tfidf.json + crisis.onnx (its vocab embedded) + meta.json + parity.json + analyzer.json, plus emotion-encoder.onnx,
+    encoder-vocab.json and encoder-cases.json for a [tfidf_lr, encoder_lr] ensemble (encoder = (bert, tokenizer));
+    returns {file: sha256}."""
     b, tol = protocol["browser"], protocol["production"]["ship"]["parity_tolerance"]
-    doc = export_tfidf(model, b["decimals"])
+    v = onnx_vocab(crisis_onnx)  # before anything is written: a crisis.onnx without its vocab never ships
+    ens = model.cfg.get("family") == "ensemble"
+    if ens:
+        fams = [getattr(m, "family", None) for m in model.members]
+        if fams != ["tfidf_lr", "encoder_lr"] or encoder is None:
+            raise ValueError(f"unsupported ensemble members {fams}: only [tfidf_lr, encoder_lr] exports, with its encoder")
+    tf = model.members[0] if ens else model
+    doc = export_tfidf(tf, b["decimals"])
     blob = json.dumps(doc, ensure_ascii=False, separators=(",", ":")).encode()
     if len(blob) / 1e6 > b["max_emotion_mb"]:
         raise ValueError(f"{EMOTION_FILE} is {len(blob) / 1e6:.1f} MB > browser.max_emotion_mb {b['max_emotion_mb']}")
     emotion = model.predict_proba(parity_texts)
-    drift = float(np.abs(score_exported(doc, parity_texts) - emotion).max())
-    if drift > tol / 10:  # the rounded export must stay well inside the browser parity tolerance
-        raise ValueError(f"exported model drifts {drift:.2e} from Python, more than parity_tolerance/10 = {tol / 10:.0e}")
-    out = Path(out)
-    out.mkdir(parents=True, exist_ok=True)
-    stale = out / "emotion.onnx"  # left by python -m qcnn.export; a TF-IDF bundle must not ship a second emotion model
-    if stale.exists():
-        stale.unlink()
+    scored = score_exported(doc, parity_texts)
+    with tempfile.TemporaryDirectory() as tmp:
+        written = [EMOTION_FILE, "crisis.onnx", "meta.json", "parity.json", "analyzer.json"]
+        emotion_meta = {"type": "tfidf_lr", "file": EMOTION_FILE}
+        if ens:
+            bert, tokenizer = encoder
+            encode, enc_path = hf_encode(tokenizer), Path(tmp) / ENCODER_FILE
+            export_encoder(bert, model.members[1], enc_path)
+            mb = enc_path.stat().st_size / 1e6
+            if mb > b["max_encoder_mb"]:
+                raise ValueError(f"{ENCODER_FILE} is {mb:.1f} MB > browser.max_encoder_mb {b['max_encoder_mb']}")
+            w = model.cfg["weights"]
+            scored = w[0] * scored + w[1] * score_encoder(enc_path, encode, parity_texts)
+            written += [ENCODER_FILE, ENCODER_VOCAB, ENCODER_CASES]
+            emotion_meta = {"type": "tfidf_encoder", "file": EMOTION_FILE, "encoder": ENCODER_FILE, "vocab": ENCODER_VOCAB,
+                            "weights": list(w), "maxTokens": MAX_TOKENS}
+        drift = float(np.abs(scored - emotion).max())
+        if drift > tol / 10:  # the rounded/exported model must stay well inside the browser parity tolerance
+            raise ValueError(f"exported model drifts {drift:.2e} from Python, more than parity_tolerance/10 = {tol / 10:.0e}")
+        out = Path(out)
+        out.mkdir(parents=True, exist_ok=True)
+        for f in (*EMOTION_FILES, "vocab.json"):  # an older CNN (python -m qcnn.export) or other-engine bundle must not leave a second emotion model or a stale vocab
+            if f not in written and (out / f).exists():
+                (out / f).unlink()
+        if ens:
+            shutil.copyfile(enc_path, out / ENCODER_FILE)
     (out / EMOTION_FILE).write_bytes(blob)
-    for src, name in ((Path(crisis_onnx), "crisis.onnx"), (Path(vocab), "vocab.json")):
-        if src.resolve() != (out / name).resolve():
-            shutil.copyfile(src, out / name)
+    if Path(crisis_onnx).resolve() != (out / "crisis.onnx").resolve():
+        shutil.copyfile(crisis_onnx, out / "crisis.onnx")
     meta = {"labels": list(LABELS), "maxLen": MAX_LEN, "crisisThreshold": crisis_threshold, "version": version,
-            "opset": _opset(out / "crisis.onnx"), "emotion": {"type": "tfidf_lr", "file": EMOTION_FILE}, "parityTolerance": tol}
+            "opset": _opset(out / "crisis.onnx"), "emotion": emotion_meta, "parityTolerance": tol}
     (out / "meta.json").write_text(json.dumps(meta, indent=2))
-    v = Vocab.load(out / "vocab.json")
     crisis = _crisis_scores(out / "crisis.onnx", v, parity_texts)
     parity = [{"text": t, "ids": v.encode(t, MAX_LEN), "emotion": [float(x) for x in e], "crisis": c}
               for t, e, c in zip(parity_texts, emotion, crisis)]
+    if ens:  # the tf-idf member alone, for web/test/tfidf.test.js
+        for r, x in zip(parity, tf.predict_proba(parity_texts)):
+            r["tfidf"] = [float(y) for y in x]
+        (out / ENCODER_VOCAB).write_text(json.dumps(_vocab_list(tokenizer), ensure_ascii=False, separators=(",", ":")))
+        cases = [{"text": t, "ids": encode(t)} for t in dict.fromkeys(WORDPIECE_CASES + parity_texts)]  # HF ids, tests only
+        (out / ENCODER_CASES).write_text(json.dumps(cases, ensure_ascii=False, separators=(",", ":")))
     (out / "parity.json").write_text(json.dumps(parity, indent=1, ensure_ascii=False))
-    (out / "analyzer.json").write_text(json.dumps(analyzer_cases(model, ANALYZER_CASES), indent=1, ensure_ascii=False))
-    written = (EMOTION_FILE, "crisis.onnx", "vocab.json", "meta.json", "parity.json", "analyzer.json")
+    (out / "analyzer.json").write_text(json.dumps(analyzer_cases(tf, ANALYZER_CASES), indent=1, ensure_ascii=False))
     return {f: sha256_file(out / f) for f in written}
 
 
 def bundle(name: str, protocol: dict) -> dict[str, str]:
-    """The deploy bundle for frozen candidate `name` in browser.bundle_dir, with the crisis CNN exported to ONNX."""
+    """The deploy bundle for frozen candidate `name` in browser.bundle_dir, with the crisis CNN exported to ONNX.
+    An encoder_lr member loads its pinned encoder from the HF cache (run with HF_HUB_OFFLINE=1)."""
     from qexp.data import _csv_rows
     from qexp.final import load_frozen
     report = resolve(protocol, protocol["final_dir"]) / "crisis-report.json"
     if not report.exists():
         raise RuntimeError(f"{report} missing: run python -m qexp.crisis first (it sets the crisis threshold)")
     model, _, _ = load_frozen(resolve(protocol, protocol["frozen_dir"]) / name)
+    encoder = None
+    if getattr(getattr(model, "members", [None])[-1], "family", None) == "encoder_lr":
+        from transformers import AutoModel, AutoTokenizer
+        c = model.members[-1].cfg
+        encoder = (AutoModel.from_pretrained(c["model"], revision=c["revision"]).eval(),
+                   AutoTokenizer.from_pretrained(c["model"], revision=c["revision"]))
     net, ck = load_ckpt(resolve(protocol, protocol["crisis"]["checkpoint"]))
-    vp = Path(ck["vocab_path"])
     out = resolve(protocol, protocol["browser"]["bundle_dir"])
     out.mkdir(parents=True, exist_ok=True)
-    _to_onnx(net, out / "crisis.onnx")
+    _to_onnx(net, out / "crisis.onnx", ck["vocab"])
     dev = [t for t, _ in _csv_rows(resolve(protocol, protocol["data"]["dev_csv"]))]
-    return write_bundle(model, out, out / "crisis.onnx", vp if vp.is_absolute() else resolve(protocol, str(vp)),
-                        json.loads(report.read_text())["threshold"], f"{name} {date.today().isoformat()}", protocol,
-                        PARITY_TEXTS + ANALYZER_CASES + dev)
+    return write_bundle(model, out, out / "crisis.onnx", json.loads(report.read_text())["threshold"], f"{name} {date.today().isoformat()}", protocol,
+                        PARITY_TEXTS + ANALYZER_CASES + dev, encoder)
+
+
+def _seed_tfidf(protocol: dict):
+    from qexp.models import build
+    rows = load_emotion_seed(FIXTURE_SEED, "train")
+    cfg = {**protocol["defaults"]["tfidf_lr"], "family": "tfidf_lr", "tokenizer": "sklearn", "features": "word+char", "seed": protocol["seed"]}
+    return build(cfg).fit([t for t, _ in rows], np.array([y for _, y in rows]) > 0.5)
 
 
 def fixture_bundle(out: Path, protocol: dict) -> None:
     """A tiny TF-IDF bundle for the JS tests: trained on the seed fixture, crisis side copied from FIXTURE_CNN."""
-    from qexp.models import build
-    rows = load_emotion_seed(FIXTURE_SEED, "train")
-    cfg = {**protocol["defaults"]["tfidf_lr"], "family": "tfidf_lr", "tokenizer": "sklearn", "features": "word+char", "seed": protocol["seed"]}
-    model = build(cfg).fit([t for t, _ in rows], np.array([y for _, y in rows]) > 0.5)
     threshold = json.loads((FIXTURE_CNN / "meta.json").read_text())["crisisThreshold"]
-    write_bundle(model, out, FIXTURE_CNN / "crisis.onnx", FIXTURE_CNN / "vocab.json", threshold, "fixture-tfidf", protocol,
-                 PARITY_TEXTS + ANALYZER_CASES)
+    write_bundle(_seed_tfidf(protocol), out, FIXTURE_CNN / "crisis.onnx", threshold, "fixture-tfidf",
+                 protocol, PARITY_TEXTS + ANALYZER_CASES)
+
+
+def fixture_bundle_encoder(out: Path, protocol: dict) -> None:
+    """A tiny tf-idf + random-BERT ensemble bundle (real MiniLM vocab) for the JS tests; crisis side from FIXTURE_CNN."""
+    from qexp.models import Ensemble
+    tokenizer = encoder_tokenizer()
+    bert, enc = tiny_encoder_member(hf_encode(tokenizer))
+    tf = _seed_tfidf(protocol)
+    model = Ensemble({"family": "ensemble", "members": ["fixture-tfidf", "fixture-encoder"], "weights": [0.5, 0.5],
+                      "member_configs": [tf.cfg, enc.cfg]}, [tf, enc])
+    threshold = json.loads((FIXTURE_CNN / "meta.json").read_text())["crisisThreshold"]
+    write_bundle(model, out, FIXTURE_CNN / "crisis.onnx", threshold, "fixture-encoder", protocol,
+                 PARITY_TEXTS + ANALYZER_CASES, (bert, tokenizer))
 
 
 def record_parity(name: str, protocol: dict, run=subprocess.run) -> dict:
     """Build the bundle, run the browser parity suites on it, and record browser_parity in final/quiz-effect.json."""
     hashes = bundle(name, protocol)
     out = resolve(protocol, protocol["browser"]["bundle_dir"])
-    r = run(["npx", "vitest", "run", "test/classify.test.js", "test/tfidf.test.js"], cwd=HERE / "web",
+    r = run(["npx", "vitest", "run", "test/classify.test.js", "test/tfidf.test.js", "test/wordpiece.test.js"], cwd=HERE / "web",
             env={**os.environ, "QCNN_BUNDLE_DIR": str(out)}, capture_output=True, text=True)
     parity = out / "parity.json"
     rec = {"status": "pass" if r.returncode == 0 else "fail", "candidate": name,
@@ -232,6 +386,8 @@ def main(argv=None) -> None:
     else:
         fixture_bundle(FIXTURE_TFIDF, p)
         print(FIXTURE_TFIDF)
+        fixture_bundle_encoder(FIXTURE_ENCODER, p)
+        print(FIXTURE_ENCODER)
 
 
 if __name__ == "__main__":

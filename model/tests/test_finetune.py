@@ -26,8 +26,14 @@ def ckpt(tmp_path):
 
 def test_finetune_writes_ckpt_with_same_vocab(ckpt):
     out = ckpt / "out.pt"
+    want = Vocab.load(ckpt / "vocab.json").tokens
+    (ckpt / "vocab.json").rename(ckpt / "moved.json")  # the embedded vocab is used, the file is not re-read
+    finetune(ckpt / "in.pt", SEED, out, device="cpu")
+    assert load_ckpt(out)[1]["vocab"].tokens == want
+    (ckpt / "moved.json").rename(ckpt / "vocab.json")
     finetune(ckpt / "in.pt", SEED, out, device="cpu")
     assert load_ckpt(out)[1]["vocab_path"] == str(ckpt / "vocab.json")
+    assert load_ckpt(out)[1]["vocab"].tokens == Vocab.load(ckpt / "vocab.json").tokens
 
 
 def test_best_dev_matches_saved_ckpt_and_weights_changed(ckpt):

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { tokenize, encode } from '../src/tokenize.js';
+import { onnxMetadata } from '../src/onnxmeta.js';
 
 const fx = (n) => JSON.parse(readFileSync(new URL(`./fixtures/${n}`, import.meta.url), 'utf8'));
 
@@ -15,7 +16,8 @@ describe('tokenize', () => {
     expect(encode(['a', 'a', 'a'], idx, 2).length).toBe(2);
   });
   it('matches Python ids for every parity entry', () => {
-    const idx = new Map(fx('vocab.json').map((t, i) => [t, i]));
+    const vocab = JSON.parse(onnxMetadata(readFileSync(new URL('./fixtures/crisis.onnx', import.meta.url))).vocab);
+    const idx = new Map(vocab.map((t, i) => [t, i]));
     for (const p of fx('parity.json')) {
       expect([...encode(tokenize(p.text), idx, 64)].map(Number), p.text).toEqual(p.ids);
     }

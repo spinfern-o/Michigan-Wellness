@@ -33,6 +33,13 @@ def pick_threshold(scores: list[float], labels: list[int]) -> float:
     raise ValueError("no threshold in 0.01..0.99 gives recall 1.0")
 
 
+CRISIS_MARGIN = 0.10  # safety margin below the lowest-scoring dev positive, for wording the model hasn't seen
+
+
+def crisis_threshold(scores: list[float], labels: list[int]) -> float:
+    return round(max(0.01, pick_threshold(scores, labels) - CRISIS_MARGIN), 2)
+
+
 def fit(model, train, dev, *, lr: float, epochs: int, patience: int,
         monitor: Literal["macro_f1", "bce"], batch: int = 64, device: str | None = None) -> dict:
     """train/dev are (ids LongTensor [N,L], targets FloatTensor [N,K]). Restores the best state."""
@@ -124,7 +131,7 @@ def main(argv=None):
                "best_dev": res["best"], "epochs": res["epochs"]}
     else:
         ds, dy = _predict(model, dv[0])[:, 0].tolist(), [int(v) for v in dv[1][:, 0].tolist()]
-        t = pick_threshold(ds, dy)  # chosen on dev only; test numbers below are measured, not guaranteed
+        t = crisis_threshold(ds, dy)  # chosen on dev only; test numbers below are measured, not guaranteed
         s, y = p[:, 0].tolist(), [int(v) for v in te[1][:, 0].tolist()]
         negs = [v for v, l in zip(s, y) if not l]
         out = {"threshold": t, "dev_recall": sum(v >= t for v, l in zip(ds, dy) if l) / sum(dy), "n_dev_pos": sum(dy),
