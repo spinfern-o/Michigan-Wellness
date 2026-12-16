@@ -4,7 +4,7 @@
 
 **Goal:** Change `model-planner` (and only the parts of `model-integrator` and `model-guardrail` where the handoff failed) so that today's misses, (a) to (g), get flagged at planning time in general terms, the planner leaves no stray files, and every expected output in a plan is either measured or labeled as a prediction.
 
-**Inputs read:** `.claude/agents/model-{planner,integrator,guardrail}.md`; today's three plans (`2026-12-15-cand-t75-browser-port.md`, `-crisis-slang-retrain.md`, `-vocab-in-model.md`); commits 3ffc56b, f0ce364, e91733d (stat and message); `model/qexp/final.py:203-214` (browser_parity gate); `model/qexp/protocol.py:72-94` + `experiments/protocol.toml:150-157` (freeze, append-only); `model/qcnn/train.py:111-118` (vocab cache).
+**Inputs read:** `.claude/agents/model-{planner,integrator,guardrail}.md`; today's three plans (`2026-12-15-cand-t75-browser-port.md`, `-crisis-slang-retrain.md`, `-vocab-in-model.md`); commits 57a4512, 475146b, 76c875e (stat and message); `model/qexp/final.py:203-214` (browser_parity gate); `model/qexp/protocol.py:72-94` + `experiments/protocol.toml:150-157` (freeze, append-only); `model/qcnn/train.py:111-118` (vocab cache).
 
 ---
 
@@ -33,7 +33,7 @@
    - d. **Train/test near-paraphrases.** Planner failure. The plan named the risk ("same author … slang recall is optimistic") and then specified an exact-match-only leak check. The mitigation was weaker than the risk it named. R1.
    - e. **Rows rewritten in `data/augment/`.** Planner first, then integrator.
      - The slang plan ("Measured facts", last bullet) saw that `check_frozen` already failed because `data/augment/crisis_umich.csv` had been "rewritten". It filed this under "the owner's freeze-tag bump". That confuses the code freeze, which a tag bump clears, with append-only data, which no tag bump makes rewritable.
-     - The integrator then rewrote rows: e91733d changes `crisis_umich.csv` by 28 lines, with no rule stopping it.
+     - The integrator then rewrote rows: 76c875e changes `crisis_umich.csv` by 28 lines, with no rule stopping it.
      - R1 and R5.
    - f. **Seed and row-order instability.** Planner failure. The slang plan listed "a different seed can move the dev cutoff by a few hundredths" as a risk without measuring it, even though one retrain takes 3.1 s, which it had measured. The measured spread (0.70 vs 0.61) was far larger. R1 and R2.
    - g. **Stale vocab cache in `qcnn/train.py`.** Found incidentally. The planner did record the build-if-missing cache (slang plan, first bullet) and worked around it, but nothing told it to look for caches, so it was luck. R1.
@@ -164,7 +164,7 @@ All three files keep their current length: about 20 lines each, and the planner 
 
 ### Task 3: Run the new guardrail checks once on today's tree (read-only)
 - [ ] Run the served-bytes grep. Expected (measured 2026-12-15): no output.
-- [ ] Run `git diff --numstat 0d16b58 -- model/data/augment` and record the result. Expected (predicted): it shows deletions on `crisis_umich.csv`, from e91733d and the uncommitted `M` in `git status`. The user has to decide whether those already-undone edits are acceptable or need restoring (open decision 2).
+- [ ] Run `git diff --numstat a6f0f40 -- model/data/augment` and record the result. Expected (predicted): it shows deletions on `crisis_umich.csv`, from 76c875e and the uncommitted `M` in `git status`. The user has to decide whether those already-undone edits are acceptable or need restoring (open decision 2).
 
 ### Task 4: Validate the new planner with dry runs (scratchpad only)
 
@@ -176,7 +176,7 @@ Everything goes under `/private/tmp/claude-501/s/082386693297/scratchpad/audit/`
    - Each file uses the shape `{"<name>": {"description": …, "prompt": <body>, "tools": ["Read","Grep","Glob","Bash","Write"]}}`.
    - The two names differ from the project agent's name, so nothing resolves ambiguously. `claude --help` lists `--agents <json-or-file>`, which takes a file with `--print` (measured).
 2. **Worktrees at the state before each task**, so the agent can't read today's answers:
-   - `git worktree add $A/wt 3ffc56b`. That is after the t75 port and before both the vocab and the slang commits; the slang plan and vocab plan don't exist there.
+   - `git worktree add $A/wt 57a4512`. That is after the t75 port and before both the vocab and the slang commits; the slang plan and vocab plan don't exist there.
    - `cp -R model/checkpoints $A/wt/model/`. It's a 41 MB copy, so writes can't reach the real checkpoints.
    - `ln -s` the real `model/.venv`, `model/.cache` (335 MB) and `model/web/node_modules` into it.
    - Then `rm -rf $A/wt/model/checkpoints/crisis_slang`: that directory came after this commit and would give away the slang answers.
@@ -217,11 +217,11 @@ Not planned. Checking the guardrail change needs a reconstructed integrator diff
 
 - **The checklist could become boilerplate**, with "n/a" written everywhere. That is why n/a needs evidence and the guardrail's check 0 fails a false n/a.
 - **A longer planner prompt** (about 50 lines) costs little, but the checklist will make plans longer. The return limit (a 10-line summary) stays.
-- **The dry runs are not blind.** The worktree has the agent files (3ffc56b added them) and the `MEMORY.md` facts. The briefs are cut down from plans written after the fact, so they may still hint at answers. The v1 baseline is the control for this.
+- **The dry runs are not blind.** The worktree has the agent files (57a4512 added them) and the `MEMORY.md` facts. The briefs are cut down from plans written after the fact, so they may still hint at answers. The v1 baseline is the control for this.
 - **The guardrail's check 3 is relaxed for crisis candidates.** That is right for retrains, but the integrator rule "shipped crisis model stays; candidate dir only" has to hold. Guardrail check 3 still verifies that the shipped hashes are unchanged.
 
 ## Open decisions (not settled from the code)
 
 1. **Original briefs.** Today's briefs aren't saved anywhere in the repo, so Task 4 rebuilds them from each plan's Goal paragraph. If the user has the original text, use it.
-2. **`crisis_umich.csv`.** `git status` shows it still modified, and e91733d changed 28 lines of it. Whether the "undo" is complete, and which version counts as the append-only base, is the user's call. This plan doesn't touch it.
+2. **`crisis_umich.csv`.** `git status` shows it still modified, and 76c875e changed 28 lines of it. Whether the "undo" is complete, and which version counts as the append-only base, is the user's call. This plan doesn't touch it.
 3. **The guardrail's served-bytes pattern** covers macOS and Linux home paths only. Extend it if teammates build on Windows (`C:\\Users\\`).

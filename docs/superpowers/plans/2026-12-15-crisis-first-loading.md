@@ -110,7 +110,7 @@ cd /Users/larrywang/umich-wellness-mproduct/model && .venv/bin/python -c "from q
 ```
 Expected: **predicted**. The first command prints nothing, because no bundle or experiment file is touched. The second raises `RuntimeError: freeze check failed:` and lists exactly `frozen path changed since exp-freeze-3: web/src/classify.js`, `web/test/classify.test.js` and `web/test/route.test.js`. The deciding condition is `protocol.py:85-87` (path not under append_only, regenerated or unfrozen). **Measured** today: `check_frozen ok`.
 
-Owner (not the integrator): commit the change. Set `tag = "exp-freeze-4"` in `model/experiments/protocol.toml [freeze]`, with a comment such as `exp-freeze-4: crisis-first loading`. Commit, then `git tag exp-freeze-4`, as was done for `exp-freeze-3` (`aeaeb4f`, a one-line protocol.toml change). Re-run the second command; **predicted** it then raises nothing.
+Owner (not the integrator): commit the change. Set `tag = "exp-freeze-4"` in `model/experiments/protocol.toml [freeze]`, with a comment such as `exp-freeze-4: crisis-first loading`. Commit, then `git tag exp-freeze-4`, as was done for `exp-freeze-3` (`6d680c9`, a one-line protocol.toml change). Re-run the second command; **predicted** it then raises nothing.
 
 ## Risk checklist
 
