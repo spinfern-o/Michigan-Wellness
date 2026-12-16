@@ -23,6 +23,10 @@ describe('route', () => {
     expect(route(A, R, opts).screen).toBe('results');
     expect(route(A, R, { ...opts, keywordHit: true }).screen).toBe('crisis');
   });
+  test('all-zero emotions rank exactly like a null model (crisis-only classifier)', () => {
+    const rs = [mk('z', { emotions: ['sadness'] }), mk('b', { speed: ['now'] }), mk('a', { emotions: ['fear'] }), mk('c'), mk('y', { emotions: ['joy'] })];
+    expect(route(A, rs, { ...opts, model: { emotions: Z, crisisScore: 0.1 } })).toEqual(route(A, rs, opts));
+  });
   test('something-else goes to browse', () =>
     expect(route({ ...A, q3: 'something-else' }, R, opts)).toEqual({ screen: 'browse', dimension: 'emotional' }));
   test('Q3 match outranks emotion-only match', () => {

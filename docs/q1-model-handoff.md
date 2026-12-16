@@ -1,6 +1,6 @@
 # Q1 model handoff: plugging the emotion and crisis model into the quiz
 
-For whoever builds the quiz's multiple-choice questions (MCQs) and resource list. The model side is finished: the browser now runs candidate `cand-t75` (a tf-idf model and a small sentence encoder, averaged). Its code is frozen at `exp-freeze-3` once the owner tags it. The quiz side needs only what's below.
+For whoever builds the quiz's multiple-choice questions (MCQs) and resource list. The model side is finished: the browser now runs candidate `cand-t75` (a tf-idf model and a small sentence encoder, averaged). Its code is frozen at `exp-freeze-4` once the owner tags it. The quiz side needs only what's below.
 
 ## The seven emotion categories (final)
 
@@ -14,15 +14,21 @@ These are the categories used to redirect students to resources. Spell them exac
 import { createClassifier } from './model/web/src/classify.js';
 import { route } from './model/web/src/route.js';
 
-const clf = await createClassifier();          // loads /model/* once (about 90 MB, see Hosting); resolves null if anything fails
+// When the quiz starts: begin loading, but never await it here.
+let clf = null;
+createClassifier().then((c) => { clf = c; });  // resolves once meta.json and crisis.onnx (about 5.5 MB) load; the emotion model keeps loading in the background; null only if the crisis side fails
+
+// At Q1 submit: use the classifier only if it has already resolved; never block the keyword check or routing on it.
 const out = clf && await clf.classify(q1Text);  // runs in the browser, no network, nothing stored
+const result = route(answers, resources, { keywordHit, model: out ?? null, crisisThreshold: clf?.meta.crisisThreshold });
 // out = { emotions: { anger: 0.03, disgust: 0.01, fear: 0.71, joy: 0.02, sadness: 0.40, surprise: 0.05, neutral: 0.02 },
 //         crisisScore: 0.04 }    or null on failure
 ```
 
 - Each emotion score is a probability from 0 to 1, scored independently, so the seven don't sum to 1.
 - Empty, whitespace-only or emoji-only Q1 text returns all zeros.
-- If `clf` or `out` is `null`, call `route` with `model: null`. The quiz then runs on rules and keywords only.
+- If `clf` or `out` is `null`, call `route` with `model: null`. The quiz then runs on rules and keywords only. This includes a `crisis.onnx` download that is still running or has stalled: the library has no load timeout, so don't `await createClassifier()` on the submit path.
+- Until the emotion model has loaded, or if it fails to load or score (or one call takes over 2 s), `classify()` returns the real `crisisScore` with all seven emotions at 0. `route()` treats that the same as no emotion tie-break, so you need no special case.
 - If you need yes/no per category, for example to log nothing but show a category, the model's tuned cutoff is **0.35**: a category is "present" when its score is ≥ 0.35 (from `model/experiments/frozen/cand-t75/FROZEN.json`; the older cand-t44 used 0.25). `route()` doesn't need the cutoff.
 
 ## What the quiz side provides
@@ -78,7 +84,7 @@ const result = route(answers, resources, { keywordHit, model: out, crisisThresho
 - The page also downloads onnxruntime-web's `ort-wasm-simd-threaded.wasm` (14.8 MB raw, 3.8 MB gzip), so the first visit totals about 94 MB gzip.
 - `parity.json`, `analyzer.json` and `encoder-cases.json` are for tests only; leave them off the server.
 - The encoder is about 83 MB on the first visit. Serve the `.onnx` files with long-lived caching (for example `Cache-Control: public, max-age=31536000, immutable`), and check that the host allows a 90 MB static file. Call `createClassifier()` early, for example when the quiz starts, not when Q1 is submitted.
-- On a slow or failed download `createClassifier()` resolves `null` (with a `console.warn` that names no text or scores). That still means rules and keywords only.
+- `createClassifier()` now resolves as soon as `crisis.onnx` arrives, before the encoder. On a slow or failed encoder download, crisis scoring still works and emotions stay 0 (one `console.warn` that names no text or scores). It resolves `null` only if `meta.json` or `crisis.onnx` fails; then it is rules and keywords only.
 - Cap the Q1 text box at a sensible length, for example 1,000 characters. Very long pastes are slow on phones.
 
 ## Before real students use it

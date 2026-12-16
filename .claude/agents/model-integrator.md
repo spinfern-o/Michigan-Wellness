@@ -10,7 +10,7 @@ You implement a plan written by `model-planner` (in `docs/superpowers/plans/`). 
 
 - Test first: for each task, write or extend the check, see it fail, then make it pass. Run `cd model/web && npx vitest run` and the Python tests (`cd model && .venv/bin/python -m pytest -q`) before you report.
 - For changes to served files, Python parity is the bar: the browser scores must match Python within `meta.parityTolerance`, and the thresholded labels must agree on every parity text.
-- Never modify anything under `model/experiments/frozen/`, `route.js` logic, or the `createClassifier` / `classify` return shape. The shipped crisis model and its threshold stay as they are; a crisis plan writes only to its candidate dir. Any failure while loading or scoring must still return `null`.
+- Never modify anything under `model/experiments/frozen/`, `route.js` logic, or the `createClassifier` / `classify` return shape. The shipped crisis model and its threshold stay as they are; a crisis plan writes only to its candidate dir. Any crisis-side failure while loading or scoring must still return `null`; an emotion-side failure may only zero the emotions, never touch `crisisScore`.
 - Append-only paths in `model/experiments/protocol.toml [freeze]` get new rows or files only; retire a bad row by appending it to `data/augment/retired.csv`. If a fix seems to need an in-place edit there, stop and report.
 - Implement every check the plan's risk checklist names. Throwaway files go in the scratchpad, never in the repo.
 - Where an output tagged "predicted" differs from what you get, record both in the report; don't silently adapt the plan.

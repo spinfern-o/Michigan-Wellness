@@ -26,7 +26,7 @@ The crisis model ships only after CAPS has reviewed its training examples.
 
 ## Hosting
 
-The browser bundle lives in `model/web/public/`, which is gitignored build output. Serve it at `/model/`, or pass custom `loadBytes` / `loadJson` to `createClassifier`. If any file fails to load, `createClassifier` resolves `null` and the quiz falls back to fixed rules plus keywords.
+The browser bundle lives in `model/web/public/`, which is gitignored build output. Serve it at `/model/`, or pass custom `loadBytes` / `loadJson` to `createClassifier`. If `meta.json` or `crisis.onnx` fails to load, `createClassifier` resolves `null` and the quiz falls back to fixed rules plus keywords. If an emotion file fails to load (or emotion scoring fails or takes over 2 s), crisis detection still works and all seven emotions are 0.
 
 - **TF-IDF + encoder emotion model (current, cand-t75):** `HF_HUB_OFFLINE=1 .venv/bin/python -m qexp.browser bundle cand-t75` writes these files. It loads the pinned `sentence-transformers/all-MiniLM-L6-v2` revision from the local Hugging Face cache.
   - `emotion-tfidf.json` (about 4 MB, about 1.2 MB gzipped), the tf-idf member;
