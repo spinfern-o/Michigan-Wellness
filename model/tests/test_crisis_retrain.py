@@ -79,6 +79,15 @@ def test_refuses_a_changed_converted_file(tmp_path):
     assert not (tmp_path / "held").exists()
 
 
+def test_refuses_heldout_dir_equal_to_converted_dir(tmp_path):
+    m = _rt()
+    sha = _write(tmp_path / "conv", _rows())
+    before = (tmp_path / "conv" / "crisis.csv").read_bytes()
+    with pytest.raises(ValueError, match="same directory"):
+        m.main([str(tmp_path / "conv"), str(tmp_path / "conv" / "."), "--expect-sha256", sha, "--out", str(tmp_path / "out")])
+    assert (tmp_path / "conv" / "crisis.csv").read_bytes() == before
+
+
 def test_heldout_file_mode_and_users(tmp_path):
     m = _rt()
     rows = _rows()

@@ -72,10 +72,12 @@ export function crisisVocab(bytes) {
 export function crisisEmoji(bytes, vocab) {
   const raw = onnxMetadata(bytes).emoji;
   if (raw === undefined) return [];
-  const e = JSON.parse(raw);
+  let e = null;
+  try { e = JSON.parse(raw); } catch { /* falls through to the textless malformed error */ }
   const at = new Map(vocab.map((t, i) => [t, i]));
   const pairs = e && typeof e === 'object' && !Array.isArray(e) ? Object.entries(e) : [];
-  const ok = ([k, w]) => k !== '' && k.isWellFormed() && tokenize(k).length === 0
+  // keys are symbols only (So), so a space, '.', ZWJ or NBSP key cannot inject words into every answer
+  const ok = ([k, w]) => k !== '' && k.isWellFormed() && /^\p{So}+$/u.test(k) && tokenize(k).length === 0
     && typeof w === 'string' && /^[a-z0-9']+$/.test(w) && (at.get(w) ?? 0) >= 2;
   if (pairs.length < 1 || pairs.length > 8 || !pairs.every(ok)) throw new Error('crisis.onnx emoji map is malformed');
   return pairs;

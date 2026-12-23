@@ -2,6 +2,7 @@ import argparse
 import json
 import re
 import tempfile
+import unicodedata
 from datetime import date
 from pathlib import Path
 
@@ -75,7 +76,8 @@ def _emoji(raw: str | None, tokens: list[str], path) -> dict[str, str]:
             k.encode("utf-8")  # a lone surrogate cannot be encoded
         except UnicodeEncodeError:
             return False
-        return k != "" and not tokenize(k)
+        # symbols only (So), as in crisisEmoji: a space, ".", ZWJ or NBSP key would add words to every answer
+        return k != "" and all(unicodedata.category(c) == "So" for c in k) and not tokenize(k)
     if not (isinstance(e, dict) and 1 <= len(e) <= 8 and all(
             key_ok(k) and isinstance(w, str) and re.fullmatch(r"[a-z0-9']+", w) and idx.get(w, 0) >= 2 for k, w in e.items())):
         raise ValueError(f"{path}: embedded emoji map is malformed")

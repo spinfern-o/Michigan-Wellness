@@ -181,6 +181,8 @@ def main(argv=None) -> int:
 
     # 1. input: both dirs outside the repo before anything is read or written; pinned converted file
     _outside_repo(protocol, a.heldout)
+    if a.heldout.resolve() == a.converted.resolve():
+        raise ValueError("held-out dir is the same directory as the converted dir; writing it would overwrite the input")
     rows, sha = _read_external(protocol, a.converted)
     if sha != a.expect_sha256:
         sys.exit(f"converted crisis.csv sha256 {sha} != expected {a.expect_sha256}")

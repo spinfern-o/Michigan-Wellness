@@ -153,7 +153,8 @@ def test_emoji_map_predict_and_onnx_round_trip(bundle, tmp_path):
 
 
 BAD_EMOJI = ["[]", "{}", "null", '"x"', '{"💀":"notinvocab"}', '{"a":"skull"}', '{"💀":"Skull"}', '{"💀":7}',
-             '{"\\ud83d":"skull"}', '{"💀":"<unk>"}', "NINE", "not json"]
+             '{"\\ud83d":"skull"}', '{"💀":"<unk>"}', "NINE", "not json",
+             '{" ":"skull"}', '{".":"skull"}', '{"\\u200d":"skull"}', '{"\\u00a0":"skull"}', '{"💀 ":"skull"}']
 
 
 @pytest.mark.parametrize("raw", BAD_EMOJI)

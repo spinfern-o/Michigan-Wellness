@@ -117,7 +117,7 @@ describe.each(DIRS)('classifier %s', (dir) => {
     if (!v.includes('skull')) v[v.length - 1] = 'skull';
     const bad = ['[]', '{}', 'null', '"x"', '{"💀":"notinvocab"}', '{"a":"skull"}', '{"💀":"Skull"}', '{"💀":7}',
       '{"\\ud83d":"skull"}', '{"💀":"<unk>"}', JSON.stringify(Object.fromEntries([...Array(9)].map((_, i) => [String.fromCodePoint(0x1F600 + i), 'skull']))),
-      'not json'];
+      'not json', '{" ":"skull"}', '{".":"skull"}', '{"\\u200d":"skull"}', '{"\\u00a0":"skull"}', '{"💀 ":"skull"}'];
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     for (const raw of bad) {
       const c = await createClassifier({ loadBytes: async (n) => (n === 'crisis.onnx' ? withVocab(cb, JSON.stringify(v), raw) : loadBytes(n)), loadJson });
@@ -125,6 +125,7 @@ describe.each(DIRS)('classifier %s', (dir) => {
     }
     expect(warn).toHaveBeenCalledTimes(bad.length);
     expect(JSON.stringify(warn.mock.calls)).not.toContain('skull');
+    expect(JSON.stringify(warn.mock.calls)).not.toContain('not json');
   });
 
   it('resolves null and warns when crisis.onnx has no embedded vocab', async () => {
