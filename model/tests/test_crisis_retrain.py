@@ -129,10 +129,12 @@ def test_end_to_end_numbers_only(tmp_path):
         gate = json.loads((out / run / "production-gate.json").read_text())
         assert {"crisis_recall", "crisis_fpr", "crisis_probe_flag_rate"} <= set(gate)
         assert res["gate"]["crisis_signoff"] == "blocked" and res["gate"]["crisis_fpr"] == "report"
+    # data-dir paths must never be written; `out` itself may appear when --out is outside the repo
+    leaks = [str(Path.home()).encode()] + [s.encode() for p in (tmp_path / "held", tmp_path / "conv") for s in (str(p), str(p.resolve()))]
     for f in out.rglob("*"):
         if f.is_file() and f.suffix not in (".pt", ".onnx"):
             b = f.read_bytes()
-            assert b"zqmarker" not in b and b"zqUSER" not in b and str(Path.home()).encode() not in b, f
+            assert b"zqmarker" not in b and b"zqUSER" not in b and not any(x in b for x in leaks), f
     for run in ("s13", "s13-shuffled"):
         toks = load_ckpt(out / run / "crisis.pt")[1]["vocab"].tokens
         assert not any("zq" in t for t in toks)
@@ -140,4 +142,4 @@ def test_end_to_end_numbers_only(tmp_path):
     assert not any("zq" in t for t in v.tokens) and v.emoji == m.EMOJI
     assert all(t in v.index for t in m.FORCED)
     raw = (out / "s13" / "crisis.onnx").read_bytes()
-    assert b"zqmarker" not in raw and b"zqUSER" not in raw and str(Path.home()).encode() not in raw
+    assert b"zqmarker" not in raw and b"zqUSER" not in raw and not any(x in raw for x in leaks)
