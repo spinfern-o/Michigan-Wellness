@@ -1,11 +1,12 @@
 # Model agents
 
-Four project agents in `.claude/agents/` handle changes to the quiz's models, training data and browser bundle. Claude Code loads them at session start; an edited definition takes effect in the next session.
+Five project agents in `.claude/agents/` handle changes to the quiz's models, training data and browser bundle. Claude Code loads them at session start; an edited definition takes effect in the next session.
 
 | Agent | Writes | Use for | Not for |
 |---|---|---|---|
 | `model-planner` | one plan in `docs/superpowers/plans/` | any model, data, bundle or format change, before code | teammates' quiz code; verifying finished work |
 | `model-integrator` | code, data, fixtures, `model/web/public/` | carrying out a plan, test-first | work without a plan |
+| `model-security` | nothing | data handling, privacy, licences, trust boundaries and supply chain, after the integrator | planning, fixing or general correctness |
 | `model-guardrail` | nothing | independent PASS/FAIL before anything is committed | planning or fixing |
 | `model-learn` | the lesson's owner (only when asked) | recording a durable lesson after a PASS | one-off facts |
 
@@ -13,9 +14,10 @@ Four project agents in `.claude/agents/` handle changes to the quiz's models, tr
 
 1. **Plan.** `model-planner` measures in the scratchpad, answers the 8-item risk checklist, and writes ordered test-first tasks plus `- [ ]` acceptance criteria. Plan status: `draft`.
 2. **Build.** `model-integrator` follows the plan, ticks the criteria its checks prove, records predicted-vs-actual, and sets status `implemented`. It never edits append-only data in place (retire rows via `data/augment/retired.csv`).
-3. **Verify.** `model-guardrail` reruns everything, checks every ticked criterion and every checklist answer, and attacks the trust boundaries. FAIL goes back to the integrator with the findings; repeat until PASS.
-4. **Learn.** `model-learn` routes what the work taught to code + test, README, handoff doc, protocol or memory.
-5. **Commit and freeze.** The owner reviews and commits. Changes to frozen paths need a new freeze tag: set `[freeze] tag` in `model/experiments/protocol.toml`, commit, then `git tag` that commit (in that order, because `protocol.toml` is itself frozen).
+3. **Secure.** `model-security` checks that no sensitive text entered the repo, a report or an LLM prompt; that licences are respected; and that every new input fails closed.
+4. **Verify.** `model-guardrail` reruns everything, checks every ticked criterion and every checklist answer, and attacks the trust boundaries. FAIL goes back to the integrator with the findings; repeat until PASS.
+5. **Learn.** `model-learn` routes what the work taught to code + test, README, handoff doc, protocol or memory.
+6. **Commit and freeze.** The owner reviews and commits. Changes to frozen paths need a new freeze tag: set `[freeze] tag` in `model/experiments/protocol.toml`, commit, then `git tag` that commit (in that order, because `protocol.toml` is itself frozen).
 
 Promotion of a crisis model is never part of a run: it needs the owner and CAPS.
 

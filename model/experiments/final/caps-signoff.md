@@ -1,0 +1,11 @@
+# CAPS sign-offs; relayed by the project owner on 2026-12-22
+
+# Reddit C-SSRS Suicide Dataset (Gaur et al. 2019) accepted as external crisis test data, with the label mapping in protocol.toml (Indicator excluded).
+# This is not a sign-off of the crisis model: CAPS has not signed off the crisis model.
+accept: reddit-cssrs
+
+# CAPS gate decisions, 2026-12-22, relayed by the project owner:
+# - crisis recall: Wilson lower bound per user on the accepted external split >= 0.80 (C-SSRS psychiatrist pairwise agreement is about 0.79).
+# - crisis FPR on Reddit supportive users is report-only: CAPS accepts crisis false alarms.
+# - new crisis check: at most 10% of ordinary student answers (the probe set) flagged at the report threshold.
+# - emotion: each of the 7 labels' precision point estimate >= 0.85 on the real-student holdout (target 0.90, stretch 0.95).

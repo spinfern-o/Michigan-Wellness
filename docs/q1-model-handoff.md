@@ -5,10 +5,10 @@ For whoever builds the quiz's multiple-choice questions (MCQs), resource list an
 > **Status: demo and testing only. Do not put this model in front of real students yet.**
 >
 > The model is not cleared for students until all of these are done, in this order:
-> 1. **CAPS reviews the crisis training data and vocabulary.** That covers the crisis rows that name a method or place of harm, and their rulings on slang ("kms" said as a joke, a bare "i'm dead", "this exam is killing me"). The open questions are in `model/data/augment/crisis_slang.prompt.md`.
+> 1. **CAPS reviews the crisis training data and vocabulary.** That covers the crisis rows that name a method or place of harm, and their remaining slang questions (playful slang and death idioms, joking or not, are already decided: they count as crisis; CAPS may still edit the idioms row). The open questions are in `model/data/augment/crisis_slang.prompt.md`.
 > 2. **The crisis model is retrained** on the CAPS-approved data, with a vocabulary rebuilt from that data. Today's crisis model reads words like "suicidal" and "kms" as unknown. The retrain waits for step 1; nobody starts it before CAPS answers.
 > 3. **The retrained model passes**: it misses no crisis line the current model catches, across several training runs, on test sentences written by students or the team (not by Claude), and CAPS signs it off.
-> 4. **`cd model && .venv/bin/python -m qexp.final gate` reports `ready: true`.** That also needs the real-student holdout evaluation and the ranking check (see the end of this page).
+> 4. **`cd model && .venv/bin/python -m qexp.final gate` reports `ready: true`.** CAPS's bars (2026-12-22): crisis recall lower bound ≥ 0.80 per user on the Reddit C-SSRS data, at most 10% of ordinary student answers flagged, and each emotion label's precision ≥ 0.85 on real student answers (target 0.90). Crisis false alarms on Reddit supportive users are reported, not gated. That also needs the real-student holdout evaluation and the ranking check (see the end of this page).
 >
 > Until then, the crisis keyword matcher is the crisis safety path, and the model only adds to it.
 
@@ -36,7 +36,7 @@ const result = route(answers, resources, { keywordHit, model: out ?? null, crisi
 // result = { screen: 'crisis' } | { screen: 'browse', dimension } | { screen: 'results', options: [up to 3 resources] }
 ```
 
-- **Loading.** `createClassifier()` resolves once `meta.json` and `crisis.onnx` (about 5.5 MB) have loaded. The emotion model (about 90 MB) keeps loading in the background. It resolves `null` only if the crisis side fails. It has no timeout, so never `await` it on the submit path: if it isn't ready, route with `model: null`.
+- **Loading.** `createClassifier()` resolves once `meta.json` and `crisis.onnx` (about 5.5 MB) have loaded. The emotion model (about 90 MB) keeps loading in the background. It resolves `null` only if the crisis side fails. It has no timeout, so never `await` it on the submit path: if it isn't ready, route with `model: null`. Each `classify()` call scores crisis first, then emotion; if the crisis run takes over 3 seconds, `classify()` resolves `null` (route with `model: null`), so a slow phone never freezes the submit button. A call can take up to about 5 seconds in the worst case (3 s crisis + 2 s emotion).
 - **Emotion not ready or failing.** Until the emotion model has loaded, or if it fails to load or score, or one call takes over 2 seconds, `classify()` returns the real `crisisScore` with all seven emotions at 0. `route()` treats that as no emotion tie-break, so you need no special case.
 - **`null`.** If `clf` or `out` is `null`, call `route` with `model: null`. The quiz then runs on MCQs and keywords only. That is expected and safe.
 - **Scores.** Each emotion score is a probability from 0 to 1, scored independently, so the seven don't sum to 1. Empty, whitespace-only or emoji-only text returns all zeros.
@@ -64,7 +64,19 @@ const result = route(answers, resources, { keywordHit, model: out ?? null, crisi
   emotions: ['sadness', 'fear'] }        // which feelings this resource suits; [] is fine
 ```
 
-**3. `keywordHit`**: `true` when the crisis keyword matcher fires on the Q1 text. The matcher lives in the quiz, not in this repo. **Please add `kms`, `kys`, `unalive` and `sewerslide` to it now:** today's crisis model misses that slang (for example "kms fr" scores 0.28, under the 0.44 cutoff).
+**3. `keywordHit`**: `true` when the crisis keyword matcher fires on the Q1 text. The matcher lives in the quiz, not in this repo.
+
+- **Required: flag playful words and slang about death or self-harm (CAPS ruling, 2026-12-22; "kms" first ruled 2026-12-18).** Set `keywordHit` whenever the Q1 text contains any of these, **including joking uses** ("kms this exam lol", "this class is killing me"). CAPS decided it's better to be safe than sorry.
+
+  | Kind | Words and phrases |
+  |---|---|
+  | Self-harm slang | `kms`, `kys`, `unalive` / `unaliving` / `unalived`, `sewerslide`, `ctb` / `catch the bus`, spelling variants of "kill myself" (`kill my self`, `k!ll myself`) |
+  | Death idioms | `i'm dead` / `im dead`, `killing me`, `want to die` / `wanna die`, `kill me`, `end me` |
+
+  - Match whole words or phrases, ignoring case, with straight and curly apostrophes treated the same (`i’m` = `i'm`). Laughter and emoji never cancel a match: "kms lol" and "i'm dead 💀" still count.
+  - The list was drafted from CAPS's direction ("playful words and slang such as kms"). The idioms row is our reading of that, so CAPS may still edit the list.
+  - Expect frequent crisis screens: idioms like "killing me" and "i'm dead" are common in ordinary answers about exams. That is the accepted trade-off.
+  - The model can't stand in for this list: today's crisis model misses most of this slang (for example "kms fr" scores 0.28, under the 0.44 cutoff).
 
 ## How the redirect works
 
@@ -92,12 +104,13 @@ const result = route(answers, resources, { keywordHit, model: out ?? null, crisi
   | `encoder-vocab.json` | 0.3 MB | 0.12 MB |
 
 - Leave `parity.json`, `analyzer.json` and `encoder-cases.json` off the server; they are for tests.
+- The bundle files are not hash-pinned in the page, so serve `/model/` only from your own origin (no third-party CDN or bucket you don't control), with immutable caching.
 - The page also downloads onnxruntime-web's WebAssembly runtime (about 4–7 MB gzip). The first visit totals about 94 MB; later visits come from cache.
 - Serve the `.onnx` files with long-lived caching (`Cache-Control: public, max-age=31536000, immutable`). Check that your host allows a 90 MB static file, and whether it compresses `.onnx` (some CDNs, including Vercel, don't compress that file type).
 
 ## Before real students use it
 
 See the status box at the top. `qexp.final gate` reporting `ready: true` needs:
-- the CAPS-approved, retrained crisis model, with CAPS sign-off and its recall checks;
-- the real-student holdout evaluation of the emotion model;
+- the CAPS-approved, retrained crisis model, with CAPS sign-off and its recall checks; crisis test data and outside datasets follow `model/experiments/CRISIS_DATA_PROTOCOL.md` (CAPS accepted the Reddit C-SSRS dataset and its label mapping on 2026-12-22, so the gate now measures the crisis model on it: the shipped model flags only 49% of at-risk users and 32% of supportive users, and fails the crisis recall check (lower bound 0.43 against CAPS's 0.80 bar) while passing the ordinary-answer check (1.4% flagged, limit 10%); its false alarms on supportive users are reported only. That is why the keyword matcher stays the crisis safety path. CAPS has not signed off the crisis model itself);
+- the real-student holdout evaluation of the emotion model, where every label's precision must be at least 0.85 (CAPS target 0.90, stretch 0.95);
 - the ranking check, which needs the real resource list plus example quiz answers with the resources a person judges relevant.

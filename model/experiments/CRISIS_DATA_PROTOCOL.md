@@ -1,0 +1,93 @@
+# Crisis data protocol: external crisis test data
+
+How outside crisis datasets are handled, scored and (only with CAPS acceptance) counted toward the production gate. It follows `HOLDOUT_PROTOCOL.md` for anything that touches real text.
+
+## Hard rules for every person and agent
+
+- External data is **test-only**. It never goes into training: never pass it to `qcnn.train --cssrs` (that flag is a generic "extra training CSV").
+- Keep it **outside the repo** (for example `~/data/<source>/`, files mode 600). Both tools below refuse a path inside the repo before reading anything.
+- Never open, `cat`, `head`, sample or print rows. Code that touches the data prints only column names, counts, hashes and aggregate metrics. Unknown labels show as `sha256[:8]`; errors carry row numbers, never cell contents.
+- Never put rows into an LLM prompt, the agent scratchpad or the repo. Only aggregates go into `experiments/final/crisis-report.json`.
+- Read the licence before downloading. Get a U-M IRB determination even for "public" data tied to U-M research.
+- Dataset files and their web previews are never fetched through scrapers, MCP tools or LLM tools. Download only with `curl` straight into `~/data/<source>/`, then check the md5 before anything else reads the file.
+- Report each source separately.
+
+## Where crisis test data can come from
+
+At the CAPS bar of 0.80 (2026-12-22), the gate needs at least 16 crisis positives, all caught, for a 95% Wilson lower bound ≥ 0.80 (73 at the earlier 0.95 bar). Today's team-written test split has 25. CAPS can review and sign off on data without owning any. Sources, best first (URLs checked 2026-12-22; for 3–5 the licence and access terms were not read in full):
+
+1. **Collect it at U-M under an IRB determination** (same population, same question). Students write short Q1-style answers as a character in a vignette, which avoids real disclosures; add team-written rows from people other than the training-data author. IRB: U-M Human Research Protection Program, https://hrpp.umich.edu/resource/criteria-for-irb-approval/ (behavioral studies go to IRB-HSBS through eResearch). Follow `HOLDOUT_PROTOCOL.md` §1. This is the only source that measures what the quiz actually sees.
+2. **Reddit C-SSRS Suicide Dataset** (Gaur et al., 2019), https://zenodo.org/records/2667859, CC BY 4.0. **Accepted by CAPS (2026-12-22)** and counted by the gate; see below.
+3. **UMD Reddit Suicidality Dataset** (CLPsych): UMD secure Enclave, https://enclave.umd.edu/datasets.html, by research application. The data-use agreement may forbid exporting text; the external split here only reads locally and writes numbers.
+4. **SWMH**: https://zenodo.org/records/6476179. Restricted to research use under an agreement.
+5. **Crisis Text Line**: https://www.crisistextline.org/research-hub/. Research partnerships only.
+
+An out-of-domain source counts toward the gate only if CAPS accepts it by name in `experiments/final/caps-signoff.md` **and** the owner lists it in `[production.crisis] accepted_external` in `protocol.toml` (a frozen key: changing it needs a tag bump). Until then its numbers are reported, not counted.
+
+**Sign-off line format.** For each accepted source, `caps-signoff.md` must contain a line that is exactly `accept: <slug>` (for example `accept: reddit-cssrs`), matched as a whole line after trimming spaces. A mention anywhere else ("CAPS does NOT accept reddit-cssrs", a slug inside another word, a commented `# accept: …`) does not count, and the gate blocks.
+
+**Model sign-off line format.** Accepting a dataset is not signing off the crisis model. The `crisis_signoff` gate passes only if `caps-signoff.md` has a whole line `signoff: crisis-model <sha256>`, where `<sha256>` is the `checkpoint_sha256` in `crisis-report.json` (the checkpoint the report scored). Any other text, a missing line, or a line for an older checkpoint (stale hash) keeps it blocked, with a note naming the line it needs. As of 2026-12-22 `caps-signoff.md` holds only `accept: reddit-cssrs`; CAPS has not signed off the crisis model.
+
+**Strict file format.** The file is read as UTF-8 bytes and split on `\n` only, so a lone `\r` is not a line break. Only trailing `\r` and spaces are trimmed; a leading space voids the file, because Markdown shows an indented line as a code example. A file that isn't UTF-8 counts for nothing. Every line must be blank, a `#` comment, `accept: <slug>` or `signoff: crisis-model <64 lowercase hex>`. If any line is anything else (free text, an HTML comment, a code fence, a tab, a U+2028 trick), the whole file counts for nothing: `crisis_signoff` and every accepted source block, with a note giving the bad line numbers. The model sign-off also blocks if `crisis-report.json` is missing, or its `checkpoint_sha256` no longer matches the checkpoint file (retrained but report not rerun). A current sign-off line next to an older, stale one still passes: the exact current line is what counts.
+
+**CAPS gate decisions (2026-12-22, relayed by the owner; recorded as `#` lines in `caps-signoff.md`):** crisis recall = Wilson 95% lower bound per user on the accepted external split ≥ **0.80** (C-SSRS psychiatrists' pairwise agreement is about 0.79, so the bar sits at the label-agreement ceiling); crisis FPR on Reddit supportive users is **report-only** (`crisis_fpr` status `report`, never blocks `ready`; CAPS accepts crisis false alarms); new gating check `crisis_probe_flag_rate`: at most **10%** of ordinary student answers flagged at the report threshold. The probe is the team-written emotion rows `data/umich_emotion_seed.csv` (all splits) + `data/umich_emotion_dev.csv`, the same set as `scripts/crisis_loop.py` `PROBE`, never crisis training; `qexp.crisis` stores `probe` (count, n, rate) in `crisis-report.json`, and a missing value blocks. Emotion: each label's precision point estimate ≥ **0.85** on the real-student independent holdout (CAPS target 0.90, stretch 0.95, reported as info); the synthetic report never counts.
+
+## `crisis.csv` format
+
+`DIR/crisis.csv`, UTF-8, header exactly the columns `text,label,group,source` (any order):
+
+- `label` is `0`, `1` or `exclude` (`exclude`: scored and reported separately, never in recall or FPR).
+- `text` is one post, not empty after strip.
+- `group` is the unit labels belong to (a user). One label per `(source, group)`.
+- `source` matches `^[a-z0-9-]{1,40}$`.
+- No duplicate `(source, group, text)`; at least one positive group.
+
+A malformed file fails with row numbers before anything is written.
+
+## Commands
+
+From `model/`:
+
+```
+PYTHONPATH=. .venv/bin/python scripts/cssrs_to_crisis.py "$HOME/data/reddit-cssrs/500_Reddit_users_posts_labels.csv" "$HOME/data/reddit-cssrs/converted"
+.venv/bin/python -m qexp.crisis --external "$HOME/data/reddit-cssrs/converted"
+.venv/bin/python -m qexp.final gate
+```
+
+`qexp.crisis --external DIR` scores every post with the shipped crisis model at the dev threshold (0.44) and adds an `external` block to `crisis-report.json`: `post` and `group` splits (recall and FPR with 95% Wilson intervals), `excluded`, `share_posts_over_max_len`, `near_dup_train_posts`, `by_source` and `accepted`. Running `qexp.crisis` without `--external` drops the block; with accepted sources the gate then blocks rather than falling back to `test`.
+
+**Per user.** A user (group) is flagged if any of their posts scores at or above the threshold. The gate uses only the per-user numbers. Per-post numbers are a proxy, because labels are per user: not every post of an Ideation user expresses ideation, and posts of one user are not independent.
+
+## Reddit C-SSRS specifics
+
+- **Source.** zenodo.org/records/2667859, file `500_Reddit_users_posts_labels.csv`, 3,622,335 bytes, md5 `be0addddd2bb64129d866ac41b625d04` (pinned in `protocol.toml [crisis.external.reddit-cssrs]`). Header `User,Post,Label`; one row per user; `Post` is a Python-literal list of that user's posts.
+- **Licence:** CC BY 4.0.
+- **Citation:** Gaur, M., Alambo, A., Sain, J. P., Kursuncu, U., Thirunarayan, K., Kavuluru, R., Sheth, A., Welton, R., & Pathak, J. (2019). Knowledge-aware Assessment of Severity of Suicide Risk for Early Intervention. Dataset: https://zenodo.org/records/2667859 (cite as the Zenodo record asks).
+- **IRB:** a U-M IRB determination for using this public dataset is **pending** (the owner is requesting it). Do not present these numbers as research until it is in.
+- **Label mapping (ratified by CAPS, 2026-12-22),** from `protocol.toml`:
+
+  | C-SSRS label | `crisis.csv` label |
+  |---|---|
+  | Supportive | 0 |
+  | Ideation | 1 |
+  | Behavior | 1 |
+  | Attempt | 1 |
+  | Indicator | exclude (reported separately) |
+
+  A change means editing `protocol.toml` and bumping the freeze tag.
+- **Unparseable users are excluded,** counted by label, never guessed at. Treating a raw field as one post would add list-syntax noise and squash many posts into the 64 tokens the model reads. Recovering them needs a later plan done without reading rows.
+
+### Run of 2026-12-22 (shipped `checkpoints/crisis.pt`, threshold 0.44)
+
+Converter counts (users per label, of 500): Supportive 108, Indicator 99, Ideation 171, Behavior 77, Attempt 45. Unparsed (excluded): Supportive 9, Ideation 6, Behavior 4, Attempt 3, Indicator 6 (28 in total). 0 empty posts, 0 within-user duplicates, 0 users left with no posts. Written: 6,745 posts from 472 users. `crisis.csv` sha256 `7593f71c5f6984304ddc7614d5a0e33588f6d8b25192cc1aa747540c91712606`.
+
+| Split | n positive | n negative | Recall (95% CI) | FPR (95% CI) |
+|---|---|---|---|---|
+| Per user (gate unit) | 280 | 99 | 0.486 (0.428–0.544) | 0.323 (0.239–0.420) |
+| Per post (proxy) | 4,230 | 1,265 | 0.068 (0.061–0.076) | 0.049 (0.038–0.062) |
+
+- **Indicator (excluded):** 93 users, 1,250 posts; 30 users (32%) flagged.
+- **64 tokens caveat:** the crisis CNN reads at most 64 tokens (`meta.maxLen`; `qcnn/export.py` `MAX_LEN`), so longer posts are truncated. Measured share of posts over 64 tokens: **36.9%**.
+- **Near-duplicates of crisis training text** (char TF-IDF cosine ≥ 0.6), in `crisis-report.json` `external`: against `crisis_seed.csv` train plus every `data/augment/crisis_*.csv` (961 texts), `near_dup_crisis_train_posts` = **2**; against GoEmotions `train.tsv` (43,410 texts, where crisis training samples its negatives), `near_dup_goemotions_posts` = **249**; either, `near_dup_train_posts` = **250**. (Each pool gets its own TF-IDF fit, so these differ slightly from one fit over both pools, which gave 251.) GoEmotions is also Reddit, and short generic posts reach the cosine bar easily; which posts they are was not checked, because that would mean reading rows. GoEmotions overlaps can only push recall down (training saw them as negatives).
+- **Domain caveat:** adult Reddit posts from 2005–2016-era suicide-related subreddits, not short U-M student answers. These numbers say how the model reads explicit crisis language in long forum posts, not how it performs in the quiz. Supportive users post replies in the same subreddits, full of crisis vocabulary, so one flagged post flags the user: that is the expected source of the high per-user FPR.
+- **Gate (after CAPS acceptance and the CAPS gate decisions, 2026-12-22):** `accepted_external = ["reddit-cssrs"]` and `caps-signoff.md` has `accept: reddit-cssrs`, so `crisis_recall` and `crisis_fpr` come from this per-user split. `crisis_recall` **fails**: lower bound 0.428, needs ≥ 0.80; 144 of 280 at-risk users missed. `crisis_fpr` is 0.323, reported only. `crisis_probe_flag_rate` **passes**: 9 of 634 ordinary student answers flagged (1.4%, needs ≤ 10%). (Before the CAPS gate decisions the recall bar was 0.95 and FPR ≤ 0.05 gated.) `crisis_signoff` stays blocked (no model sign-off line). The team's 25-positive `test` split is no longer used by the gate. Before acceptance, the gate used `test` and noted `external sources reddit-cssrs reported, not counted`.

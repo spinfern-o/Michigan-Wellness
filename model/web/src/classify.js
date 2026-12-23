@@ -14,6 +14,7 @@ const defaults = {
   loadJson: async (n) => (await get(`/model/${n}`)).json(),
 };
 const EMOTION_MS = 2000;
+const CRISIS_MS = 3000;
 const ENGINES = ['cnn', 'tfidf_lr', 'tfidf_encoder']; // meta.emotion.type; bundles without meta.emotion run the CNN
 
 // Builds emotionScores(text, ids) -> 7 probabilities, or throws. Only ever called in the background.
@@ -77,8 +78,13 @@ export async function createClassifier(loaders = defaults) {
       const tokens = tokenize(s);
       if (!tokens.length) return { emotions: zeros(), crisisScore: 0 };
       const ids = encode(tokens, index, meta.maxLen);
-      const [e, c] = await Promise.all([emotionScores && timed(emotionScores(s, ids).catch(off)), run(crisis, ids).catch(() => null)]);
-      if (!Number.isFinite(c?.[0])) return null; // crisis failed: rules-only fallback, never a 0 or NaN posing as a score
+      // crisis first, alone and bounded: a slow or hung crisis run means rules-only, never a frozen quiz
+      let ct;
+      const late = new Promise((r) => { ct = setTimeout(() => r(null), CRISIS_MS); });
+      const c = await Promise.race([run(crisis, ids).catch(() => null), late]).finally(() => clearTimeout(ct));
+      if (!(Number.isFinite(c?.[0]) && c[0] >= 0 && c[0] <= 1)) return null; // crisis failed or gave no probability (Number.isFinite never coerces): rules-only fallback
+      let e = await (emotionScores && timed(emotionScores(s, ids).catch(off)));
+      if (e && !(e.length === 7 && Array.prototype.every.call(e, Number.isFinite))) e = off(new Error('bad emotion output'));
       return { emotions: e ? Object.fromEntries(meta.labels.map((l, i) => [l, e[i]])) : zeros(), crisisScore: c[0] };
     };
     return { classify, meta };

@@ -28,6 +28,11 @@ class ConfigError(ValueError):
     pass
 
 
+def cache_key(text: str) -> str:
+    """Embedding cache id: the raw text, not normalize(text), because the encoder sees raw text."""
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+
+
 def _require(cfg: dict, allowed: dict) -> None:
     """allowed maps key -> tuple of allowed values, or a predicate."""
     for k, rule in allowed.items():
@@ -157,7 +162,7 @@ def _embed(texts: list[str], model: str, revision: str) -> np.ndarray:
 
 
 class EncoderLinear:
-    """Frozen sentence encoder + one logistic regression per label. Embeddings are cached on disk by row id."""
+    """Frozen sentence encoder + one logistic regression per label. Embeddings are cached on disk by raw-text hash."""
     family = "encoder_lr"
     RULES = {"model": lambda v: isinstance(v, str) and v != "", "revision": lambda v: isinstance(v, str) and v != "",
              "C": lambda v: isinstance(v, (int, float)) and v > 0, "class_weight": ("none", "balanced"),
@@ -168,21 +173,19 @@ class EncoderLinear:
         _require(cfg, self.RULES)
         self.cfg, self.clf = cfg, clf
         self.write_cache = True  # final.load_frozen turns this off: holdout text must never be cached in the repo
-        key = hashlib.sha256(f"{cfg['model']}@{cfg['revision']}".encode()).hexdigest()[:12]
+        key = hashlib.sha256(f"{cfg['model']}@{cfg['revision']}@raw".encode()).hexdigest()[:12]  # @raw: never read pre-raw-key caches
         self.cache = Path(cfg["cache_dir"]) / f"emb-{key}.npz"
 
     def _vectors(self, texts: list[str]) -> np.ndarray:
-        from qexp.audit import row_id
         known = {}
         if self.cache.exists():
             z = np.load(self.cache)
             known = dict(zip(z["ids"].tolist(), z["vecs"]))
-        ids = [row_id(t) for t in texts]
-        missing = list(dict.fromkeys(i for i in ids if i not in known))
+        ids = [cache_key(t) for t in texts]
+        missing = list(dict.fromkeys(t for t, i in zip(texts, ids) if i not in known))
         if missing:
-            first = {i: t for i, t in zip(ids, texts)}
-            vecs = _embed([first[i] for i in missing], self.cfg["model"], self.cfg["revision"])
-            known.update(zip(missing, vecs))
+            vecs = _embed(missing, self.cfg["model"], self.cfg["revision"])
+            known.update(zip(map(cache_key, missing), vecs))
             if not self.write_cache:
                 return np.array([known[i] for i in ids])
             self.cache.parent.mkdir(parents=True, exist_ok=True)

@@ -15,6 +15,8 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m qcnn.finetune                  # optional: fine-tune on data/umich_emotion_seed.csv
 .venv/bin/python -m qcnn.train --task crisis --cssrs data/augment/crisis_umich.csv   # -> checkpoints/crisis.pt
 PYTHONPATH=. .venv/bin/python scripts/crisis_loop.py   # candidate in checkpoints/crisis_slang/ (own vocab), shipped vs candidate
+PYTHONPATH=. .venv/bin/python scripts/cssrs_to_crisis.py SRC.csv OUT_DIR   # Reddit C-SSRS -> OUT_DIR/crisis.csv (both outside the repo; test-only, never --cssrs)
+.venv/bin/python -m qexp.crisis --external OUT_DIR   # crisis recall/FPR per post and per user on an external set; see experiments/CRISIS_DATA_PROTOCOL.md
 .venv/bin/python -m qcnn.export --fixture          # tiny test bundle -> web/test/fixtures/ (for parity tests only)
 .venv/bin/python -m qcnn.export                    # real bundle -> web/public/
 ```
@@ -26,7 +28,7 @@ The crisis model ships only after CAPS has reviewed its training examples.
 
 ## Hosting
 
-The browser bundle lives in `model/web/public/`, which is gitignored build output. Serve it at `/model/`, or pass custom `loadBytes` / `loadJson` to `createClassifier`. If `meta.json` or `crisis.onnx` fails to load, `createClassifier` resolves `null` and the quiz falls back to fixed rules plus keywords. If an emotion file fails to load (or emotion scoring fails or takes over 2 s), crisis detection still works and all seven emotions are 0.
+The browser bundle lives in `model/web/public/`, which is gitignored build output. Serve it at `/model/`, or pass custom `loadBytes` / `loadJson` to `createClassifier`. If `meta.json` or `crisis.onnx` fails to load, `createClassifier` resolves `null` and the quiz falls back to fixed rules plus keywords. Each `classify()` call scores crisis first, then emotion, and resolves `null` if the crisis run fails or takes over 3 s. If an emotion file fails to load (or emotion scoring fails or takes over 2 s), crisis detection still works and all seven emotions are 0.
 
 - **TF-IDF + encoder emotion model (current, cand-t75):** `HF_HUB_OFFLINE=1 .venv/bin/python -m qexp.browser bundle cand-t75` writes these files. It loads the pinned `sentence-transformers/all-MiniLM-L6-v2` revision from the local Hugging Face cache.
   - `emotion-tfidf.json` (about 4 MB, about 1.2 MB gzipped), the tf-idf member;

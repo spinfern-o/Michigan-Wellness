@@ -19,6 +19,14 @@
     "value": null,
     "required": 30
   },
+  "emotion_per_label_precision": {
+    "status": "blocked",
+    "value": null,
+    "required": 0.85,
+    "note": "needs per-label precision (a number in [0, 1] for exactly the 7 labels) from the real-student independent holdout (independent-report.json)",
+    "target": 0.9,
+    "stretch": 0.95
+  },
   "emotion_vs_shipped": {
     "status": "blocked",
     "value": null,
@@ -31,24 +39,40 @@
   },
   "crisis_recall": {
     "status": "fail",
-    "value": 0.8668077490609515,
-    "required": 0.95
+    "value": 0.42776358043979523,
+    "required": 0.8,
+    "note": "external per-user split reddit-cssrs; 144 of 280 positives missed"
   },
   "crisis_fpr": {
+    "status": "report",
+    "value": 0.32323232323232326,
+    "required": "report-only (max_fpr 0.05 for reference)",
+    "within_max_fpr": false,
+    "note": "external per-user split reddit-cssrs"
+  },
+  "crisis_probe_flag_rate": {
     "status": "pass",
-    "value": 0.0,
-    "required": 0.05
+    "value": 0.014195583596214511,
+    "required": 0.1,
+    "note": "9 of 634 ordinary student answers flagged"
   },
   "crisis_signoff": {
     "status": "blocked",
     "value": null,
-    "required": "CAPS sign-off file"
+    "required": "CAPS sign-off of the crisis model",
+    "note": "needs a line 'signoff: crisis-model a9add6f8941466d0102dfc8f94bba6079350036b1d06d5fa30a2e350e69b0d20' in experiments/final/caps-signoff.md (the checkpoint_sha256 in crisis-report.json); a missing or stale line blocks"
   },
   "browser_parity": {
     "status": "blocked",
     "value": null,
     "required": "|python - browser| <= 0.0001",
     "note": "parity was recorded for cand-t75, but the evaluated candidate is None"
+  },
+  "protocol_frozen": {
+    "status": "blocked",
+    "value": null,
+    "required": "check_frozen at exp-freeze-4",
+    "note": "freeze check failed:; frozen path changed since exp-freeze-4: experiments/protocol.toml; frozen path changed since exp-freeze-4: qcnn/data.py; frozen path changed since exp-freeze-4: qexp/crisis.py; frozen path changed since exp-freeze-4: qexp/final.py; frozen path changed since exp-freeze-4: qexp/holdout.py"
   },
   "ready": false
 }

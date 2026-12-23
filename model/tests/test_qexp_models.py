@@ -65,3 +65,29 @@ def test_cnn_ckpt_save_writes_the_embedded_vocab(cnn_ckpt, tmp_path):
     (cnn_ckpt.parent / "vocab.json").unlink()
     m.save(tmp_path / "out")
     assert Vocab.load(tmp_path / "out" / "vocab.json").tokens == load_ckpt(cnn_ckpt)[1]["vocab"].tokens
+
+
+def _encoder(tmp_path):
+    from qexp.models import EncoderLinear
+    return EncoderLinear({"family": "encoder_lr", "model": "m", "revision": "r1", "C": 1.0, "class_weight": "none",
+                          "max_iter": 500, "seed": 13, "cache_dir": str(tmp_path)})
+
+
+def test_encoder_cache_keys_on_raw_text(tmp_path, monkeypatch):
+    import qexp.models
+    monkeypatch.setattr(qexp.models, "_embed", lambda texts, m, r: np.array([[float(sum(map(ord, t)))] for t in texts]))
+    enc = _encoder(tmp_path)
+    assert enc.write_cache
+    both = enc._vectors(["don't", "don\u2019t"])
+    assert np.array_equal(both, np.vstack([enc._vectors(["don't"]), enc._vectors(["don\u2019t"])]))
+    assert not np.array_equal(both[0], both[1])
+
+
+def test_encoder_ignores_pre_raw_cache(tmp_path, monkeypatch):
+    import hashlib
+    import qexp.models
+    from qexp.audit import row_id
+    monkeypatch.setattr(qexp.models, "_embed", lambda texts, m, r: np.array([[float(sum(map(ord, t)))] for t in texts]))
+    old = tmp_path / f"emb-{hashlib.sha256(b'm@r1').hexdigest()[:12]}.npz"
+    np.savez(old, ids=np.array([row_id("don't")]), vecs=np.array([[-1.0]]))
+    assert _encoder(tmp_path)._vectors(["don't"])[0, 0] != -1.0

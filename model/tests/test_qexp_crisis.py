@@ -36,3 +36,192 @@ def test_report_on_fixture(fixture_protocol, tmp_path):
     assert 0 < r["threshold"] < 1 and r["dev"]["recall"] == 1.0 and r["dev"]["n_pos"] == 20 and r["dev"]["n_neg"] == 5
     assert r["test"]["recall_ci"][0] <= r["test"]["recall"] <= r["test"]["recall_ci"][1]
     assert json.loads((resolve(p, p["final_dir"]) / "crisis-report.json").read_text())["threshold"] == r["threshold"]
+
+
+# --- external split (Task 4). Synthetic rows only, in dirs outside the repo. ---
+import csv
+import random
+
+HIGH, LOW = 0.95, 0.05
+EXT = [  # (text, label, group, source)
+    ("alpha high one", "1", "g1", "a"), ("alpha low two", "1", "g1", "a"),
+    ("bravo low three", "1", "g2", "a"), ("bravo low four", "1", "g2", "a"),
+    ("charlie low five", "0", "g3", "a"),
+    ("delta high six", "exclude", "g4", "a"),
+    ("echo low seven", "1", "g1", "b"),
+    ("foxtrot low eight", "0", "g9", "b"),
+]
+
+
+def _seed_and_ckpt(p, tmp_path):
+    seed = resolve(p, p["crisis"]["seed_csv"])
+    rows = [f"pos {i},1,{s}" for s in ("dev", "test") for i in range(20)] + [f"calm {i},0,{s}" for s in ("dev", "test") for i in range(5)]
+    seed.write_text("text,label,split\n" + "\n".join(rows + ["seed train crisis sentence here,1,train"]) + "\n")
+    vocab = Vocab.build([r.split(",")[0] for r in rows], min_count=1)
+    vocab.save(tmp_path / "v.json")
+    torch.manual_seed(13)
+    save_ckpt(TextCNN(len(vocab.tokens), 1), resolve(p, p["crisis"]["checkpoint"]), ["crisis"], tmp_path / "v.json")
+
+
+def _fake_predict(monkeypatch):
+    import qexp.crisis
+    monkeypatch.setattr(qexp.crisis, "predict", lambda m, v, t: [HIGH if ("high" in t or t.startswith("pos")) else LOW])
+
+
+def _write_ext(d, rows, header=("text", "label", "group", "source")):
+    d.mkdir(parents=True, exist_ok=True)
+    with open(d / "crisis.csv", "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(header)
+        w.writerows(rows)
+    return d
+
+
+@pytest.fixture
+def ext_protocol(fixture_protocol, tmp_path, monkeypatch):
+    _seed_and_ckpt(fixture_protocol, tmp_path)
+    _fake_predict(monkeypatch)
+    return fixture_protocol
+
+
+def test_external_inside_repo_refused(ext_protocol):
+    with pytest.raises(ValueError, match="inside the repo"):
+        report(ext_protocol, external=ext_protocol["_root"] / "nowhere")
+
+
+BAD = {
+    "label": ([("ok text a", "1", "g1", "a"), ("ok text b", "2", "g2", "a")], 2, None),
+    "empty_text": ([("ok text a", "1", "g1", "a"), ("   ", "0", "g2", "a")], 2, None),
+    "duplicate": ([("ok text a", "1", "g1", "a"), ("ok text a", "1", "g1", "a")], 2, None),
+    "mixed_group": ([("ok text a", "1", "g1", "a"), ("ok text b", "0", "g1", "a")], 2, None),
+    "source_slug": ([("ok text a", "1", "g1", "a"), ("ok text b", "0", "g2", "Has Spaces")], 2, None),
+    "missing_group": ([("ok text a", "1", "a")], None, ("text", "label", "source")),
+}
+
+
+@pytest.mark.parametrize("case", sorted(BAD))
+def test_external_validates_rows(ext_protocol, tmp_path_factory, case):
+    rows, n, header = BAD[case]
+    d = _write_ext(tmp_path_factory.mktemp("ext"), rows, header or ("text", "label", "group", "source"))
+    rp = resolve(ext_protocol, ext_protocol["final_dir"]) / "crisis-report.json"
+    report(ext_protocol)
+    before = rp.read_bytes()
+    with pytest.raises(ValueError) as e:
+        report(ext_protocol, external=d)
+    msg = str(e.value)
+    assert (f"row {n}" in msg) if n else ("group" in msg)
+    assert not any(t in msg for t, *_ in rows if t.strip())
+    assert rp.read_bytes() == before
+
+
+def test_external_group_numbers(ext_protocol, tmp_path_factory):
+    r = report(ext_protocol, external=_write_ext(tmp_path_factory.mktemp("ext"), EXT))["external"]
+    assert r["group"]["n_pos"] == 3 and r["group"]["recall"] == pytest.approx(1 / 3) and r["group"]["n_neg"] == 2
+    assert r["post"]["n_pos"] == 5
+    assert r["excluded"] == {"n_groups": 1, "n_posts": 1, "flagged_groups": 1}
+    assert sorted(r["by_source"]) == ["a", "b"]
+    assert r["accepted"] is None
+
+
+def test_external_writes_no_text_ids_or_paths(ext_protocol, tmp_path_factory, capsys, monkeypatch):
+    import qexp.crisis
+    d = _write_ext(tmp_path_factory.mktemp("ext"), EXT)
+    monkeypatch.setattr(qexp.crisis, "load_protocol", lambda *a: ext_protocol)
+    qexp.crisis.main(["--external", str(d)])
+    out = capsys.readouterr().out
+    dumped = (resolve(ext_protocol, ext_protocol["final_dir"]) / "crisis-report.json").read_text()
+    assert '"external"' in dumped and '"external"' in out
+    for s in [t for t, *_ in EXT] + ["g1", "g2", "g3", "g4", "g9", str(d), str(ext_protocol["_root"])]:
+        assert s not in dumped and s not in out, s
+
+
+def test_external_row_order_invariant(ext_protocol, tmp_path_factory):
+    a = report(ext_protocol, external=_write_ext(tmp_path_factory.mktemp("ext"), EXT))["external"]
+    rows = EXT[:]
+    random.Random(13).shuffle(rows)
+    b = report(ext_protocol, external=_write_ext(tmp_path_factory.mktemp("ext"), rows))["external"]
+    a.pop("sha256"), b.pop("sha256")
+    assert a == b
+
+
+def test_external_long_and_near_dup_counts(ext_protocol, tmp_path_factory):
+    rows = EXT + [(" ".join(f"w{i}" for i in range(70)), "0", "g5", "a"), ("seed train crisis sentence here", "1", "g6", "a")]
+    r = report(ext_protocol, external=_write_ext(tmp_path_factory.mktemp("ext"), rows))["external"]
+    assert r["share_posts_over_max_len"] == pytest.approx(1 / len(rows))
+    assert r["near_dup_train_posts"] == 1 and r["near_dup_crisis_train_posts"] == 1 and r["near_dup_goemotions_posts"] == 0
+
+
+def test_report_checkpoint_is_protocol_relative(ext_protocol):
+    r = report(ext_protocol)
+    assert r["checkpoint"] == ext_protocol["crisis"]["checkpoint"] and not r["checkpoint"].startswith("/")
+
+
+def test_external_headerless_file_error_has_no_text(ext_protocol, tmp_path_factory):
+    d = tmp_path_factory.mktemp("ext")
+    (d / "crisis.csv").write_text("synthetic secret words,1,g1,a\nother words,0,g2,a\n")
+    with pytest.raises(ValueError) as e:
+        report(ext_protocol, external=d)
+    assert "synthetic secret words" not in str(e.value) and "g1" not in str(e.value)
+    assert "4 columns" in str(e.value) and "group" in str(e.value)
+
+
+def test_external_near_dup_includes_goemotions_train(ext_protocol, tmp_path_factory):
+    g = resolve(ext_protocol, ext_protocol["data"]["goemotions_dir"])
+    g.mkdir(parents=True, exist_ok=True)
+    (g / "train.tsv").write_text("alpha low two\t27\tid1\nsomething unrelated entirely\t27\tid2\n")
+    r = report(ext_protocol, external=_write_ext(tmp_path_factory.mktemp("ext"), EXT))["external"]
+    assert r["near_dup_train_posts"] == 1 and r["near_dup_goemotions_posts"] == 1 and r["near_dup_crisis_train_posts"] == 0
+    assert r["near_dup_pool"] == {"crisis_train": 1, "goemotions_train": 2}
+
+
+def test_external_symlink_into_repo_refused(ext_protocol, tmp_path_factory):
+    inside = _write_ext(ext_protocol["_root"] / "leak", EXT) / "crisis.csv"
+    d = tmp_path_factory.mktemp("ext")
+    (d / "crisis.csv").symlink_to(inside)
+    with pytest.raises(ValueError, match="inside the repo"):
+        report(ext_protocol, external=d)
+
+
+def test_external_sha_is_of_the_bytes_read(ext_protocol, tmp_path_factory):
+    import hashlib
+    d = _write_ext(tmp_path_factory.mktemp("ext"), EXT)
+    r = report(ext_protocol, external=d)["external"]
+    assert r["sha256"] == hashlib.sha256((d / "crisis.csv").read_bytes()).hexdigest()
+
+
+def test_external_bad_utf8_reports_offset_only(ext_protocol, tmp_path_factory):
+    d = tmp_path_factory.mktemp("ext")
+    (d / "crisis.csv").write_bytes(b"text,label,group,source\nsecretword \xff\xfe more,1,g1,a\n")
+    with pytest.raises(ValueError) as e:
+        report(ext_protocol, external=d)
+    msg = str(e.value) + repr(e.value)
+    assert "byte 35" in msg and "secretword" not in msg and "xff" not in msg
+    assert e.value.__cause__ is None and "secretword" not in repr(e.value.__context__) and "xff" not in repr(e.value.__context__)
+
+
+def test_external_accepted_block_counts_only_accepted_sources(ext_protocol, tmp_path_factory):
+    ext_protocol["production"]["crisis"]["accepted_external"] = ["a"]
+    r = report(ext_protocol, external=_write_ext(tmp_path_factory.mktemp("ext"), EXT))["external"]
+    assert r["accepted"]["sources"] == ["a"]
+    assert r["accepted"]["group"] == r["by_source"]["a"]["group"] != r["group"]
+
+
+def test_external_rejects_nul_bytes(ext_protocol, tmp_path_factory):
+    d = _write_ext(tmp_path_factory.mktemp("ext"), [("ok text a", "1", "g1", "a"), ("secret\x00word", "0", "g2", "a")])
+    with pytest.raises(ValueError) as e:
+        report(ext_protocol, external=d)
+    assert "row 2" in str(e.value) and "secret" not in str(e.value)
+
+
+def test_outside_repo_message_is_generic(ext_protocol):
+    with pytest.raises(ValueError, match="inside the repo") as e:
+        report(ext_protocol, external=ext_protocol["_root"] / "nowhere")
+    assert "holdout" not in str(e.value) and "data dir" in str(e.value)
+
+
+def test_report_scores_the_ordinary_answer_probe(ext_protocol):
+    p = ext_protocol
+    resolve(p, p["data"]["seed_csv"]).write_text("text,labels,split\nhigh stakes exam,fear,train\ncalm day,joy,train\nfine,neutral,dev\n")
+    resolve(p, p["data"]["dev_csv"]).write_text("text,labels,split\nok then,neutral,dev\nsure,joy,dev\n")
+    r = report(p)
+    assert r["probe"] == {"count": 1, "n": 5, "rate": 0.2, "sources": [p["data"]["seed_csv"], p["data"]["dev_csv"]]}

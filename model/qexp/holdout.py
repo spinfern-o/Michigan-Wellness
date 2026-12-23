@@ -122,7 +122,7 @@ def _outside_repo(protocol: dict, d: Path) -> Path:
                               capture_output=True, text=True).stdout.strip()).resolve()
     d = Path(d).resolve()
     if d == top or top in d.parents:
-        raise ValueError(f"holdout dir {d} is inside the repo {top}; it must stay outside the repo")
+        raise ValueError(f"data dir {d} is inside the repo {top}; it must stay outside the repo")
     return d
 
 

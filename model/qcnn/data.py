@@ -43,6 +43,9 @@ def _crisis_rows(path: Path, split: str) -> list[tuple[str, float]]:
 def load_crisis(seed: Path, goemotions_root: Path, split: str, n_neg: int, cssrs: Path | None = None) -> list[tuple[str, float]]:
     rows = _crisis_rows(seed, split)
     if cssrs is not None:
+        with open(cssrs, newline="") as f:
+            if {"group", "source"} & set(next(csv.reader(f), [])):
+                raise ValueError(f"{cssrs} has a group/source column: it is an external crisis test file, which is test-only and never training")
         rows += _crisis_rows(cssrs, split)
     negs = [t for t, s in _goemotions_sets(goemotions_root, split) if not s & {"sadness", "fear"}]
     negs = random.Random(13).sample(negs, min(n_neg, len(negs)))

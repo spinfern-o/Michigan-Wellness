@@ -27,6 +27,7 @@ def fixture_protocol(tmp_path, cnn_ckpt):
     p["dev_protocol"]["folds"] = 3
     p["final"]["bootstrap_resamples"] = 200
     p["search"]["max_trials"] = 8
+    p["production"]["crisis"]["accepted_external"] = []  # tests set their own; the live list is an owner decision
     git(tmp_path, "init", "-q")
     git(tmp_path, "add", "-A")
     git(tmp_path, "commit", "-qm", "fixture")
@@ -78,3 +79,7 @@ def gated_protocol(fixture_protocol):
     git(root, "commit", "-qm", "gated")
     git(root, "tag", p["freeze"]["tag"])
     return p
+
+
+def pytest_configure(config):
+    config.addinivalue_line("markers", "real_frozen: run the gate's real check_frozen instead of the clean stub")
