@@ -1,4 +1,4 @@
-**Status:** draft
+**Status:** implemented
 
 # CAPS-approved crisis retrain: a candidate CNN scored on held-out Reddit C-SSRS users
 
@@ -14,18 +14,18 @@
 
 ## Acceptance criteria
 
-- [ ] `Vocab(tokens, {"💀": "skull", "🔫": "gun"})` maps both emoji to words before tokenizing. A `Vocab` without a map tokenizes exactly as before. The map round-trips through `save_ckpt`/`load_ckpt` and through `finish_onnx`/`onnx_vocab`. A legacy checkpoint loads with no map (Task 1 tests).
-- [ ] `onnx_vocab` rejects every malformed emoji map in the Task 1 list (Task 1 test).
-- [ ] In the browser, a `crisis.onnx` that declares an emoji map changes the crisis score of `💀` texts and nothing else: emotions of `"💀"` are all 0 and no emotion session runs. Without the map, `"💀"` still returns zeros and runs no session (Task 2 tests).
-- [ ] A malformed emoji map in `crisis.onnx` makes `createClassifier` resolve `null` with exactly one warning that contains no text (Task 2 test).
-- [ ] `QCNN_BUNDLE_DIR=public npx vitest run` passes unchanged. The served bundle declares no map (Task 2, step 4).
-- [ ] `data/augment/retired.csv` gains exactly the label-0 augment rows that hit the CAPS list (53, measured). They are re-appended with label 1 in the new `crisis_caps_relabel.csv`. No existing augment line is edited, and `test_augment_csvs_only_grow_since_freeze_tag` passes (Task 3).
-- [ ] Across the effective training rows (after retirement, with the relabel and laughter files), laughter tokens differ by at most 5 between label 0 and label 1 (Task 3 test).
-- [ ] `scripts/crisis_retrain.py` refuses a converted or held-out dir inside the repo, and refuses a converted file whose sha256 differs from the pinned value. Its split is deterministic and stratified, and no user is on both sides. It drops every training row or post that near-duplicates a held-out post. The vocabulary holds no token that appears only in Reddit text. Nothing it writes contains row text, user ids or absolute paths (Task 4 tests).
-- [ ] The real run writes held-out `crisis.csv` with 112 positive, 40 negative and 93 excluded users. It trains 4 runs (seeds 13, 14 and 15, plus seed 13 with shuffled rows). Each run gets a `crisis-report.json` and `production-gate.json` scored by `qexp.crisis.report` and `qexp.final.production_gate`, plus a `summary.json` with the min–max spread (Task 5).
-- [ ] The candidate is called passing only if `crisis_recall` and `crisis_probe_flag_rate` are `pass` **and** `no_regression` is true in all 4 runs. The script's exit code says which. `crisis_signoff` is reported as `blocked` for every run, never raised (Task 4 end-to-end test, Task 5).
-- [ ] `checkpoints/crisis_caps/s13/crisis.onnx` exists with the vocab and emoji map embedded. Its onnxruntime scores match torch within `parity_tolerance / 10` on `PARITY_TEXTS` plus the emoji cases. `model/web/public/` and `checkpoints/crisis.pt` are byte-identical to before, and so is `experiments/final/crisis-report.json`, apart from what the in-flight sign-off work writes (Task 5).
-- [ ] `CRISIS_DATA_PROTOCOL.md` and the `protocol.toml` comment state that the training split of reddit-cssrs users may be used for training under CAPS approval and the held-out users never may. The results table is recorded (Task 6).
+- [x] `Vocab(tokens, {"💀": "skull", "🔫": "gun"})` maps both emoji to words before tokenizing. A `Vocab` without a map tokenizes exactly as before. The map round-trips through `save_ckpt`/`load_ckpt` and through `finish_onnx`/`onnx_vocab`. A legacy checkpoint loads with no map (Task 1 tests).
+- [x] `onnx_vocab` rejects every malformed emoji map in the Task 1 list (Task 1 test).
+- [x] In the browser, a `crisis.onnx` that declares an emoji map changes the crisis score of `💀` texts and nothing else: emotions of `"💀"` are all 0 and no emotion session runs. Without the map, `"💀"` still returns zeros and runs no session (Task 2 tests).
+- [x] A malformed emoji map in `crisis.onnx` makes `createClassifier` resolve `null` with exactly one warning that contains no text (Task 2 test).
+- [x] `QCNN_BUNDLE_DIR=public npx vitest run` passes unchanged. The served bundle declares no map (Task 2, step 4).
+- [x] `data/augment/retired.csv` gains exactly the label-0 augment rows that hit the CAPS list (53, measured). They are re-appended with label 1 in the new `crisis_caps_relabel.csv`. No existing augment line is edited, and `test_augment_csvs_only_grow_since_freeze_tag` passes (Task 3).
+- [x] Across the effective training rows (after retirement, with the relabel and laughter files), laughter tokens differ by at most 5 between label 0 and label 1 (Task 3 test).
+- [x] `scripts/crisis_retrain.py` refuses a converted or held-out dir inside the repo, and refuses a converted file whose sha256 differs from the pinned value. Its split is deterministic and stratified, and no user is on both sides. It drops every training row or post that near-duplicates a held-out post. The vocabulary holds no token that appears only in Reddit text. Nothing it writes contains row text, user ids or absolute paths (Task 4 tests).
+- [x] The real run writes held-out `crisis.csv` with 112 positive, 40 negative and 93 excluded users. It trains 4 runs (seeds 13, 14 and 15, plus seed 13 with shuffled rows). Each run gets a `crisis-report.json` and `production-gate.json` scored by `qexp.crisis.report` and `qexp.final.production_gate`, plus a `summary.json` with the min–max spread (Task 5).
+- [x] The candidate is called passing only if `crisis_recall` and `crisis_probe_flag_rate` are `pass` **and** `no_regression` is true in all 4 runs. The script's exit code says which. `crisis_signoff` is reported as `blocked` for every run, never raised (Task 4 end-to-end test, Task 5).
+- [x] `checkpoints/crisis_caps/s13/crisis.onnx` exists with the vocab and emoji map embedded. Its onnxruntime scores match torch within `parity_tolerance / 10` on `PARITY_TEXTS` plus the emoji cases. `model/web/public/` and `checkpoints/crisis.pt` are byte-identical to before, and so is `experiments/final/crisis-report.json`, apart from what the in-flight sign-off work writes (Task 5).
+- [x] `CRISIS_DATA_PROTOCOL.md` and the `protocol.toml` comment state that the training split of reddit-cssrs users may be used for training under CAPS approval and the held-out users never may. The results table is recorded (Task 6).
 - [ ] Full pytest passes, both vitest runs pass, and `check_frozen` passes at the owner's new tag (Task 6).
 
 ## Global constraints
