@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { onnxMetadata, initializerDims, crisisVocab } from '../src/onnxmeta.js';
+import { onnxMetadata, initializerDims, crisisVocab, crisisEmoji } from '../src/onnxmeta.js';
 import { withVocab } from './craft.js';
 
 const bytes = (n) => new Uint8Array(readFileSync(new URL(`./fixtures/${n}`, import.meta.url)));
@@ -31,5 +31,12 @@ describe('onnxMetadata', () => {
 
       expect(() => crisisVocab(withVocab(cb, raw)), raw.slice(0, 40)).toThrow();
     }
+  });
+  it('reads a declared emoji map, and none from the fixture', () => {
+    const cb = bytes('crisis.onnx');
+    const v = crisisVocab(cb);
+    expect(crisisEmoji(cb, v)).toEqual([]);
+    const map = { '💀': v[2], '🔫': v[3] };
+    expect(crisisEmoji(withVocab(cb, JSON.stringify(v), JSON.stringify(map)), v)).toEqual([['💀', v[2]], ['🔫', v[3]]]);
   });
 });

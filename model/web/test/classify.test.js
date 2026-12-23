@@ -64,6 +64,69 @@ describe.each(DIRS)('classifier %s', (dir) => {
     expect(run).toHaveBeenCalledTimes(sessions);
   });
 
+  const spyRuns = () => {
+    const run = vi.fn();
+    const create = ort.InferenceSession.create.bind(ort.InferenceSession);
+    vi.spyOn(ort.InferenceSession, 'create').mockImplementation(async (...a) => {
+      const s = await create(...a);
+      s.run = (...r) => { run(); return ort.InferenceSession.prototype.run.apply(s, r); };
+      return s;
+    });
+    return run;
+  };
+
+  it('applies a declared emoji map to the crisis model only', async () => {
+    const cb = await loadBytes('crisis.onnx');
+    const v2 = [...crisisVocab(cb)];
+    if (!v2.includes('skull')) v2[v2.length - 1] = 'skull';
+    const cb2 = withVocab(cb, JSON.stringify(v2), JSON.stringify({ '💀': 'skull', '🔫': v2[2] }));
+    const run = spyRuns();
+    const c = await createClassifier({ loadBytes: async (n) => (n === 'crisis.onnx' ? cb2 : loadBytes(n)), loadJson });
+    await ready(c);
+    run.mockClear();
+    const skull = await c.classify('💀');
+    expect(run).toHaveBeenCalledTimes(1); // crisis only: the plain text has no tokens
+    expect(Object.values(skull.emotions)).toEqual(ZEROS);
+    expect(skull.crisisScore).toBeGreaterThan(0);
+    expect(Math.abs(skull.crisisScore - (await c.classify('skull')).crisisScore)).toBeLessThanOrEqual(1e-7);
+    const mixed = await c.classify('i feel sad 💀');
+    expect(Math.abs(mixed.crisisScore - (await c.classify('i feel sad skull')).crisisScore)).toBeLessThanOrEqual(1e-7);
+    // the emotion side sees the plain text: same emotions as a classifier without the map (the encoder engine reads 💀 itself)
+    const plain = await createClassifier({ loadBytes, loadJson });
+    await ready(plain);
+    expect(mixed.emotions).toEqual((await plain.classify('i feel sad 💀')).emotions);
+    if (meta.emotion?.type !== 'tfidf_encoder') expect(mixed.emotions).toEqual((await c.classify('i feel sad')).emotions);
+  }, 30000);
+
+  it('without an emoji map, emoji-only text still returns zeros', async () => {
+    const run = spyRuns();
+    const c = await createClassifier({ loadBytes, loadJson });
+    await ready(c);
+    run.mockClear();
+    for (const t of ['💀', '🔫']) {
+      const r = await c.classify(t);
+      expect(r.crisisScore).toBe(0);
+      expect(Object.values(r.emotions)).toEqual(ZEROS);
+    }
+    expect(run).not.toHaveBeenCalled();
+  }, 30000);
+
+  it('resolves null and warns once when the emoji map is malformed', async () => {
+    const cb = await loadBytes('crisis.onnx');
+    const v = [...crisisVocab(cb)];
+    if (!v.includes('skull')) v[v.length - 1] = 'skull';
+    const bad = ['[]', '{}', 'null', '"x"', '{"💀":"notinvocab"}', '{"a":"skull"}', '{"💀":"Skull"}', '{"💀":7}',
+      '{"\\ud83d":"skull"}', '{"💀":"<unk>"}', JSON.stringify(Object.fromEntries([...Array(9)].map((_, i) => [String.fromCodePoint(0x1F600 + i), 'skull']))),
+      'not json'];
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    for (const raw of bad) {
+      const c = await createClassifier({ loadBytes: async (n) => (n === 'crisis.onnx' ? withVocab(cb, JSON.stringify(v), raw) : loadBytes(n)), loadJson });
+      expect(c, raw.slice(0, 40)).toBeNull();
+    }
+    expect(warn).toHaveBeenCalledTimes(bad.length);
+    expect(JSON.stringify(warn.mock.calls)).not.toContain('skull');
+  });
+
   it('resolves null and warns when crisis.onnx has no embedded vocab', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const noVocab = new Uint8Array(readFileSync(new URL('./fixtures/emotion.onnx', import.meta.url)));

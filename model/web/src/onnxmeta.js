@@ -1,5 +1,7 @@
 // Minimal protobuf reading for ONNX files: onnxruntime-web exposes neither metadata_props nor initializer shapes.
 // Only the few fields needed are decoded; everything else (node lists, weight bytes) is skipped by its length.
+import { tokenize } from './tokenize.js';
+
 const text = new TextDecoder();
 const bad = () => { throw new Error('bad onnx file'); };
 const str = (bytes, s, e) => text.decode(bytes.subarray(s, e));
@@ -63,4 +65,18 @@ export function crisisVocab(bytes) {
     throw new Error('crisis.onnx vocab does not fit the model');
   }
   return v;
+}
+
+// The emoji map a crisis.onnx declares, as [[emoji, word], ...] in file order; [] when absent. Throws unless it is 1-8
+// well-formed keys with no tokens of their own, each mapping to a word token of this vocab. Mirrors qcnn.export._emoji.
+export function crisisEmoji(bytes, vocab) {
+  const raw = onnxMetadata(bytes).emoji;
+  if (raw === undefined) return [];
+  const e = JSON.parse(raw);
+  const at = new Map(vocab.map((t, i) => [t, i]));
+  const pairs = e && typeof e === 'object' && !Array.isArray(e) ? Object.entries(e) : [];
+  const ok = ([k, w]) => k !== '' && k.isWellFormed() && tokenize(k).length === 0
+    && typeof w === 'string' && /^[a-z0-9']+$/.test(w) && (at.get(w) ?? 0) >= 2;
+  if (pairs.length < 1 || pairs.length > 8 || !pairs.every(ok)) throw new Error('crisis.onnx emoji map is malformed');
+  return pairs;
 }

@@ -2,7 +2,7 @@ import * as ort from 'onnxruntime-web';
 import { tokenize, encode } from './tokenize.js';
 import { createTfidf } from './tfidf.js';
 import { createWordPiece } from './wordpiece.js';
-import { crisisVocab } from './onnxmeta.js';
+import { crisisVocab, crisisEmoji } from './onnxmeta.js';
 
 const get = async (path) => {
   const r = await fetch(path);
@@ -58,6 +58,8 @@ export async function createClassifier(loaders = defaults) {
     if (!(Number.isFinite(t) && t > 0 && t < 1) || meta.labels?.length !== 7 || meta.maxLen !== 64) return null;
     const cb = await loaders.loadBytes('crisis.onnx');
     const vocab = crisisVocab(cb); // throws if missing or not this model's -> warn + null below
+    const emoji = crisisEmoji(cb, vocab); // [] for the shipped bundle; throws if malformed -> warn + null below
+    const mapped = (s) => emoji.reduce((x, [k, w]) => x.replaceAll(k, ` ${w} `), s); // crisis input only
     const index = new Map(vocab.map((t, i) => [t, i]));
     const run = async (s, ids) => (await s.run({ ids: new ort.Tensor('int64', ids, [1, meta.maxLen]) })).probs.data;
     const crisis = await ort.InferenceSession.create(cb);
@@ -75,15 +77,16 @@ export async function createClassifier(loaders = defaults) {
 
     const classify = async (text) => {
       const s = typeof text === 'string' ? text : '';
-      const tokens = tokenize(s);
-      if (!tokens.length) return { emotions: zeros(), crisisScore: 0 };
-      const ids = encode(tokens, index, meta.maxLen);
+      const ctoks = tokenize(mapped(s));
+      if (!ctoks.length) return { emotions: zeros(), crisisScore: 0 };
+      const ids = encode(ctoks, index, meta.maxLen);
+      const ptoks = emoji.length ? tokenize(s) : ctoks; // the emotion side never sees the emoji map
       // crisis first, alone and bounded: a slow or hung crisis run means rules-only, never a frozen quiz
       let ct;
       const late = new Promise((r) => { ct = setTimeout(() => r(null), CRISIS_MS); });
       const c = await Promise.race([run(crisis, ids).catch(() => null), late]).finally(() => clearTimeout(ct));
       if (!(Number.isFinite(c?.[0]) && c[0] >= 0 && c[0] <= 1)) return null; // crisis failed or gave no probability (Number.isFinite never coerces): rules-only fallback
-      let e = await (emotionScores && timed(emotionScores(s, ids).catch(off)));
+      let e = ptoks.length ? await (emotionScores && timed(emotionScores(s, ptoks === ctoks ? ids : encode(ptoks, index, meta.maxLen)).catch(off))) : null;
       if (e && !(e.length === 7 && Array.prototype.every.call(e, Number.isFinite))) e = off(new Error('bad emotion output'));
       return { emotions: e ? Object.fromEntries(meta.labels.map((l, i) => [l, e[i]])) : zeros(), crisisScore: c[0] };
     };
