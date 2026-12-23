@@ -9,3 +9,6 @@ accept: reddit-cssrs
 # - crisis FPR on Reddit supportive users is report-only: CAPS accepts crisis false alarms.
 # - new crisis check: at most 10% of ordinary student answers (the probe set) flagged at the report threshold.
 # - emotion: each of the 7 labels' precision point estimate >= 0.85 on the real-student holdout (target 0.90, stretch 0.95).
+
+# CAPS decision, 2026-12-23, relayed by the project owner:
+# - CAPS accepts the MiniLM crisis-head false-alarm profile (about 83% of supportive Reddit users and about 11% of sad student answers flagged in cross-validation); both stay report-only. This is not a sign-off of any crisis model.
