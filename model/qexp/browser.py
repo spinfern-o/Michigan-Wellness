@@ -230,7 +230,7 @@ def _crisis_scores(onnx_path: Path, vocab: Vocab, texts: list[str]) -> list[floa
     """Python-side crisis scores from the same ONNX file the browser runs (no tokens -> 0, as classify.js does)."""
     import onnxruntime as ort
     sess = ort.InferenceSession(str(onnx_path))
-    return [0.0 if not tokenize(t) else float(sess.run(["probs"], {"ids": np.array([vocab.encode(t, MAX_LEN)], dtype=np.int64)})[0][0][0])
+    return [0.0 if not vocab.words(t) else float(sess.run(["probs"], {"ids": np.array([vocab.encode(t, MAX_LEN)], dtype=np.int64)})[0][0][0])
             for t in texts]
 
 

@@ -19,9 +19,15 @@ def tokenize(text: str) -> list[str]:
 
 
 class Vocab:
-    def __init__(self, tokens: list[str]):
+    def __init__(self, tokens: list[str], emoji: dict[str, str] | None = None):
         self.tokens = tokens
         self.index = {t: i for i, t in enumerate(tokens)}
+        self.emoji = dict(emoji or {})  # crisis only: emoji -> word, applied before tokenize (shipped vocab: none)
+
+    def words(self, text: str) -> list[str]:
+        for k, v in self.emoji.items():
+            text = text.replace(k, f" {v} ")
+        return tokenize(text)
 
     @classmethod
     def build(cls, texts: Iterable[str], size: int = 20000, min_count: int = 2) -> "Vocab":
@@ -30,7 +36,7 @@ class Vocab:
         return cls(["<pad>", "<unk>"] + kept[:size])
 
     def encode(self, text: str, max_len: int = 64) -> list[int]:
-        ids = [self.index.get(t, UNK) for t in tokenize(text)][:max_len]
+        ids = [self.index.get(t, UNK) for t in self.words(text)][:max_len]
         return ids + [PAD] * (max_len - len(ids))
 
     def save(self, path) -> None:

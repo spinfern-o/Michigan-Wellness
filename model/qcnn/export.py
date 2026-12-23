@@ -1,5 +1,6 @@
 import argparse
 import json
+import re
 import tempfile
 from datetime import date
 from pathlib import Path
@@ -23,7 +24,7 @@ _fixture_ckpts: Path | None = None  # set by fixture_export so tests can reload 
 
 
 def predict(model, vocab: Vocab, text: str) -> list[float]:
-    if not tokenize(text):  # no-tokens rule: the model is not run
+    if not vocab.words(text):  # no-tokens rule: the model is not run
         return [0.0] * model.fc.out_features
     with torch.no_grad():
         return model(torch.tensor([vocab.encode(text, MAX_LEN)]))[0].tolist()
@@ -38,6 +39,8 @@ def finish_onnx(path: Path, vocab: Vocab | None = None) -> None:
     if vocab is not None:
         del m.metadata_props[:]
         m.metadata_props.add(key="vocab", value=json.dumps(vocab.tokens, ensure_ascii=False, separators=(",", ":")))
+        if vocab.emoji:
+            m.metadata_props.add(key="emoji", value=json.dumps(vocab.emoji, ensure_ascii=False, separators=(",", ":")))
     onnx.save(m, str(path))
 
 
@@ -53,7 +56,30 @@ def onnx_vocab(path: Path) -> Vocab:
             and len(v) == rows and len(set(v)) == len(v)):
         raise ValueError(f"{path}: embedded vocab does not fit the model ({len(v) if isinstance(v, list) else type(v).__name__} "
                          f"tokens, {rows} embedding rows)")
-    return Vocab(v)
+    return Vocab(v, _emoji(md.get("emoji"), v, path))
+
+
+def _emoji(raw: str | None, tokens: list[str], path) -> dict[str, str]:
+    """The declared emoji map, or {} if none; raises unless it is 1-8 well-formed, token-free keys mapping to real word
+    tokens (same rule as crisisEmoji in web/src/onnxmeta.js)."""
+    if raw is None:
+        return {}
+    try:
+        e = json.loads(raw)
+    except ValueError:
+        e = None
+    idx = {t: i for i, t in enumerate(tokens)}
+
+    def key_ok(k):
+        try:
+            k.encode("utf-8")  # a lone surrogate cannot be encoded
+        except UnicodeEncodeError:
+            return False
+        return k != "" and not tokenize(k)
+    if not (isinstance(e, dict) and 1 <= len(e) <= 8 and all(
+            key_ok(k) and isinstance(w, str) and re.fullmatch(r"[a-z0-9']+", w) and idx.get(w, 0) >= 2 for k, w in e.items())):
+        raise ValueError(f"{path}: embedded emoji map is malformed")
+    return e
 
 
 def _to_onnx(model, path: Path, vocab: Vocab | None = None) -> int:
