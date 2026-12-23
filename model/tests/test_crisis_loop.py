@@ -90,7 +90,7 @@ def test_leak_check_near_duplicate(tmp_path):
     loop.check_no_leak([_write(tmp_path / "far.csv", [["kms this pset lol", 0, "train"]])], [te])
 
 
-LAUGH = {"lol", "lmao", "lmaooo", "lmfao", "haha", "hahaha"}  # emoji never reach the model (tokenizer drops them)
+LAUGH = {"lol", "lmao", "lmaooo", "lmfao", "haha", "hahaha"}  # emoji reach the crisis model only through a declared emoji map (💀, 🔫)
 
 
 def test_masked_file_contract():
@@ -102,8 +102,10 @@ def test_masked_file_contract():
 
 
 def test_laughter_does_not_predict_label():
-    """Across the training augments, laughter tokens appear about as often in crisis rows as in joke rows."""
-    rows = [r for p in ("crisis_umich.csv", "crisis_slang.csv") for r in _rows(ROOT / "data" / "augment" / p)]
+    """Across the effective training augments (retired rows out, relabel and laughter files in), laughter tokens appear
+    about as often in crisis rows as in non-crisis rows."""
+    loop = _loop()
+    rows = loop.extra_rows(loop.DEFAULT_EXTRA)
     n = {y: sum(bool(LAUGH & set(tokenize(r["text"]))) for r in rows if r["label"] == y) for y in ("0", "1")}
     assert n["1"] >= 20 and abs(n["0"] - n["1"]) <= 5, n
 
@@ -139,3 +141,31 @@ def test_real_retired_list_clears_the_leak_check():
     retired = _rows(loop.RETIRED)
     assert retired and all(r["reason"] for r in retired)
     loop.check_no_leak(loop.DEFAULT_EXTRA, [ROOT / "data" / "crisis_seed.csv", *loop.TEST_SETS.values()])
+
+
+def test_no_effective_negative_hits_the_caps_list():
+    loop = _loop()
+    assert not [r for r in loop.extra_rows(loop.DEFAULT_EXTRA) if r["label"] == "0" and loop.caps_hit(r["text"])]
+    assert loop.caps_hit("KMS fr") and loop.caps_hit("this exam is killing me lol") and loop.caps_hit("I’m dead 💀")
+    assert not loop.caps_hit("killing it today") and not loop.caps_hit("the bus was late") and not loop.caps_hit("kmsx")
+
+
+def test_relabel_rows_are_the_caps_retired_rows():
+    loop = _loop()
+    A = ROOT / "data" / "augment"
+    rows = _rows(A / "crisis_caps_relabel.csv")
+    assert {r["text"] for r in rows} == {r["text"] for r in _rows(A / "retired.csv") if r["reason"].startswith("CAPS 2026-12-22")}
+    assert rows and all(r["label"] == "1" and r["split"] == "train" and loop.caps_hit(r["text"]) for r in rows)
+    assert (A / "crisis_caps_relabel.prompt.md").exists()
+
+
+DEATH = {"die", "dying", "dead", "death", "kill", "killing", "killed", "suicide", "suicidal", "hurt", "harm", "end", "disappear", "gone"}
+
+
+def test_laugh_neg_rows():
+    loop = _loop()
+    rows = _rows(ROOT / "data" / "augment" / "crisis_laugh_neg.csv")
+    assert len(rows) == 30 and (ROOT / "data" / "augment" / "crisis_laugh_neg.prompt.md").exists()
+    for r in rows:
+        toks = set(tokenize(r["text"]))
+        assert r["label"] == "0" and r["split"] == "train" and LAUGH & toks and not loop.caps_hit(r["text"]) and not DEATH & toks, r["text"]
