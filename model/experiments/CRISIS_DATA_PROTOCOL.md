@@ -4,7 +4,7 @@ How outside crisis datasets are handled, scored and (only with CAPS acceptance) 
 
 ## Hard rules for every person and agent
 
-- External data is **test-only**. It never goes into training: never pass it to `qcnn.train --cssrs` (that flag is a generic "extra training CSV").
+- External data is **test-only unless CAPS approves a source for training**; then only the training-user split written by `scripts/crisis_retrain.py` is trained on, never held-out users, and the gate scores only `~/data/reddit-cssrs/heldout/`. CAPS approved Reddit C-SSRS for training on 2026-12-22. Never pass external data to `qcnn.train --cssrs` (that flag is a generic "extra training CSV").
 - Keep it **outside the repo** (for example `~/data/<source>/`, files mode 600). Both tools below refuse a path inside the repo before reading anything.
 - Never open, `cat`, `head`, sample or print rows. Code that touches the data prints only column names, counts, hashes and aggregate metrics. Unknown labels show as `sha256[:8]`; errors carry row numbers, never cell contents.
 - Never put rows into an LLM prompt, the agent scratchpad or the repo. Only aggregates go into `experiments/final/crisis-report.json`.
@@ -91,3 +91,27 @@ Converter counts (users per label, of 500): Supportive 108, Indicator 99, Ideati
 - **Near-duplicates of crisis training text** (char TF-IDF cosine ≥ 0.6), in `crisis-report.json` `external`: against `crisis_seed.csv` train plus every `data/augment/crisis_*.csv` (961 texts), `near_dup_crisis_train_posts` = **2**; against GoEmotions `train.tsv` (43,410 texts, where crisis training samples its negatives), `near_dup_goemotions_posts` = **249**; either, `near_dup_train_posts` = **250**. (Each pool gets its own TF-IDF fit, so these differ slightly from one fit over both pools, which gave 251.) GoEmotions is also Reddit, and short generic posts reach the cosine bar easily; which posts they are was not checked, because that would mean reading rows. GoEmotions overlaps can only push recall down (training saw them as negatives).
 - **Domain caveat:** adult Reddit posts from 2005–2016-era suicide-related subreddits, not short U-M student answers. These numbers say how the model reads explicit crisis language in long forum posts, not how it performs in the quiz. Supportive users post replies in the same subreddits, full of crisis vocabulary, so one flagged post flags the user: that is the expected source of the high per-user FPR.
 - **Gate (after CAPS acceptance and the CAPS gate decisions, 2026-12-22):** `accepted_external = ["reddit-cssrs"]` and `caps-signoff.md` has `accept: reddit-cssrs`, so `crisis_recall` and `crisis_fpr` come from this per-user split. `crisis_recall` **fails**: lower bound 0.428, needs ≥ 0.80; 144 of 280 at-risk users missed. `crisis_fpr` is 0.323, reported only. `crisis_probe_flag_rate` **passes**: 9 of 634 ordinary student answers flagged (1.4%, needs ≤ 10%). (Before the CAPS gate decisions the recall bar was 0.95 and FPR ≤ 0.05 gated.) `crisis_signoff` stays blocked (no model sign-off line). The team's 25-positive `test` split is no longer used by the gate. Before acceptance, the gate used `test` and noted `external sources reddit-cssrs reported, not counted`.
+
+### Retrain of 2026-12-23 (candidate, not promoted)
+
+`scripts/crisis_retrain.py` (plan `docs/superpowers/plans/2026-12-22-caps-crisis-retrain.md`), CAPS-approved training data: the training split of Reddit C-SSRS users as max-pooled multiple-instance bags (one bag per user, each post's first 64 tokens an instance), plus the seed train split, 200 GoEmotions negatives and the augment rows (53 CAPS-list negatives relabelled as crisis, 30 laughter-only negatives added). Vocab = the `crisis_loop` recipe plus the CAPS-approved forced words (no Reddit-only tokens), with 💀 → `skull` and 🔫 → `gun` for the crisis model only. Seeds 13, 14 and 15, plus seed 13 with shuffled rows. Outputs in gitignored `checkpoints/crisis_caps/` (`summary.json`, `<run>/result.json`, `<run>/crisis-report.json`, `<run>/production-gate.json`).
+
+- **Split** (salt `reddit-cssrs-split:13:`, 40% of users per label held out): held-out users 112 positive / 40 negative / 93 excluded, training users 168 / 59. Held-out `crisis.csv` sha256 `57809eebe59fccf527128f8a7833cb70244984f197e5244234c76973be89f2f9`.
+- **Near-duplicates dropped from training** (char TF-IDF cosine ≥ 0.6 against held-out posts, seed dev/test and `crisis_test_*`): 47 seed/augment/GoEmotions rows, 68 Reddit posts. Training: 1,357 bags (227 Reddit users), 4,511 instances. Vocab 13,659 tokens (3 forced words added; the rest were already in the recipe vocab).
+- **Cutoff** is each run's dev rule (lowest dev positive minus 0.10), as `qexp.crisis.report` computes it; the shipped model is at 0.44.
+
+| Held-out users (gate unit) | Shipped (0.44) | Candidate, min–max over 4 runs |
+|---|---|---|
+| Recall | 0.518 | 0.768–0.866 |
+| Recall Wilson 95% lower bound (gate ≥ 0.80) | 0.426 | 0.682–0.791 |
+| Positive users missed (of 112) | 54 | 15–26 |
+| FPR, supportive users (report-only) | 0.225 | 0.400–0.550 |
+| Cutoff | 0.44 | 0.29–0.41 |
+| Ordinary-answer probe flagged (gate ≤ 0.10) | 0.014 | 0.017–0.022 |
+| Sad-answer probe flagged (budget ≤ 0.03) | 0.022 | 0.011–0.043 |
+
+- **Verdict: fails.** `crisis_recall` fails in all 4 runs (best lower bound 0.791 in s14 and s15, 15 misses; 0.80 needs at most 14 of 112). `crisis_probe_flag_rate` passes in all 4. `no_regression` is false in all 4: every run misses at least one CAPS-view test or `crisis_test_*` positive the shipped model catches, and s13, s14 and s13-shuffled also miss held-out positive users the shipped model flags. `crisis_signoff` is `blocked` in every run (no CAPS line for these checkpoints). Exit code 1. Nothing was promoted.
+- **Budget** (reported, not part of the verdict): the ordinary-answer 2% budget is broken in s15 (2.2%) and s13-shuffled (2.1%); the sad-answer 3% budget in s15 (4.3%).
+- **Export** of the pre-declared run s13: `checkpoints/crisis_caps/s13/crisis.onnx` with `vocab` and `emoji` metadata, 6,081,905 B raw, 5,550,893 B gzip; max |torch − onnxruntime| over `PARITY_TEXTS` plus the emoji cases 1.1e-7 (tolerance 1e-5).
+- `model/web/public/`, `checkpoints/crisis.pt` and `experiments/final/crisis-report.json` are byte-identical to before the run.
+- **Caveat:** the held-out users come from the same Reddit population as the training users, so these numbers are in-domain for Reddit and say nothing more about U-M quiz answers than the shipped model's external numbers do.

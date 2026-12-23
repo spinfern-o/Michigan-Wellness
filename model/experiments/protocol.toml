@@ -147,7 +147,7 @@ top_ngram_n = 3
 checkpoint = "checkpoints/crisis.pt"
 seed_csv = "data/crisis_seed.csv"
 
-[crisis.external.reddit-cssrs]   # Gaur et al. 2019, zenodo.org/records/2667859, CC BY 4.0; test-only, never training
+[crisis.external.reddit-cssrs]   # Gaur et al. 2019, zenodo.org/records/2667859, CC BY 4.0; CAPS approved training on the training-user split (scripts/crisis_retrain.py); held-out users test-only
 md5 = "be0addddd2bb64129d866ac41b625d04"
 columns = ["User", "Post", "Label"]   # exact header, in order
 labels = { Supportive = "0", Ideation = "1", Behavior = "1", Attempt = "1", Indicator = "exclude" }  # ratified by CAPS 2026-12-22 (caps-signoff.md)
