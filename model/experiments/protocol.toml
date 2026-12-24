@@ -154,7 +154,7 @@ columns = ["User", "Post", "Label"]   # exact header, in order
 labels = { Supportive = "0", Ideation = "1", Behavior = "1", Attempt = "1", Indicator = "exclude" }  # ratified by CAPS 2026-12-22 (caps-signoff.md)
 
 [freeze]
-tag = "exp-freeze-7"  # exp-freeze-2: t44 browser port; exp-freeze-3: t75 port, vocab-in-model, crisis-slang candidate, append-only augment; exp-freeze-4: crisis-first loading; exp-freeze-5: crisis-first scoring, C-SSRS external test, CAPS gate decisions; exp-freeze-6: CAPS crisis retrain candidate, emoji map; exp-freeze-7: MiniLM crisis head candidate (CNN or head)
+tag = "exp-freeze-8"  # exp-freeze-2: t44 browser port; exp-freeze-3: t75 port, vocab-in-model, crisis-slang candidate, append-only augment; exp-freeze-4: crisis-first loading; exp-freeze-5: crisis-first scoring, C-SSRS external test, CAPS gate decisions; exp-freeze-6: CAPS crisis retrain candidate, emoji map; exp-freeze-7: MiniLM crisis head candidate (CNN or head); exp-freeze-8: CAPS-signed MiniLM crisis head promoted, held-out pin, content-hashed encoder
 frozen = ["experiments/protocol.toml", "experiments/AGENT.md", "experiments/loop-settings.json", "qexp", "qcnn",
           "data/umich_emotion_seed.csv", "data/umich_emotion_dev.csv", "data/umich_emotion_eval.csv",
           "data/MANIFEST.json", "data/groups.csv", "experiments/runs/baseline"]
