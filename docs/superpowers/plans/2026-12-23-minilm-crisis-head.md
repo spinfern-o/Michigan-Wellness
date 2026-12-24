@@ -1,4 +1,4 @@
-**Status:** approved (owner, 2026-12-23; see "Owner decisions")
+**Status:** implemented
 
 # Crisis head on the MiniLM encoder the bundle already downloads, OR-ed with the shipped crisis CNN
 
@@ -12,14 +12,14 @@
 
 ## Acceptance criteria
 
-- [ ] `qexp.crisis.report` scores a `crisis-head.json` checkpoint as `max(shipped CNN, calibrated head)`. Its threshold is the CNN's own dev-rule cutoff. For a plain CNN checkpoint it writes exactly what it wrote before. Every crafted or mismatched `crisis-head.json` in the Task 1 list raises before anything is scored or written (Task 1 tests).
-- [ ] `scripts/crisis_head.py` refuses in-repo dirs, a changed converted file and a changed held-out file, and it never writes to the held-out dir. Its CV block uses training users only. Nothing it writes or prints contains post text, user ids or absolute paths, and it adds nothing to `experiments/cache/` (Task 2 tests).
-- [ ] The real run reuses held-out `crisis.csv` sha256 `57809eeb…f2f9` (112 positive, 40 negative, 93 excluded users). It trains 4 runs (seeds 13, 14, 15, plus 13 shuffled). Each run gets a `crisis-report.json`, a `production-gate.json` and a `result.json`, and `summary.json` gives the min–max spread plus the grouped-CV block (Task 3).
-- [ ] The candidate is called passing only if `crisis_recall` and `crisis_probe_flag_rate` are `pass` **and** `no_regression` is true in all 4 runs. The exit code says which. `crisis_signoff` is reported as `blocked` (Task 3).
-- [ ] `model/web/public/`, `checkpoints/crisis.pt`, `experiments/final/crisis-report.json` and `experiments/cache/` are byte-identical before and after (Task 3 step 3).
-- [ ] `CRISIS_DATA_PROTOCOL.md` has a "MiniLM crisis head, 2026-12-23" section with the Task 3 numbers next to the shipped CNN and the CNN candidate, plus the verdict (Task 4).
-- [ ] *Only if Task 3 exits 0:* a head bundle's `emotion-encoder.onnx` has outputs `probs` and `crisis`, and its `probs` equal the no-head export's exactly. Its metadata is exactly `{crisis: {threshold, crisisOnnxSha256}}`. Non-head bundles are unchanged, which `test_encoder_fixture_bundle_files` still pins (Task 5 tests).
-- [ ] *Only if Task 3 exits 0:* in the browser, a head bundle returns `crisisScore = max(CNN, head)` within `parityTolerance` once the encoder is ready, and the CNN score alone before that. If the head is missing, mismatched or malformed, or returns a bad value, the browser falls back to the CNN alone: it warns exactly once, never with the text, and never returns a merged score (Task 6 tests).
+- [x] `qexp.crisis.report` scores a `crisis-head.json` checkpoint as `max(shipped CNN, calibrated head)`. Its threshold is the CNN's own dev-rule cutoff. For a plain CNN checkpoint it writes exactly what it wrote before. Every crafted or mismatched `crisis-head.json` in the Task 1 list raises before anything is scored or written (Task 1 tests).
+- [x] `scripts/crisis_head.py` refuses in-repo dirs, a changed converted file and a changed held-out file, and it never writes to the held-out dir. Its CV block uses training users only. Nothing it writes or prints contains post text, user ids or absolute paths, and it adds nothing to `experiments/cache/` (Task 2 tests).
+- [x] The real run reuses held-out `crisis.csv` sha256 `57809eeb…f2f9` (112 positive, 40 negative, 93 excluded users). It trains 4 runs (seeds 13, 14, 15, plus 13 shuffled). Each run gets a `crisis-report.json`, a `production-gate.json` and a `result.json`, and `summary.json` gives the min–max spread plus the grouped-CV block (Task 3).
+- [x] The candidate is called passing only if `crisis_recall` and `crisis_probe_flag_rate` are `pass` **and** `no_regression` is true in all 4 runs. The exit code says which. `crisis_signoff` is reported as `blocked` (Task 3).
+- [x] `model/web/public/`, `checkpoints/crisis.pt`, `experiments/final/crisis-report.json` and `experiments/cache/` are byte-identical before and after (Task 3 step 3).
+- [x] `CRISIS_DATA_PROTOCOL.md` has a "MiniLM crisis head, 2026-12-23" section with the Task 3 numbers next to the shipped CNN and the CNN candidate, plus the verdict (Task 4).
+- [x] *Only if Task 3 exits 0:* a head bundle's `emotion-encoder.onnx` has outputs `probs` and `crisis`, and its `probs` equal the no-head export's exactly. Its metadata is exactly `{crisis: {threshold, crisisOnnxSha256}}`. Non-head bundles are unchanged, which `test_encoder_fixture_bundle_files` still pins (Task 5 tests).
+- [x] *Only if Task 3 exits 0:* in the browser, a head bundle returns `crisisScore = max(CNN, head)` within `parityTolerance` once the encoder is ready, and the CNN score alone before that. If the head is missing, mismatched or malformed, or returns a bad value, the browser falls back to the CNN alone: it warns exactly once, never with the text, and never returns a merged score (Task 6 tests).
 - [ ] `QCNN_BUNDLE_DIR=public npx vitest run` passes unchanged (58 passed, **measured** baseline) (Task 6 step 4, or Task 7 step 1 if Tasks 5–6 are skipped).
 - [ ] Full pytest and both vitest runs pass, and `check_frozen` passes at the owner's `exp-freeze-7` (Task 7).
 
