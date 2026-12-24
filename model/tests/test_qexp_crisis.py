@@ -225,3 +225,111 @@ def test_report_scores_the_ordinary_answer_probe(ext_protocol):
     resolve(p, p["data"]["dev_csv"]).write_text("text,labels,split\nok then,neutral,dev\nsure,joy,dev\n")
     r = report(p)
     assert r["probe"] == {"count": 1, "n": 5, "rate": 0.2, "sources": [p["data"]["seed_csv"], p["data"]["dev_csv"]]}
+
+
+# --- MiniLM crisis head (plan 2026-12-23, Task 1): a crisis-head.json checkpoint scores max(CNN, head'). ---
+import hashlib
+import math
+import shutil
+
+import numpy as np
+
+
+def _hash_embed(texts, model, revision):
+    out = []
+    for t in texts:
+        v = np.frombuffer(b"".join(hashlib.sha256(f"{k}:{t}".encode()).digest() for k in range(48)), dtype=np.uint8)[:384]
+        v = v.astype(np.float32) - 127.5
+        out.append(v / np.linalg.norm(v))
+    return np.array(out)
+
+
+def _logit(p):
+    return math.log(p / (1 - p))
+
+
+@pytest.fixture
+def head_protocol(fixture_protocol, tmp_path, monkeypatch):
+    import qexp.models
+    p = fixture_protocol
+    _seed_and_ckpt(p, tmp_path)
+    seed = resolve(p, p["crisis"]["seed_csv"])
+    seed.write_text(seed.read_text() + "💀,0,dev\n")  # a no-token row: both members must score it 0
+    monkeypatch.setattr(qexp.models, "_embed", _hash_embed)
+    return p
+
+
+def _head(p, **over):
+    from qexp.protocol import sha256_file
+    enc = p["defaults"]["encoder_lr"]
+    cnn = p["crisis"]["checkpoint"]
+    h = {"format": "minilm_crisis_head/1", "model": enc["model"], "revision": enc["revision"], "max_tokens": 256,
+         "weight": [0.0] * 384, "bias": _logit(0.001), "head_cutoff": 0.3, "threshold": None,
+         "cnn": cnn, "cnn_sha256": sha256_file(resolve(p, cnn))}
+    h.update(over)
+    return h
+
+
+def _cnn_report(p):
+    return report(p)
+
+
+def _with_head(p, h, raw=None):
+    path = resolve(p, "checkpoints/head/crisis-head.json")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(raw if raw is not None else json.dumps(h))
+    return {**p, "crisis": {**p["crisis"], "checkpoint": "checkpoints/head/crisis-head.json"}}
+
+
+def test_head_union_is_max_and_threshold_is_cnn_rule(head_protocol):
+    p = head_protocol
+    cnn = _cnn_report(p)
+    hi = report(_with_head(p, _head(p, bias=_logit(0.99), threshold=cnn["threshold"])))
+    assert hi["threshold"] == cnn["threshold"]
+    assert hi["dev"]["recall"] == 1.0 and hi["dev"]["fpr"] == pytest.approx(5 / 6)  # the no-token row stays 0
+    assert hi["probe"]["count"] == hi["probe"]["n"]  # every probe row carries tokens
+    assert set(hi["members"]) == {"cnn", "head"} and hi["members"]["cnn"]["threshold"] == cnn["threshold"]
+    assert hi["members"]["cnn"]["min_dev_positive"] == cnn["min_dev_positive"] and hi["members"]["head"]["cutoff"] == 0.3
+    raw = 1 / (1 + math.exp(-(_logit(0.99) + _logit(0.3) - _logit(cnn["threshold"]))))  # the head on its own scale
+    assert hi["members"]["head"]["min_dev_positive"] == pytest.approx(raw)
+    lo = report(_with_head(p, _head(p, threshold=cnn["threshold"])))
+    strip = lambda r: {k: v for k, v in r.items() if k not in ("checkpoint", "checkpoint_sha256", "members")}
+    assert strip(lo) == strip(cnn) and "members" not in cnn
+
+
+CRAFTED = {
+    "missing_key": lambda h: h.pop("bias"),
+    "extra_key": lambda h: h.update(note="x"),
+    "format": lambda h: h.update(format="x"),
+    "revision": lambda h: h.update(revision="0" * 40),
+    "max_tokens": lambda h: h.update(max_tokens=128),
+    "short_weight": lambda h: h.update(weight=[0.0] * 383),
+    "nan_weight": lambda h: h.update(weight=[float("nan")] + [0.0] * 383),
+    "inf_bias": lambda h: h.update(bias=float("inf")),
+    "cutoff_0": lambda h: h.update(head_cutoff=0),
+    "threshold_1": lambda h: h.update(threshold=1),
+    "cnn_outside": lambda h: h.update(cnn="OUTSIDE"),
+    "cnn_sha": lambda h: h.update(cnn_sha256=("1" if h["cnn_sha256"][0] != "1" else "2") + h["cnn_sha256"][1:]),
+    "threshold_045": lambda h: h.update(threshold=0.45),
+    "not_json": None,
+}
+
+
+@pytest.mark.parametrize("case", sorted(CRAFTED))
+def test_head_checkpoint_rejects_crafted(head_protocol, tmp_path_factory, case):
+    p = head_protocol
+    t = _cnn_report(p)["threshold"]
+    assert t != 0.45  # the threshold_045 case must be a mismatch
+    h = _head(p, threshold=t)
+    if case == "cnn_outside":
+        out = tmp_path_factory.mktemp("outside") / "crisis.pt"
+        shutil.copy(resolve(p, p["crisis"]["checkpoint"]), out)
+        h["cnn"] = str(out)
+    elif CRAFTED[case]:
+        CRAFTED[case](h)
+    p2 = _with_head(p, h, "{not json" if case == "not_json" else None)
+    rp = resolve(p, p["final_dir"]) / "crisis-report.json"
+    rp.unlink()
+    with pytest.raises(ValueError):
+        report(p2)
+    assert not rp.exists()

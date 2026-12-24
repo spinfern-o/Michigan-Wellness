@@ -6,10 +6,14 @@ import csv
 import hashlib
 import io
 import json
+import math
 import re
 from pathlib import Path
 
+import numpy as np
 from scipy.stats import norm
+
+import qexp.models
 
 from qcnn.data import _crisis_rows
 from qcnn.export import MAX_LEN, predict
@@ -23,6 +27,9 @@ from qexp.protocol import load_protocol, resolve, sha256_file
 EXTERNAL_COLUMNS = {"text", "label", "group", "source"}
 EXTERNAL_LABELS = {"0", "1", "exclude"}
 SOURCE_SLUG = re.compile(r"[a-z0-9-]{1,40}")
+HEAD_FORMAT = "minilm_crisis_head/1"
+HEAD_KEYS = {"format", "model", "revision", "max_tokens", "weight", "bias", "head_cutoff", "threshold", "cnn", "cnn_sha256"}
+HEAD_DIM, HEAD_MAX_TOKENS = 384, 256
 
 
 def wilson(k: int, n: int, ci: float) -> tuple[float, float]:
@@ -105,8 +112,8 @@ def _external_block(rows: list[dict], s: list[float], idx: list[int], t: float, 
             "share_posts_over_max_len": sum(len(tokenize(rows[i]["text"])) > MAX_LEN for i in idx) / len(idx)}
 
 
-def _external(protocol: dict, rows: list[dict], sha: str, model, vocab, t: float, ci: float) -> dict:
-    s = [predict(model, vocab, r["text"])[0] for r in rows]
+def _external(protocol: dict, rows: list[dict], sha: str, score, t: float, ci: float) -> dict:
+    s = score([r["text"] for r in rows])
     c = protocol["crisis"]
     # conservative superset of the shipped crisis training text: seed train split + every augment crisis file + GoEmotions train
     train = [x for x, _ in _crisis_rows(resolve(protocol, c["seed_csv"]), "train")]
@@ -129,13 +136,78 @@ def _external(protocol: dict, rows: list[dict], sha: str, model, vocab, t: float
     return out
 
 
+def _logit(p: float) -> float:
+    return math.log(p / (1 - p))
+
+
+def _fin(x) -> bool:
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+
+
+def load_head(protocol: dict, path: Path):
+    """A validated crisis-head.json (docs/superpowers/plans/2026-12-23-minilm-crisis-head.md, D7) -> (cnn model, cnn vocab,
+    head dict). Raises ValueError, before anything is scored or written, on any key, value, encoder pin, CNN path or sha
+    mismatch, and when the pinned CNN's own dev-rule cutoff is not the JSON's threshold."""
+    try:
+        h = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as e:
+        raise ValueError(f"crisis-head.json is not JSON ({type(e).__name__})") from None
+    if not isinstance(h, dict) or set(h) != HEAD_KEYS:
+        raise ValueError(f"crisis-head.json keys must be exactly {sorted(HEAD_KEYS)}")
+    enc = protocol["defaults"]["encoder_lr"]
+    if h["format"] != HEAD_FORMAT or h["model"] != enc["model"] or h["revision"] != enc["revision"] or h["max_tokens"] != HEAD_MAX_TOKENS:
+        raise ValueError("crisis-head.json format, encoder model/revision or max_tokens does not match the protocol")
+    w = h["weight"]
+    if not (isinstance(w, list) and len(w) == HEAD_DIM and all(map(_fin, w)) and _fin(h["bias"])):
+        raise ValueError(f"crisis-head.json weight must be {HEAD_DIM} finite numbers and bias finite")
+    if not all(_fin(h[k]) and 0 < h[k] < 1 for k in ("head_cutoff", "threshold")):
+        raise ValueError("crisis-head.json head_cutoff and threshold must be in (0, 1)")
+    if not isinstance(h["cnn"], str) or not isinstance(h["cnn_sha256"], str):
+        raise ValueError("crisis-head.json cnn and cnn_sha256 must be strings")
+    ck = resolve(protocol, h["cnn"])
+    try:
+        _outside_repo(protocol, ck)
+    except ValueError:
+        pass  # inside the repo: wanted
+    else:
+        raise ValueError("crisis-head.json cnn must resolve inside the repo")
+    if not ck.is_file() or sha256_file(ck) != h["cnn_sha256"]:
+        raise ValueError("crisis-head.json cnn_sha256 does not match the CNN checkpoint")
+    model, meta = load_ckpt(ck)
+    dev = _crisis_rows(resolve(protocol, protocol["crisis"]["seed_csv"]), "dev")
+    t = crisis_threshold([predict(model, meta["vocab"], x)[0] for x, _ in dev], [int(y) for _, y in dev])
+    if t != h["threshold"]:
+        raise ValueError(f"crisis-head.json threshold {h['threshold']} != the CNN's dev-rule cutoff {t}")
+    return model, meta["vocab"], h
+
+
 def report(protocol: dict, external: Path | None = None) -> dict:
     c, ci = protocol["crisis"], protocol["final"]["ci"]
     if external is not None:  # validate fully before anything is scored or written
         ext_rows, sha = _read_external(protocol, external)
     ck = resolve(protocol, c["checkpoint"])
-    model, meta = load_ckpt(ck)
-    vocab = meta["vocab"]
+    head = None
+    if ck.suffix == ".json":
+        model, vocab, head = load_head(protocol, ck)
+    else:
+        model, meta = load_ckpt(ck)
+        vocab = meta["vocab"]
+    cnn = lambda texts: [predict(model, vocab, x)[0] for x in texts]
+    if head is None:
+        score = cnn
+    else:  # max(CNN, head'); head' is exported pre-shifted so head' >= threshold <=> head >= head_cutoff (plan D2)
+        w, b = np.array(head["weight"], dtype=np.float64), head["bias"]
+
+        def logits(texts):  # head' logits; None for no-token text, where neither member runs (the CNN's and the browser's rule)
+            keep = [i for i, x in enumerate(texts) if vocab.words(x)]
+            e = qexp.models._embed([texts[i] for i in keep], head["model"], head["revision"]) if keep else []
+            out = [None] * len(texts)
+            for i, v in zip(keep, e):
+                out[i] = float(np.asarray(v, dtype=np.float64) @ w + b)
+            return out
+
+        sig = lambda z: 1 / (1 + math.exp(-z))
+        score = lambda texts: [0.0 if z is None else max(c, sig(z)) for c, z in zip(cnn(texts), logits(texts))]
     seed = resolve(protocol, c["seed_csv"])
     out = {"checkpoint": c["checkpoint"], "checkpoint_sha256": sha256_file(ck),
            "negatives_note": "dev/test negatives are the seed's hand-written hard negatives only (qcnn/train.py takes no "
@@ -143,8 +215,18 @@ def report(protocol: dict, external: Path | None = None) -> dict:
     scored = {}
     for split in ("dev", "test"):
         rows = _crisis_rows(seed, split)
-        scored[split] = ([predict(model, vocab, t)[0] for t, _ in rows], [int(y) for _, y in rows])
-    t = crisis_threshold(*scored["dev"])
+        scored[split] = (score([x for x, _ in rows]), [int(y) for _, y in rows])
+    if head is None:
+        t = crisis_threshold(*scored["dev"])
+    else:
+        dev_cnn = cnn([x for x, _ in _crisis_rows(seed, "dev")])
+        t = crisis_threshold(dev_cnn, scored["dev"][1])
+        assert t == head["threshold"]  # load_head checked it on the same rows
+        mdp = lambda s: min(v for v, y in zip(s, scored["dev"][1]) if y)
+        shift = _logit(head["head_cutoff"]) - _logit(t)  # undo the export shift: the head's own scale, where cutoff applies
+        raw = [0.0 if z is None else sig(z + shift) for z in logits([x for x, _ in _crisis_rows(seed, "dev")])]
+        out["members"] = {"cnn": {"threshold": t, "min_dev_positive": mdp(dev_cnn)},
+                          "head": {"cutoff": head["head_cutoff"], "min_dev_positive": mdp(raw)}}
     out["threshold"] = t
     out["min_dev_positive"] = min(s for s, y in zip(*scored["dev"]) if y)
     for split, (s, y) in scored.items():
@@ -153,12 +235,12 @@ def report(protocol: dict, external: Path | None = None) -> dict:
     probe = []
     for key in ("seed_csv", "dev_csv"):
         with open(resolve(protocol, protocol["data"][key]), newline="", encoding="utf-8") as fh:
-            probe += [predict(model, vocab, r["text"])[0] for r in csv.DictReader(fh)]
+            probe += score([r["text"] for r in csv.DictReader(fh)])
     flagged = sum(v >= t for v in probe)
     out["probe"] = {"count": flagged, "n": len(probe), "rate": flagged / len(probe),
                     "sources": [protocol["data"]["seed_csv"], protocol["data"]["dev_csv"]]}
     if external is not None:
-        out["external"] = _external(protocol, ext_rows, sha, model, vocab, t, ci)
+        out["external"] = _external(protocol, ext_rows, sha, score, t, ci)
     path = resolve(protocol, protocol["final_dir"]) / "crisis-report.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(out, indent=2))
