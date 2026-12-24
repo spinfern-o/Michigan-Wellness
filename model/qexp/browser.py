@@ -260,11 +260,13 @@ def _crisis_scores(onnx_path: Path, vocab: Vocab, texts: list[str]) -> list[floa
 
 
 def write_bundle(model, out: Path, crisis_onnx: Path, crisis_threshold: float, version: str,
-                 protocol: dict, parity_texts: list[str], encoder=None, crisis_head=None) -> dict[str, str]:
+                 protocol: dict, parity_texts: list[str], encoder=None, crisis_head=None,
+                 content_named_encoder: bool = False) -> dict[str, str]:
     """emotion-tfidf.json + crisis.onnx (its vocab embedded) + meta.json + parity.json + analyzer.json, plus emotion-encoder.onnx,
     encoder-vocab.json and encoder-cases.json for a [tfidf_lr, encoder_lr] ensemble (encoder = (bert, tokenizer));
     returns {file: sha256}. crisis_head = {weight, bias, threshold} (bias pre-shifted, plan 2026-12-23 D2) adds the head as
-    the encoder's `crisis` output, paired to this crisis.onnx; parity `crisis` is then max(CNN, head) and `crisisCnn` the CNN."""
+    the encoder's `crisis` output, paired to this crisis.onnx; parity `crisis` is then max(CNN, head) and `crisisCnn` the CNN.
+    content_named_encoder names the encoder emotion-encoder.<sha256[:8]>.onnx (served immutable: new bytes, new URL)."""
     b, tol = protocol["browser"], protocol["production"]["ship"]["parity_tolerance"]
     v = onnx_vocab(crisis_onnx)  # before anything is written: a crisis.onnx without its vocab never ships
     ens = model.cfg.get("family") == "ensemble"
@@ -300,8 +302,9 @@ def write_bundle(model, out: Path, crisis_onnx: Path, crisis_threshold: float, v
             enc_probs, head_scores = (score_encoder(enc_path, encode, parity_texts, with_crisis=True) if head
                                       else (score_encoder(enc_path, encode, parity_texts), None))
             scored = w[0] * scored + w[1] * enc_probs
-            written += [ENCODER_FILE, ENCODER_VOCAB, ENCODER_CASES]
-            emotion_meta = {"type": "tfidf_encoder", "file": EMOTION_FILE, "encoder": ENCODER_FILE, "vocab": ENCODER_VOCAB,
+            enc_name = f"emotion-encoder.{sha256_file(enc_path)[:8]}.onnx" if content_named_encoder else ENCODER_FILE
+            written += [enc_name, ENCODER_VOCAB, ENCODER_CASES]
+            emotion_meta = {"type": "tfidf_encoder", "file": EMOTION_FILE, "encoder": enc_name, "vocab": ENCODER_VOCAB,
                             "weights": list(w), "maxTokens": MAX_TOKENS}
             if crisis_head is not None:
                 emotion_meta["crisisHead"] = True
@@ -316,11 +319,12 @@ def write_bundle(model, out: Path, crisis_onnx: Path, crisis_threshold: float, v
             raise ValueError(f"exported model drifts {drift:.2e} from Python, more than parity_tolerance/10 = {tol / 10:.0e}")
         out = Path(out)
         out.mkdir(parents=True, exist_ok=True)
-        for f in (*EMOTION_FILES, "vocab.json"):  # an older CNN (python -m qcnn.export) or other-engine bundle must not leave a second emotion model or a stale vocab
+        stale = [*EMOTION_FILES, "vocab.json", *(f.name for f in out.glob("emotion-encoder*.onnx"))]  # incl. older hashed encoders
+        for f in stale:  # an older CNN (python -m qcnn.export) or other-engine bundle must not leave a second emotion model or a stale vocab
             if f not in written and (out / f).exists():
                 (out / f).unlink()
         if ens:
-            shutil.copyfile(enc_path, out / ENCODER_FILE)
+            shutil.copyfile(enc_path, out / enc_name)
     (out / EMOTION_FILE).write_bytes(blob)
     if Path(crisis_onnx).resolve() != (out / "crisis.onnx").resolve():
         shutil.copyfile(crisis_onnx, out / "crisis.onnx")
@@ -372,7 +376,7 @@ def bundle(name: str, protocol: dict) -> dict[str, str]:
     _to_onnx(net, out / "crisis.onnx", vocab)
     dev = [t for t, _ in _csv_rows(resolve(protocol, protocol["data"]["dev_csv"]))]
     return write_bundle(model, out, out / "crisis.onnx", json.loads(report.read_text())["threshold"], f"{name} {date.today().isoformat()}", protocol,
-                        PARITY_TEXTS + ANALYZER_CASES + dev, encoder, head)
+                        PARITY_TEXTS + ANALYZER_CASES + dev, encoder, head, content_named_encoder=True)
 
 
 def _seed_tfidf(protocol: dict):

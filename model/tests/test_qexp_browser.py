@@ -342,29 +342,67 @@ def test_head_parity_is_union(head_fixture_dir):
     assert head_wins and cnn_wins
 
 
-def test_head_bundle_has_no_paths_users_or_text(head_fixture_dir):
+def _assert_clean_bundle(d, seed_csvs, shown, encoder):
+    """No file in bundle dir d holds a local path, the user name, a crisis training text (>= 3 words, not shown in parity)
+    or a date outside meta.version; the encoder carries only its `crisis` pairing metadata. Failures name the file only."""
     import csv
     import getpass
     import json
     import re
     import onnx
-    from qexp.browser import FIXTURE_CRISIS_SEED, HERE
-    d = head_fixture_dir
-    shown = set(PARITY_TEXTS + ANALYZER_CASES)
-    with open(FIXTURE_CRISIS_SEED, newline="") as f:
-        marks = [r["text"].encode() for r in csv.DictReader(f) if len(r["text"].split()) >= 3 and r["text"] not in shown]
-    bad = [str(d).encode(), str(d.resolve()).encode(), str(Path.home()).encode(), str(HERE).encode(), getpass.getuser().encode(), b"/private/"]
+    from qexp.browser import HERE
+    marks = []
+    for c in seed_csvs:
+        with open(c, newline="", encoding="utf-8") as f:
+            marks += [r["text"].encode() for r in csv.DictReader(f) if len(r["text"].split()) >= 3 and r["text"] not in shown]
+    bad = [str(d).encode(), str(d.resolve()).encode(), str(Path.home()).encode(), str(HERE).encode(), getpass.getuser().encode(),
+           b"/private/", b"/Users/"]
     for f in d.iterdir():
         b = f.read_bytes()
         if f.name == "meta.json":
             m = json.loads(b)
             m.pop("version")
             b = json.dumps(m).encode()
-        assert not any(x in b for x in bad + marks), f
-        assert not re.search(rb"\d{4}-\d{2}-\d{2}", b), f
-    m = onnx.load(str(d / "emotion-encoder.onnx"))
-    assert set(_onnx_meta(d / "emotion-encoder.onnx")) == {"crisis"} and not m.graph.doc_string and not m.doc_string
+        assert not any(x in b for x in bad + marks), f.name
+        assert not re.search(rb"\d{4}-\d{2}-\d{2}", b), f.name
+    m = onnx.load(str(d / encoder))
+    assert set(_onnx_meta(d / encoder)) <= {"crisis"} and not m.graph.doc_string and not m.doc_string
     assert all(not n.metadata_props and not n.doc_string for n in m.graph.node)
+
+
+def test_head_bundle_has_no_paths_users_or_text(head_fixture_dir):
+    from qexp.browser import FIXTURE_CRISIS_SEED
+    _assert_clean_bundle(head_fixture_dir, [FIXTURE_CRISIS_SEED], set(PARITY_TEXTS + ANALYZER_CASES), "emotion-encoder.onnx")
+    assert set(_onnx_meta(head_fixture_dir / "emotion-encoder.onnx")) == {"crisis"}
+
+
+def test_served_bundle_has_no_paths_users_or_text():
+    import json
+    from qexp.browser import HERE
+    d = HERE / "web" / "public"
+    if not (d / "meta.json").exists():
+        pytest.skip("no served bundle in web/public")
+    shown = {r["text"] for r in json.loads((d / "parity.json").read_text())}
+    seeds = [HERE / "data" / "crisis_seed.csv", *sorted((HERE / "data" / "augment").glob("crisis_*.csv"))]
+    _assert_clean_bundle(d, seeds, shown, json.loads((d / "meta.json").read_text())["emotion"]["encoder"])
+
+
+def test_content_named_encoder_replaces_stale_encoders(tfidf_model, tiny_encoder, tmp_path, fixture_protocol):
+    import hashlib
+    import json
+    from qexp.browser import FIXTURE_CNN, write_bundle
+    out = tmp_path / "b"
+    out.mkdir()
+    (out / "emotion-encoder.onnx").write_bytes(b"stale fixed-name encoder")
+    (out / "emotion-encoder.deadbeef.onnx").write_bytes(b"stale hashed encoder")
+    hashes = write_bundle(_ensemble([tfidf_model, tiny_encoder[1]]), out, FIXTURE_CNN / "crisis.onnx", 0.5, "t",
+                          fixture_protocol, PARITY_TEXTS, encoder=(tiny_encoder[0], tiny_encoder[3]), content_named_encoder=True)
+    enc = list(out.glob("emotion-encoder*.onnx"))
+    assert len(enc) == 1
+    name = enc[0].name
+    assert name == f"emotion-encoder.{hashlib.sha256(enc[0].read_bytes()).hexdigest()[:8]}.onnx"
+    assert json.loads((out / "meta.json").read_text())["emotion"]["encoder"] == name
+    assert set(hashes) == ENCODER_FILES - {"emotion-encoder.onnx"} | {name}
 
 
 def test_write_bundle_head_needs_encoder(tfidf_model, tmp_path, fixture_protocol):
