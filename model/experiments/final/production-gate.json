@@ -76,7 +76,7 @@
   "protocol_frozen": {
     "status": "pass",
     "value": "clean",
-    "required": "check_frozen at exp-freeze-9"
+    "required": "check_frozen at exp-freeze-10"
   },
   "waivers": [
     "emotion-holdout"
