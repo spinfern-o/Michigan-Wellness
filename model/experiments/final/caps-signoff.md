@@ -12,3 +12,7 @@ accept: reddit-cssrs
 
 # CAPS decision, 2026-12-23, relayed by the project owner:
 # - CAPS accepts the MiniLM crisis-head false-alarm profile (about 83% of supportive Reddit users and about 11% of sad student answers flagged in cross-validation); both stay report-only. This is not a sign-off of any crisis model.
+
+# CAPS model sign-off, 2026-12-24, relayed by the project owner: the MiniLM crisis head candidate
+# checkpoints/crisis_minilm/s13/crisis-head.json (OR-ed with the shipped CNN checkpoints/crisis.pt, cutoff 0.44).
+signoff: crisis-model d191f1bab4059eaf547c9fcc4da836329ae8669e763eb4a001676a0b35cddc39
