@@ -219,6 +219,52 @@ def test_outside_repo_message_is_generic(ext_protocol):
     assert "holdout" not in str(e.value) and "data dir" in str(e.value)
 
 
+@pytest.mark.parametrize("kind", ["pt", "head_json"])
+def test_cli_external_refuses_unrecorded_file(ext_protocol, tmp_path_factory, monkeypatch, kind):
+    import qexp.crisis
+    p = ext_protocol
+    if kind == "head_json":  # does not exist: the guard must fire before either checkpoint kind loads
+        p["crisis"]["checkpoint"] = "checkpoints/never/crisis-head.json"
+    p["crisis"]["external"]["a"] = {"heldout_sha256": "0" * 64}
+    d = _write_ext(tmp_path_factory.mktemp("ext"), EXT)
+    monkeypatch.setattr(qexp.crisis, "load_protocol", lambda *a: p)
+    with pytest.raises(ValueError, match="held-out") as e:
+        qexp.crisis.main(["--external", str(d)])
+    assert not (resolve(p, p["final_dir"]) / "crisis-report.json").exists()
+    for s in [t for t, *_ in EXT] + [f"g{i}" for i in range(1, 10)] + [str(d)]:
+        assert s not in str(e.value), s
+
+
+def test_cli_external_accepts_recorded_heldout(ext_protocol, tmp_path_factory, monkeypatch):
+    import hashlib
+    import qexp.crisis
+    p = ext_protocol
+    d = _write_ext(tmp_path_factory.mktemp("ext"), EXT)
+    pin = hashlib.sha256((d / "crisis.csv").read_bytes()).hexdigest()
+    p["crisis"]["external"]["a"] = {"heldout_sha256": pin}
+    monkeypatch.setattr(qexp.crisis, "load_protocol", lambda *a: p)
+    qexp.crisis.main(["--external", str(d)])
+    r = json.loads((resolve(p, p["final_dir"]) / "crisis-report.json").read_text())
+    assert r["external"]["sha256"] == pin
+
+
+def test_report_direct_call_ignores_pin(ext_protocol, tmp_path_factory):
+    p = ext_protocol
+    p["crisis"]["external"]["a"] = {"heldout_sha256": "0" * 64}
+    report(p, external=_write_ext(tmp_path_factory.mktemp("ext"), EXT))
+    assert (resolve(p, p["final_dir"]) / "crisis-report.json").exists()
+
+
+def test_protocol_pins_reddit_heldout():
+    import re
+    from pathlib import Path
+    from qexp.protocol import load_protocol
+    pin = load_protocol()["crisis"]["external"]["reddit-cssrs"]["heldout_sha256"]
+    assert pin == "57809eebe59fccf527128f8a7833cb70244984f197e5244234c76973be89f2f9"
+    src = (Path(__file__).resolve().parents[1] / "scripts" / "crisis_head.py").read_text()
+    assert re.search(r'"--expect-heldout-sha256", default="([0-9a-f]{64})"', src).group(1) == pin
+
+
 def test_report_scores_the_ordinary_answer_probe(ext_protocol):
     p = ext_protocol
     resolve(p, p["data"]["seed_csv"]).write_text("text,labels,split\nhigh stakes exam,fear,train\ncalm day,joy,train\nfine,neutral,dev\n")

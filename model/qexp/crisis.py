@@ -183,10 +183,16 @@ def load_head(protocol: dict, path: Path):
     return model, meta["vocab"], h
 
 
-def report(protocol: dict, external: Path | None = None) -> dict:
+def report(protocol: dict, external: Path | None = None, heldout_only: bool = False) -> dict:
     c, ci = protocol["crisis"], protocol["final"]["ci"]
     if external is not None:  # validate fully before anything is scored or written
         ext_rows, sha = _read_external(protocol, external)
+        if heldout_only:  # the CLI writes the gate's report: a source with a recorded held-out file is scored on that file only
+            for src in sorted({r["source"] for r in ext_rows}):
+                pin = c.get("external", {}).get(src, {}).get("heldout_sha256")
+                if pin and sha != pin:
+                    raise ValueError(f"crisis.csv sha256 {sha} is not the recorded held-out file {pin} of source {src}; "
+                                     "a model trained on that source may be scored on its held-out users only")
     ck = resolve(protocol, c["checkpoint"])
     head = None
     if ck.suffix == ".json":
@@ -255,7 +261,7 @@ def main(argv=None) -> None:
     ap.add_argument("--external", type=Path, default=None, help="dir outside the repo holding crisis.csv (text,label,group,source)")
     a = ap.parse_args(argv)
     p = load_protocol(a.protocol) if a.protocol else load_protocol()
-    print(json.dumps(report(p, a.external), indent=2))
+    print(json.dumps(report(p, a.external, heldout_only=True), indent=2))
 
 
 if __name__ == "__main__":
