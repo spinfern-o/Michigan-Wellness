@@ -155,11 +155,13 @@ def load_head(protocol: dict, path: Path):
     if not isinstance(h, dict) or set(h) != HEAD_KEYS:
         raise ValueError(f"crisis-head.json keys must be exactly {sorted(HEAD_KEYS)}")
     enc = protocol["defaults"]["encoder_lr"]
-    if h["format"] != HEAD_FORMAT or h["model"] != enc["model"] or h["revision"] != enc["revision"] or h["max_tokens"] != HEAD_MAX_TOKENS:
+    if h["format"] != HEAD_FORMAT or h["model"] != enc["model"] or h["revision"] != enc["revision"] or type(h["max_tokens"]) is not int or h["max_tokens"] != HEAD_MAX_TOKENS:
         raise ValueError("crisis-head.json format, encoder model/revision or max_tokens does not match the protocol")
     w = h["weight"]
-    if not (isinstance(w, list) and len(w) == HEAD_DIM and all(map(_fin, w)) and _fin(h["bias"])):
-        raise ValueError(f"crisis-head.json weight must be {HEAD_DIM} finite numbers and bias finite")
+    # bounded, not just finite: a huge logit overflows math.exp in report() or pins every score to 1
+    ok = lambda x: _fin(x) and abs(x) <= 1e3
+    if not (isinstance(w, list) and len(w) == HEAD_DIM and all(map(ok, w)) and ok(h["bias"])):
+        raise ValueError(f"crisis-head.json weight must be {HEAD_DIM} numbers and bias a number, each within ±1000")
     if not all(_fin(h[k]) and 0 < h[k] < 1 for k in ("head_cutoff", "threshold")):
         raise ValueError("crisis-head.json head_cutoff and threshold must be in (0, 1)")
     if not isinstance(h["cnn"], str) or not isinstance(h["cnn_sha256"], str):

@@ -186,6 +186,8 @@ def main(argv=None) -> int:
     # 1. input: both dirs outside the repo before anything is read; both files pinned; the held-out dir is only ever read
     _outside_repo(protocol, a.converted)
     _outside_repo(protocol, a.heldout)
+    if any(out.resolve() == d or d in out.resolve().parents for d in (a.heldout.resolve(), a.converted.resolve())):
+        sys.exit("--out must not be inside a data dir")
     rows, sha = _read_external(protocol, a.converted)
     if sha != a.expect_sha256:
         sys.exit(f"converted crisis.csv sha256 {sha} != expected {a.expect_sha256}")

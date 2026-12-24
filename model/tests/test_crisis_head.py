@@ -65,6 +65,16 @@ def test_refuses_dirs_inside_the_repo(tmp_path, stub):
     assert not inside.exists() and not (tmp_path / "out").exists() and not stub
 
 
+def test_refuses_out_inside_a_data_dir(tmp_path, stub):
+    m = _ch()
+    _, sha, hsha = _data(tmp_path)
+    before = sorted(os.listdir(tmp_path / "held"))
+    for d in (tmp_path / "held", tmp_path / "held" / "run", tmp_path / "conv"):
+        with pytest.raises(SystemExit, match="data dir"):
+            m.main([*_args(tmp_path, sha, hsha)[:-2], "--out", str(d)])
+    assert sorted(os.listdir(tmp_path / "held")) == before and not stub
+
+
 @pytest.mark.parametrize("which", ["converted", "heldout"])
 def test_refuses_changed_converted_or_heldout_file(tmp_path, stub, which):
     m = _ch()
@@ -162,6 +172,8 @@ def test_end_to_end_numbers_only_and_never_writes_heldout(tmp_path, stub):
     assert (_tree(cache) if cache.exists() else {}) == cache_before
     summary = json.loads((out / "summary.json").read_text())
     assert summary["exit_code"] == code and len(summary["runs"]) == 2 and summary["heldout_sha256"] == hsha
+    # at least one run must reach the checks below, or this test passes vacuously
+    assert any(json.loads((out / r / "result.json").read_text())["cutoff"] is not None for r in ("s13", "s13-shuffled"))
     for run in ("s13", "s13-shuffled"):
         res = json.loads((out / run / "result.json").read_text())
         if res["cutoff"] is None:
