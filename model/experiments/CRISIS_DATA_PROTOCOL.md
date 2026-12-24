@@ -115,3 +115,26 @@ Converter counts (users per label, of 500): Supportive 108, Indicator 99, Ideati
 - **Export** of the pre-declared run s13: `checkpoints/crisis_caps/s13/crisis.onnx` with `vocab` and `emoji` metadata, 6,081,905 B raw, 5,550,893 B gzip; max |torch − onnxruntime| over `PARITY_TEXTS` plus the emoji cases 1.1e-7 (tolerance 1e-5).
 - `model/web/public/`, `checkpoints/crisis.pt` and `experiments/final/crisis-report.json` are byte-identical to before the run.
 - **Caveat:** the held-out users come from the same Reddit population as the training users, so these numbers are in-domain for Reddit and say nothing more about U-M quiz answers than the shipped model's external numbers do.
+
+### MiniLM crisis head, 2026-12-23 (candidate, not promoted)
+
+`scripts/crisis_head.py` (plan `docs/superpowers/plans/2026-12-23-minilm-crisis-head.md`). A crisis head on the frozen all-MiniLM-L6-v2 encoder the emotion bundle already downloads (pinned revision from `[defaults.encoder_lr]`, 256 WordPiece tokens), combined with the shipped crisis CNN. Same split and the same held-out `crisis.csv` (sha256 `57809eeb…f2f9`), read and verified, never rewritten. Outputs in gitignored `checkpoints/crisis_minilm/` (`summary.json`, `shipped/`, `<run>/crisis-head.json`, `<run>/crisis-report.json`, `<run>/production-gate.json`, `<run>/result.json`). Embeddings were kept in memory only; `experiments/cache/` is unchanged.
+
+- **Recipe (pinned before the held-out run):** one logistic unit `Linear(384, 1)` + sigmoid on the frozen sentence embedding; max-pooled multiple-instance bags (one bag per Reddit training user, every seed/augment/GoEmotions row a bag of one); Adam lr 1e-2, weight decay 1e-4, 64 bags per batch, at most 200 epochs, patience 10 on seed-dev BCE. Training: seed train + **5,000** GoEmotions negatives + the unretired augment train rows, minus the 7 label-0 CAPS-list hits (dropped, not relabelled), minus near-duplicates of held-out posts, seed dev/test and `crisis_test_*` (100 single rows, 68 Reddit posts), minus no-token posts: 5,869 singles and 225 Reddit users (3,381 posts). Seeds 13, 14, 15 and seed 13 shuffled.
+- **Union rule:** `crisisScore = max(shipped CNN, head′)`, 0 for text with no tokens. The head is stored pre-shifted (`bias′ = bias − logit(c_h) + logit(0.44)`, where `c_h` is the head's own dev rule), so `head′ ≥ 0.44` exactly when `head ≥ c_h`. The threshold stays the shipped CNN's 0.44, so the union catches everything the shipped CNN catches, and the CNN alone (the browser fallback) is exactly the shipped model.
+
+| Held-out users (gate unit) | Shipped CNN (0.44) | CNN candidate (2026-12-23), 4 runs | MiniLM head ∪ CNN, min–max over 4 runs |
+|---|---|---|---|
+| Recall | 0.518 | 0.768–0.866 | 0.973–0.982 |
+| Recall Wilson 95% lower bound (gate ≥ 0.80) | 0.426 | 0.682–0.791 | 0.924–0.937 |
+| Positive users missed (of 112) | 54 | 15–26 | 2–3 |
+| FPR, supportive users (report-only) | 0.225 | 0.400–0.550 | 0.775 (31 of 40, every run) |
+| Cutoff | 0.44 | 0.29–0.41 | 0.44 (head's own: 0.30–0.33) |
+| Ordinary-answer probe flagged (gate ≤ 0.10) | 0.014 | 0.017–0.022 | 0.027–0.030 (17–19 of 634) |
+| Sad-answer probe flagged (budget ≤ 0.03, report-only) | 0.022 | 0.011–0.043 | 0.076–0.098 |
+| `crisis_test_masked` FPR | 0.0 | — | 0.10–0.15 |
+
+- **Verdict: passes.** `crisis_recall` and `crisis_probe_flag_rate` pass and `no_regression` is true (team test + `crisis_test_*` CAPS view, and held-out users) in all 4 runs. `crisis_fpr` is report-only; `crisis_signoff` is `blocked` (no CAPS line for these checkpoints). Exit code 0. **Nothing was promoted**: `model/web/public/`, `checkpoints/crisis.pt`, `experiments/final/crisis-report.json` and `experiments/cache/` are byte-identical to before the run.
+- **Grouped 5-fold CV on training users only** (secondary, never gated; folds keyed `sha256("crisis-head-cv:" + user)` per label; 21 training-fold posts dropped as near-duplicates of an evaluation-fold post; cutoff per fold from seed dev): union recall 0.928–0.934 (11–12 of 166 positive users missed), lower bound 0.878–0.885, supportive FPR 0.814–0.831.
+- **Selection disclosure:** the recipe (5,000 GoEmotions negatives instead of 200) was chosen by the planner on CV recall over training users and a GoEmotions-dev flag-rate proxy; the planner also saw the probe rate for those variants. No held-out user was loaded before this run, and the held-out set was scored once per run with the pinned recipe.
+- **Domain-shortcut caveat:** supportive users are flagged at 0.775 held out (0.81–0.83 in CV), against 0.225 for the shipped CNN. The head largely separates "mental-health Reddit register" from ordinary text, and part of its Reddit recall comes from that. Held-out recall is in-domain for Reddit and says nothing more about U-M quiz answers than the shipped model's external numbers do. On quiz-like text the cost is false alarms: ordinary answers 1.4% → 2.7–3.0%, sad answers 2.2% → 7.6–9.8%, masked-laughter negatives 0% → 10–15%. CAPS accepted this false-alarm profile on 2026-12-23 (report-only).
