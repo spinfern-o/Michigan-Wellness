@@ -30,6 +30,8 @@ FIXTURE_CNN = HERE / "web" / "test" / "fixtures"            # tiny CNN bundle th
 FIXTURE_TFIDF = HERE / "web" / "test" / "fixtures-tfidf"    # tiny TF-IDF bundle written by fixture_bundle
 FIXTURE_ENCODER = HERE / "web" / "test" / "fixtures-encoder"  # tiny tf-idf + random-BERT bundle written by fixture_bundle_encoder
 FIXTURE_SEED = HERE / "tests" / "fixtures" / "umich_emotion_seed.csv"
+FIXTURE_ENCODER_HEAD = HERE / "web" / "test" / "fixtures-encoder-head"  # FIXTURE_ENCODER plus a crisis head on the encoder
+FIXTURE_CRISIS_SEED = HERE / "tests" / "fixtures" / "crisis_seed.csv"
 EMOTION_FILE = "emotion-tfidf.json"
 ENCODER_FILE, ENCODER_VOCAB, ENCODER_CASES = "emotion-encoder.onnx", "encoder-vocab.json", "encoder-cases.json"
 EMOTION_FILES = ("emotion.onnx", EMOTION_FILE, ENCODER_FILE, ENCODER_VOCAB, ENCODER_CASES)  # one bundle ships only its own
@@ -140,8 +142,9 @@ def _pool(bert, ids):
 
 
 class EncoderHead(torch.nn.Module):
-    """ids [1, seq] -> sigmoid(pooled embedding @ W.T + b) [1, 7]: the whole encoder_lr member in one graph."""
-    def __init__(self, bert, head):
+    """ids [1, seq] -> sigmoid(pooled embedding @ W.T + b) [1, 7]: the whole encoder_lr member in one graph. Given
+    crisis = (weight, bias'), also sigmoid(pooled @ weight + bias') [1, 1], the crisis head on the same encoder run."""
+    def __init__(self, bert, head, crisis=None):
         super().__init__()
         ests = getattr(head, "estimators_", [])
         if len(ests) != len(LABELS) or not all(isinstance(e, LogisticRegression) for e in ests):
@@ -149,35 +152,57 @@ class EncoderHead(torch.nn.Module):
         self.bert = bert
         self.W = torch.nn.Parameter(torch.tensor(np.stack([e.coef_[0] for e in ests]), dtype=torch.float32))
         self.b = torch.nn.Parameter(torch.tensor([e.intercept_[0] for e in ests], dtype=torch.float32))
+        self.crisis = crisis is not None
+        if self.crisis:
+            self.cw = torch.nn.Parameter(torch.tensor([crisis[0]], dtype=torch.float32))
+            self.cb = torch.nn.Parameter(torch.tensor([crisis[1]], dtype=torch.float32))
 
     def forward(self, ids):
-        return torch.sigmoid(_pool(self.bert, ids) @ self.W.T + self.b)
+        e = _pool(self.bert, ids)
+        probs = torch.sigmoid(e @ self.W.T + self.b)
+        return (probs, torch.sigmoid(e @ self.cw.T + self.cb)) if self.crisis else probs
 
 
-def export_encoder(bert, member, path: Path) -> None:
-    """The encoder_lr member (encoder + pooling + norm + LR heads + sigmoid) as one fp32 ONNX graph: ids -> probs."""
+def export_encoder(bert, member, path: Path, head=None, pair=None) -> None:
+    """The encoder_lr member (encoder + pooling + norm + LR heads + sigmoid) as one fp32 ONNX graph: ids -> probs. With
+    head = (weight, bias') a second output `crisis` [1, 1], and metadata_props exactly {crisis: {threshold, crisisOnnxSha256}}
+    from pair = (threshold, sha256 of the crisis.onnx it pairs with), so the browser can refuse a mismatched pair."""
     if getattr(member, "family", None) != "encoder_lr":
         raise ValueError(f"unsupported member {getattr(member, 'family', None)!r}: only encoder_lr exports to ONNX")
-    m = EncoderHead(bert.eval(), member.clf).eval()
-    torch.onnx.export(m, (torch.tensor([[101, 1045, 2514, 6517, 102]]),), str(path), input_names=["ids"], output_names=["probs"],
+    if (head is None) != (pair is None):
+        raise ValueError("a crisis head needs its pair (threshold, crisis.onnx sha256), and a pair needs a head")
+    m = EncoderHead(bert.eval(), member.clf, head).eval()
+    torch.onnx.export(m, (torch.tensor([[101, 1045, 2514, 6517, 102]]),), str(path), input_names=["ids"],
+                      output_names=["probs", "crisis"] if head else ["probs"],
                       dynamic_shapes=({1: torch.export.Dim("seq", min=2, max=MAX_TOKENS)},), opset_version=18, dynamo=True,
                       external_data=False, verbose=False)
     finish_onnx(path)
+    if head:
+        import onnx
+        g = onnx.load(str(path))
+        del g.metadata_props[:]
+        g.metadata_props.add(key="crisis", value=json.dumps({"threshold": pair[0], "crisisOnnxSha256": pair[1]}, separators=(",", ":")))
+        onnx.save(g, str(path))
 
 
 def hf_encode(tokenizer):
     return lambda t: tokenizer(t, truncation=True, max_length=MAX_TOKENS)["input_ids"]
 
 
-def score_encoder(onnx_path: Path, encode, texts: list[str]) -> np.ndarray:
-    """The reference for the encoder half of classify.js: one text per run, no tokens -> zeros."""
+def score_encoder(onnx_path: Path, encode, texts: list[str], with_crisis: bool = False):
+    """The reference for the encoder half of classify.js: one text per run, no tokens -> zeros. with_crisis: also the
+    `crisis` output per text (0 for no tokens), as (probs, crisis)."""
     import onnxruntime as ort
     sess = ort.InferenceSession(str(onnx_path))
-    out = np.zeros((len(texts), len(LABELS)))
+    out, crisis = np.zeros((len(texts), len(LABELS))), np.zeros(len(texts))
+    names = ["probs", "crisis"] if with_crisis else ["probs"]
     for r, t in enumerate(texts):
         if tokenize(t):
-            out[r] = sess.run(["probs"], {"ids": np.array([encode(t)], dtype=np.int64)})[0][0]
-    return out
+            got = sess.run(names, {"ids": np.array([encode(t)], dtype=np.int64)})
+            out[r] = got[0][0]
+            if with_crisis:
+                crisis[r] = got[1][0][0]
+    return (out, crisis) if with_crisis else out
 
 
 def _vocab_list(tokenizer) -> list[str]:
@@ -235,13 +260,18 @@ def _crisis_scores(onnx_path: Path, vocab: Vocab, texts: list[str]) -> list[floa
 
 
 def write_bundle(model, out: Path, crisis_onnx: Path, crisis_threshold: float, version: str,
-                 protocol: dict, parity_texts: list[str], encoder=None) -> dict[str, str]:
+                 protocol: dict, parity_texts: list[str], encoder=None, crisis_head=None) -> dict[str, str]:
     """emotion-tfidf.json + crisis.onnx (its vocab embedded) + meta.json + parity.json + analyzer.json, plus emotion-encoder.onnx,
     encoder-vocab.json and encoder-cases.json for a [tfidf_lr, encoder_lr] ensemble (encoder = (bert, tokenizer));
-    returns {file: sha256}."""
+    returns {file: sha256}. crisis_head = {weight, bias, threshold} (bias pre-shifted, plan 2026-12-23 D2) adds the head as
+    the encoder's `crisis` output, paired to this crisis.onnx; parity `crisis` is then max(CNN, head) and `crisisCnn` the CNN."""
     b, tol = protocol["browser"], protocol["production"]["ship"]["parity_tolerance"]
     v = onnx_vocab(crisis_onnx)  # before anything is written: a crisis.onnx without its vocab never ships
     ens = model.cfg.get("family") == "ensemble"
+    if crisis_head is not None and (not ens or encoder is None):
+        raise ValueError("a crisis head rides on the encoder: it needs a [tfidf_lr, encoder_lr] bundle with its encoder")
+    if crisis_head is not None and crisis_head["threshold"] != crisis_threshold:
+        raise ValueError("crisis head threshold differs from the bundle's crisis threshold")
     if ens:
         fams = [getattr(m, "family", None) for m in model.members]
         if fams != ["tfidf_lr", "encoder_lr"] or encoder is None:
@@ -259,15 +289,28 @@ def write_bundle(model, out: Path, crisis_onnx: Path, crisis_threshold: float, v
         if ens:
             bert, tokenizer = encoder
             encode, enc_path = hf_encode(tokenizer), Path(tmp) / ENCODER_FILE
-            export_encoder(bert, model.members[1], enc_path)
+            head = pair = None
+            if crisis_head is not None:
+                head, pair = (crisis_head["weight"], crisis_head["bias"]), (crisis_threshold, sha256_file(crisis_onnx))
+            export_encoder(bert, model.members[1], enc_path, head, pair)
             mb = enc_path.stat().st_size / 1e6
             if mb > b["max_encoder_mb"]:
                 raise ValueError(f"{ENCODER_FILE} is {mb:.1f} MB > browser.max_encoder_mb {b['max_encoder_mb']}")
             w = model.cfg["weights"]
-            scored = w[0] * scored + w[1] * score_encoder(enc_path, encode, parity_texts)
+            enc_probs, head_scores = (score_encoder(enc_path, encode, parity_texts, with_crisis=True) if head
+                                      else (score_encoder(enc_path, encode, parity_texts), None))
+            scored = w[0] * scored + w[1] * enc_probs
             written += [ENCODER_FILE, ENCODER_VOCAB, ENCODER_CASES]
             emotion_meta = {"type": "tfidf_encoder", "file": EMOTION_FILE, "encoder": ENCODER_FILE, "vocab": ENCODER_VOCAB,
                             "weights": list(w), "maxTokens": MAX_TOKENS}
+            if crisis_head is not None:
+                emotion_meta["crisisHead"] = True
+                tok = [i for i, t in enumerate(parity_texts) if tokenize(t)]
+                ref = 1 / (1 + np.exp(-(np.asarray(model.members[1]._vectors([parity_texts[i] for i in tok]), dtype=np.float64)
+                                        @ np.asarray(crisis_head["weight"], dtype=np.float64) + crisis_head["bias"])))
+                hdrift = float(np.abs(head_scores[tok] - ref).max()) if tok else 0.0
+                if hdrift > tol / 10:
+                    raise ValueError(f"exported crisis head drifts {hdrift:.2e} from Python, more than parity_tolerance/10 = {tol / 10:.0e}")
         drift = float(np.abs(scored - emotion).max())
         if drift > tol / 10:  # the rounded/exported model must stay well inside the browser parity tolerance
             raise ValueError(f"exported model drifts {drift:.2e} from Python, more than parity_tolerance/10 = {tol / 10:.0e}")
@@ -287,6 +330,10 @@ def write_bundle(model, out: Path, crisis_onnx: Path, crisis_threshold: float, v
     crisis = _crisis_scores(out / "crisis.onnx", v, parity_texts)
     parity = [{"text": t, "ids": v.encode(t, MAX_LEN), "emotion": [float(x) for x in e], "crisis": c}
               for t, e, c in zip(parity_texts, emotion, crisis)]
+    if crisis_head is not None:  # the browser runs the encoder only for text with tokens; the CNN alone otherwise
+        for r, h in zip(parity, head_scores):
+            r["crisisCnn"] = r["crisis"]
+            r["crisis"] = max(r["crisis"], float(h)) if tokenize(r["text"]) else r["crisis"]
     if ens:  # the tf-idf member alone, for web/test/tfidf.test.js
         for r, x in zip(parity, tf.predict_proba(parity_texts)):
             r["tfidf"] = [float(y) for y in x]
@@ -313,13 +360,19 @@ def bundle(name: str, protocol: dict) -> dict[str, str]:
         c = model.members[-1].cfg
         encoder = (AutoModel.from_pretrained(c["model"], revision=c["revision"]).eval(),
                    AutoTokenizer.from_pretrained(c["model"], revision=c["revision"]))
-    net, ck = load_ckpt(resolve(protocol, protocol["crisis"]["checkpoint"]))
+    ck_path, head = resolve(protocol, protocol["crisis"]["checkpoint"]), None
+    if ck_path.suffix == ".json":  # a MiniLM crisis head: crisis.onnx is its pinned CNN, the head rides on the encoder
+        from qexp.crisis import load_head
+        net, vocab, head = load_head(protocol, ck_path)
+    else:
+        net, ck = load_ckpt(ck_path)
+        vocab = ck["vocab"]
     out = resolve(protocol, protocol["browser"]["bundle_dir"])
     out.mkdir(parents=True, exist_ok=True)
-    _to_onnx(net, out / "crisis.onnx", ck["vocab"])
+    _to_onnx(net, out / "crisis.onnx", vocab)
     dev = [t for t, _ in _csv_rows(resolve(protocol, protocol["data"]["dev_csv"]))]
     return write_bundle(model, out, out / "crisis.onnx", json.loads(report.read_text())["threshold"], f"{name} {date.today().isoformat()}", protocol,
-                        PARITY_TEXTS + ANALYZER_CASES + dev, encoder)
+                        PARITY_TEXTS + ANALYZER_CASES + dev, encoder, head)
 
 
 def _seed_tfidf(protocol: dict):
@@ -347,6 +400,28 @@ def fixture_bundle_encoder(out: Path, protocol: dict) -> None:
     threshold = json.loads((FIXTURE_CNN / "meta.json").read_text())["crisisThreshold"]
     write_bundle(model, out, FIXTURE_CNN / "crisis.onnx", threshold, "fixture-encoder", protocol,
                  PARITY_TEXTS + ANALYZER_CASES, (bert, tokenizer))
+
+
+def fixture_bundle_encoder_head(out: Path, protocol: dict) -> None:
+    """FIXTURE_ENCODER plus a crisis head on the tiny BERT, fit on its embeddings of the crisis seed fixture and shifted so
+    head' >= threshold <=> head >= its own dev rule (plan 2026-12-23 D2), paired to FIXTURE_CNN's crisis.onnx."""
+    from qcnn.data import _crisis_rows
+    from qcnn.train import crisis_threshold
+    from qexp.models import Ensemble
+    tokenizer = encoder_tokenizer()
+    bert, enc = tiny_encoder_member(hf_encode(tokenizer))
+    tf = _seed_tfidf(protocol)
+    model = Ensemble({"family": "ensemble", "members": ["fixture-tfidf", "fixture-encoder"], "weights": [0.5, 0.5],
+                      "member_configs": [tf.cfg, enc.cfg]}, [tf, enc])
+    threshold = json.loads((FIXTURE_CNN / "meta.json").read_text())["crisisThreshold"]
+    rows = [r for s in ("train", "dev", "test") for r in _crisis_rows(FIXTURE_CRISIS_SEED, s)]
+    lr = LogisticRegression(class_weight="balanced", max_iter=2000, random_state=13).fit(enc._vectors([t for t, _ in rows]), [y for _, y in rows])
+    w, b = [float(x) for x in lr.coef_[0]], float(lr.intercept_[0])
+    dev = _crisis_rows(FIXTURE_CRISIS_SEED, "dev")
+    c_h = crisis_threshold(list(lr.predict_proba(enc._vectors([t for t, _ in dev]))[:, 1]), [int(y) for _, y in dev])
+    logit = lambda p: math.log(p / (1 - p))
+    write_bundle(model, out, FIXTURE_CNN / "crisis.onnx", threshold, "fixture-encoder-head", protocol, PARITY_TEXTS + ANALYZER_CASES,
+                 (bert, tokenizer), {"weight": w, "bias": b - logit(c_h) + logit(threshold), "threshold": threshold})
 
 
 def record_parity(name: str, protocol: dict, run=subprocess.run) -> dict:
@@ -388,6 +463,8 @@ def main(argv=None) -> None:
         print(FIXTURE_TFIDF)
         fixture_bundle_encoder(FIXTURE_ENCODER, p)
         print(FIXTURE_ENCODER)
+        fixture_bundle_encoder_head(FIXTURE_ENCODER_HEAD, p)
+        print(FIXTURE_ENCODER_HEAD)
 
 
 if __name__ == "__main__":
