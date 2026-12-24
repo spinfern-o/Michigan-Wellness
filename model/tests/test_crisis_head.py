@@ -75,6 +75,22 @@ def test_refuses_out_inside_a_data_dir(tmp_path, stub):
     assert sorted(os.listdir(tmp_path / "held")) == before and not stub
 
 
+def test_refuses_out_holding_the_promoted_checkpoint(tmp_path, stub, monkeypatch):
+    from qexp.protocol import load_protocol
+    m = _ch()
+    _, sha, hsha = _data(tmp_path)
+    signed = tmp_path / "out" / "s13" / "crisis-head.json"
+    signed.parent.mkdir(parents=True)
+    signed.write_bytes(b'{"signed": true}')
+    p = load_protocol()
+    p["crisis"]["checkpoint"] = str(signed)
+    monkeypatch.setattr(m, "load_protocol", lambda *a: p)
+    with pytest.raises(SystemExit, match="promoted crisis checkpoint"):
+        m.main(_args(tmp_path, sha, hsha))
+    assert signed.read_bytes() == b'{"signed": true}' and not stub
+    assert [x for x in (tmp_path / "out").rglob("*") if x.is_file()] == [signed]
+
+
 @pytest.mark.parametrize("which", ["converted", "heldout"])
 def test_refuses_changed_converted_or_heldout_file(tmp_path, stub, which):
     m = _ch()

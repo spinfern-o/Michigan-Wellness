@@ -36,7 +36,7 @@ from qexp.audit import cross_near_duplicates  # noqa: E402
 from qexp.crisis import HEAD_FORMAT, HEAD_MAX_TOKENS, _read_external, report, wilson  # noqa: E402
 from qexp.final import production_gate  # noqa: E402
 from qexp.holdout import _outside_repo  # noqa: E402
-from qexp.protocol import load_protocol, sha256_file  # noqa: E402
+from qexp.protocol import load_protocol, resolve, sha256_file  # noqa: E402
 
 ROOT = L.ROOT
 N_GOEMO_NEG = 5000  # 200 fails the probe bar in CV (plan F4, F5)
@@ -182,6 +182,10 @@ def main(argv=None) -> int:
     protocol = load_protocol()
     enc = protocol["defaults"]["encoder_lr"]
     embed = lambda texts: np.asarray(qexp.models._embed(list(texts), enc["model"], enc["revision"]), dtype=np.float64)
+
+    ck = resolve(protocol, protocol["crisis"]["checkpoint"]).resolve()
+    if out.resolve() == ck or out.resolve() in ck.parents:  # CAPS signed its sha256: a re-run would unlink and re-save it
+        sys.exit("--out holds the promoted crisis checkpoint ([crisis] checkpoint); it must never be re-saved")
 
     # 1. input: both dirs outside the repo before anything is read; both files pinned; the held-out dir is only ever read
     _outside_repo(protocol, a.converted)
