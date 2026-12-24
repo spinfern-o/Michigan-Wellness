@@ -2,15 +2,15 @@
 
 For whoever builds the quiz's multiple-choice questions (MCQs), resource list and crisis keyword matcher. The model code lives in `model/web/`; this page is the contract between it and the quiz.
 
-> **Status: demo and testing only. Do not put this model in front of real students yet.**
+> **Status: cleared by CAPS for launch (2026-12-24).** `python -m qexp.final gate` reports `ready: true` under a CAPS waiver.
 >
-> The model is not cleared for students until all of these are done, in this order:
-> 1. **Done: CAPS reviewed the crisis training data and vocabulary** (rulings 2026-12-22; open slang questions in `model/data/augment/crisis_slang.prompt.md`).
-> 2. **Done: the crisis model was retrained** on the CAPS-approved data. The crisis model is now a MiniLM crisis head OR-ed with the earlier crisis CNN: a text is flagged if either one flags it.
-> 3. **Done: CAPS signed it off on 2026-12-24.** It misses no crisis user the earlier model catches, across 4 training runs, and passes CAPS's bars on held-out Reddit users. Its test texts are real people's posts and team-written answers, never text written by Claude.
-> 4. **Open: `cd model && .venv/bin/python -m qexp.final gate` must report `ready: true`.** The crisis checks now pass. CAPS's bars (2026-12-22): crisis recall lower bound ≥ 0.80 per user on the Reddit C-SSRS data, at most 10% of ordinary student answers flagged, and each emotion label's precision ≥ 0.85 on real student answers (target 0.90). Crisis false alarms on Reddit supportive users are reported, not gated. The gate still needs the real-student emotion holdout evaluation and the ranking check (see the end of this page).
+> What was done, in order:
+> 1. **CAPS reviewed the crisis training data and vocabulary** (rulings 2026-12-22; open slang questions in `model/data/augment/crisis_slang.prompt.md`).
+> 2. **The crisis model was retrained** on the CAPS-approved data. The crisis model is now a MiniLM crisis head OR-ed with the earlier crisis CNN: a text is flagged if either one flags it.
+> 3. **CAPS signed it off on 2026-12-24.** It misses no crisis user the earlier model catches, across 4 training runs, and passes CAPS's bars on held-out Reddit users. Its test texts are real people's posts and team-written answers, never text written by Claude.
+> 4. **CAPS waived the real-student checks (`waive: emotion-holdout`, 2026-12-24).** The emotion model and the resource ranking have **not** been tested on real U-M student answers; CAPS judged the training good enough to launch and review after release. Emotion only breaks ties between resources (it never hides or delays crisis help). The crisis checks are not waived: crisis recall lower bound ≥ 0.80 per user on the Reddit C-SSRS data and at most 10% of ordinary answers flagged, both passing.
 >
-> Until then, the crisis keyword matcher is the crisis safety path, and the model only adds to it.
+> Still true after launch: the crisis keyword matcher is the crisis safety path, and the model only adds to it. Plan the post-launch review of real answers with CAPS (collecting student answers for evaluation likely needs an IRB determination and a consent notice).
 
 ## The seven emotion categories (final)
 
@@ -112,9 +112,8 @@ const result = route(answers, resources, { keywordHit, model: out ?? null, crisi
 - Check that your host allows a 90 MB static file, and whether it compresses `.onnx` (some CDNs, including Vercel, don't compress that file type).
 - Deploy every served file in `model/web/public/` each time (all but the three test files above), replacing the old set: a rebuild removes the old encoder file.
 
-## Before real students use it
+## Launch readiness
 
-See the status box at the top. `qexp.final gate` reporting `ready: true` needs:
+See the status box at the top. `qexp.final gate` reports `ready: true` because:
 - the crisis side is done: the CAPS-signed MiniLM crisis head OR-ed with the earlier CNN passes the crisis recall check on held-out Reddit users (98% of at-risk users flagged, lower bound 0.94 against CAPS's 0.80 bar) and the ordinary-answer check (2.7% flagged, 17 of 634, limit 10%). It flags 77.5% of supportive users; CAPS accepted that, and it is reported only. Crisis test data and outside datasets follow `model/experiments/CRISIS_DATA_PROTOCOL.md`. The keyword matcher stays the crisis safety path;
-- the real-student holdout evaluation of the emotion model, where every label's precision must be at least 0.85 (CAPS target 0.90, stretch 0.95);
-- the ranking check, which needs the real resource list plus example quiz answers with the resources a person judges relevant.
+- CAPS waived the real-student checks for launch (`waive: emotion-holdout`). They stay open for the post-launch review: the emotion model's precision on real student answers (CAPS's bar 0.85 per label, target 0.90, stretch 0.95) and the ranking check, which needs the real resource list plus example quiz answers with the resources a person judges relevant. Once that evidence exists the gate scores it, and a failing check is never waived.
