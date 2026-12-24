@@ -32,7 +32,7 @@ The browser bundle lives in `model/web/public/`, which is gitignored build outpu
 
 - **TF-IDF + encoder emotion model (current, cand-t75):** `HF_HUB_OFFLINE=1 .venv/bin/python -m qexp.browser bundle cand-t75` writes these files. It loads the pinned `sentence-transformers/all-MiniLM-L6-v2` revision from the local Hugging Face cache.
   - `emotion-tfidf.json` (about 4 MB, about 1.2 MB gzipped), the tf-idf member;
-  - `emotion-encoder.onnx` (90 MB fp32, 83 MB gzipped), the encoder member: MiniLM, mean pooling, L2 norm, the 7 logistic-regression heads and the sigmoid in one graph, `ids [1, seq]` to `probs [1, 7]`;
+  - `emotion-encoder.<sha8>.onnx` (90 MB fp32, 83 MB gzipped, named by the first 8 hex digits of its content's SHA-256; `meta.emotion.encoder` holds the name), the encoder member: MiniLM, mean pooling, L2 norm, the 7 logistic-regression heads and the sigmoid in one graph, `ids [1, seq]` to `probs [1, 7]` and, with the crisis head, `crisis [1, 1]`;
   - `encoder-vocab.json` (0.3 MB), the WordPiece vocab read by `web/src/wordpiece.js`;
   - `crisis.onnx` (6.1 MB, 5.5 MB gzipped; its vocab is embedded in the ONNX `metadata_props`, read by `web/src/onnxmeta.js`, so there is no `vocab.json`) and `meta.json` (with `"emotion": {"type": "tfidf_encoder", ..., "weights": [0.5, 0.5], "maxTokens": 256}` and `parityTolerance`);
   - `parity.json`, `analyzer.json` and `encoder-cases.json`, which are for tests only and don't need to be served.

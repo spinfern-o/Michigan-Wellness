@@ -5,10 +5,10 @@ For whoever builds the quiz's multiple-choice questions (MCQs), resource list an
 > **Status: demo and testing only. Do not put this model in front of real students yet.**
 >
 > The model is not cleared for students until all of these are done, in this order:
-> 1. **CAPS reviews the crisis training data and vocabulary.** That covers the crisis rows that name a method or place of harm, and their remaining slang questions (playful slang and death idioms, joking or not, are already decided: they count as crisis; CAPS may still edit the idioms row). The open questions are in `model/data/augment/crisis_slang.prompt.md`.
-> 2. **The crisis model is retrained** on the CAPS-approved data, with a vocabulary rebuilt from that data. Today's crisis model reads words like "suicidal" and "kms" as unknown. The retrain waits for step 1; nobody starts it before CAPS answers.
-> 3. **The retrained model passes**: it misses no crisis line the current model catches, across several training runs, on test sentences written by students or the team (not by Claude), and CAPS signs it off.
-> 4. **`cd model && .venv/bin/python -m qexp.final gate` reports `ready: true`.** CAPS's bars (2026-12-22): crisis recall lower bound ≥ 0.80 per user on the Reddit C-SSRS data, at most 10% of ordinary student answers flagged, and each emotion label's precision ≥ 0.85 on real student answers (target 0.90). Crisis false alarms on Reddit supportive users are reported, not gated. That also needs the real-student holdout evaluation and the ranking check (see the end of this page).
+> 1. **Done: CAPS reviewed the crisis training data and vocabulary** (rulings 2026-12-22; open slang questions in `model/data/augment/crisis_slang.prompt.md`).
+> 2. **Done: the crisis model was retrained** on the CAPS-approved data. The crisis model is now a MiniLM crisis head OR-ed with the earlier crisis CNN: a text is flagged if either one flags it.
+> 3. **Done: CAPS signed it off on 2026-12-24.** It misses no crisis user the earlier model catches, across 4 training runs, and passes CAPS's bars on held-out Reddit users.
+> 4. **Open: `cd model && .venv/bin/python -m qexp.final gate` must report `ready: true`.** The crisis checks now pass. CAPS's bars (2026-12-22): crisis recall lower bound ≥ 0.80 per user on the Reddit C-SSRS data, at most 10% of ordinary student answers flagged, and each emotion label's precision ≥ 0.85 on real student answers (target 0.90). Crisis false alarms on Reddit supportive users are reported, not gated. The gate still needs the real-student emotion holdout evaluation and the ranking check (see the end of this page).
 >
 > Until then, the crisis keyword matcher is the crisis safety path, and the model only adds to it.
 
@@ -37,6 +37,7 @@ const result = route(answers, resources, { keywordHit, model: out ?? null, crisi
 ```
 
 - **Loading.** `createClassifier()` resolves once `meta.json` and `crisis.onnx` (about 5.5 MB) have loaded. The emotion model (about 90 MB) keeps loading in the background. It resolves `null` only if the crisis side fails. It has no timeout, so never `await` it on the submit path: if it isn't ready, route with `model: null`. Each `classify()` call scores crisis first, then emotion; if the crisis run takes over 3 seconds, `classify()` resolves `null` (route with `model: null`), so a slow phone never freezes the submit button. A call can take up to about 5 seconds in the worst case (3 s crisis + 2 s emotion).
+- **Crisis before the emotion model loads.** Until the emotion model (the encoder) has loaded, `crisisScore` comes from the crisis CNN alone. The same happens when the encoder fails or is late, and always on plain HTTP: the check that pairs the crisis head with `crisis.onnx` needs `crypto.subtle`, which browsers only provide on HTTPS or `localhost`. In that state crisis recall is the earlier CNN's (0.52 of at-risk users on held-out Reddit data, not 0.98). The quiz needs no code change for this; serve over HTTPS.
 - **Emotion not ready or failing.** Until the emotion model has loaded, or if it fails to load or score, or one call takes over 2 seconds, `classify()` returns the real `crisisScore` with all seven emotions at 0. `route()` treats that as no emotion tie-break, so you need no special case.
 - **`null`.** If `clf` or `out` is `null`, call `route` with `model: null`. The quiz then runs on MCQs and keywords only. That is expected and safe.
 - **Scores.** Each emotion score is a probability from 0 to 1, scored independently, so the seven don't sum to 1. Empty, whitespace-only or emoji-only text returns all zeros.
@@ -76,7 +77,8 @@ const result = route(answers, resources, { keywordHit, model: out ?? null, crisi
   - Match whole words or phrases, ignoring case, with straight and curly apostrophes treated the same (`i’m` = `i'm`). Laughter and emoji never cancel a match: "kms lol" and "i'm dead 💀" still count.
   - The list was drafted from CAPS's direction ("playful words and slang such as kms"). The idioms row is our reading of that, so CAPS may still edit the list.
   - Expect frequent crisis screens: idioms like "killing me" and "i'm dead" are common in ordinary answers about exams. That is the accepted trade-off.
-  - The model can't stand in for this list: today's crisis model misses most of this slang (for example "kms fr" scores 0.28, under the 0.44 cutoff).
+  - The model can't stand in for this list. With the emotion model loaded, the crisis model now catches more slang ("kms fr" scores 0.90 against the 0.44 cutoff). But before that model loads, and on plain HTTP, crisis runs on the CNN alone, which still scores "kms fr" 0.28. The list stays required.
+  - Expect more crisis screens from the model than before. On held-out Reddit users it flags 98% of at-risk users (lower bound 0.94) and 77.5% of supportive users (reported only; CAPS accepted this). It flags 2.7% of ordinary student answers (17 of 634), 7.6–9.8% of sad answers and 10–15% of answers that mask distress with laughter, across 4 training runs.
 
 ## How the redirect works
 
@@ -100,17 +102,19 @@ const result = route(answers, resources, { keywordHit, model: out ?? null, crisi
   | `meta.json` | 0.5 KB | |
   | `crisis.onnx` (crisis model, with its vocabulary inside) | 6.1 MB | 5.5 MB |
   | `emotion-tfidf.json` | 4.1 MB | 1.2 MB |
-  | `emotion-encoder.onnx` | 90 MB | 83 MB |
+  | `emotion-encoder.<hash>.onnx` (the name changes whenever the file's bytes change; take it from `meta.json` `emotion.encoder`, today `emotion-encoder.c5d41a33.onnx`) | 90.4 MB | 82.9 MB |
   | `encoder-vocab.json` | 0.3 MB | 0.12 MB |
 
 - Leave `parity.json`, `analyzer.json` and `encoder-cases.json` off the server; they are for tests.
-- The bundle files are not hash-pinned in the page, so serve `/model/` only from your own origin (no third-party CDN or bucket you don't control), with immutable caching.
+- The bundle files are not hash-pinned in the page, so serve `/model/` only from your own origin (no third-party CDN or bucket you don't control).
 - The page also downloads onnxruntime-web's WebAssembly runtime (about 4–7 MB gzip). The first visit totals about 94 MB; later visits come from cache.
-- Serve the `.onnx` files with long-lived caching (`Cache-Control: public, max-age=31536000, immutable`). Check that your host allows a 90 MB static file, and whether it compresses `.onnx` (some CDNs, including Vercel, don't compress that file type).
+- Caching: serve `emotion-encoder.<hash>.onnx` with `Cache-Control: public, max-age=31536000, immutable`, and `meta.json` and every other `/model/` file with `Cache-Control: no-cache`. `meta.json` is the pointer to the hashed encoder, and the other files keep fixed names, so a cached old copy must be revalidated; the hashed name gets a new URL whenever its bytes change. A visitor whose old `meta.json` is still cached runs the crisis CNN alone, which is safe.
+- Check that your host allows a 90 MB static file, and whether it compresses `.onnx` (some CDNs, including Vercel, don't compress that file type).
+- Deploy the whole `model/web/public/` folder each time: a rebuild removes the old encoder file.
 
 ## Before real students use it
 
 See the status box at the top. `qexp.final gate` reporting `ready: true` needs:
-- the CAPS-approved, retrained crisis model, with CAPS sign-off and its recall checks; crisis test data and outside datasets follow `model/experiments/CRISIS_DATA_PROTOCOL.md` (CAPS accepted the Reddit C-SSRS dataset and its label mapping on 2026-12-22, so the gate now measures the crisis model on it: the shipped model flags only 49% of at-risk users and 32% of supportive users, and fails the crisis recall check (lower bound 0.43 against CAPS's 0.80 bar) while passing the ordinary-answer check (1.4% flagged, limit 10%); its false alarms on supportive users are reported only. That is why the keyword matcher stays the crisis safety path. CAPS has not signed off the crisis model itself);
+- the crisis side is done: the CAPS-signed MiniLM crisis head OR-ed with the earlier CNN passes the crisis recall check on held-out Reddit users (98% of at-risk users flagged, lower bound 0.94 against CAPS's 0.80 bar) and the ordinary-answer check (2.7% flagged, 17 of 634, limit 10%). It flags 77.5% of supportive users; CAPS accepted that, and it is reported only. Crisis test data and outside datasets follow `model/experiments/CRISIS_DATA_PROTOCOL.md`. The keyword matcher stays the crisis safety path;
 - the real-student holdout evaluation of the emotion model, where every label's precision must be at least 0.85 (CAPS target 0.90, stretch 0.95);
 - the ranking check, which needs the real resource list plus example quiz answers with the resources a person judges relevant.
