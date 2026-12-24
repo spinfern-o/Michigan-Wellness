@@ -19,7 +19,11 @@ from qexp.models import build, load_model
 from qexp.protocol import check_frozen, load_protocol, provenance, resolve, sha256_file
 from qexp.trials import gates, read_metrics, resolved
 
-SIGNOFF_LINE = re.compile(r"(#.*|accept: [a-z0-9-]+|signoff: crisis-model [0-9a-f]{64})?")
+SIGNOFF_LINE = re.compile(r"(#.*|accept: [a-z0-9-]+|waive: [a-z0-9-]+|signoff: crisis-model [0-9a-f]{64})?")
+# CAPS may waive checks whose evidence does not exist yet (a whole `waive: <slug>` line in caps-signoff.md). A waiver only
+# turns `blocked` into `waived`: a check that has evidence and fails stays failed, and crisis checks are never waivable.
+WAIVERS = {"emotion-holdout": ("emotion_macro_f1", "emotion_ci_lower", "emotion_per_label", "emotion_support",
+                               "emotion_per_label_precision", "emotion_vs_shipped", "ranking_non_inferior")}
 
 PREPROCESSING = {"normalize": "qcnn.tokenize.normalize (NFKC, curly apostrophes -> ', lowercase)",
                  "tokenize": "qcnn.tokenize.tokenize ([a-z0-9']+)", "no_token_rule": "no tokens -> all-zero scores",
@@ -210,8 +214,11 @@ def _per_label(rep, key, check):
 
 
 def _ready(g: dict) -> bool:
-    """Every check must pass, except crisis_fpr, which must be exactly 'report' (CAPS: false alarms are reported, not gated)."""
-    return all(v["status"] == ("report" if k == "crisis_fpr" else "pass") for k, v in g.items() if k != "ready")
+    """Every check must pass, except crisis_fpr, which must be exactly 'report' (CAPS: false alarms are reported, not gated),
+    and checks CAPS waived (status 'waived', only ever set from WAIVERS)."""
+    waivable = {c for slug in g.get("waivers", []) for c in WAIVERS[slug]}
+    return all(v["status"] == "report" if k == "crisis_fpr" else v["status"] == "pass" or (k in waivable and v["status"] == "waived")
+               for k, v in g.items() if k not in ("ready", "waivers"))
 
 
 def production_gate(protocol: dict) -> dict:
@@ -294,6 +301,7 @@ def _gate(protocol: dict) -> dict:
     except UnicodeDecodeError:
         lines, bad_lines, fnote = [], ["utf-8"], f"{pc['signoff']} is not UTF-8; nothing in it counts"
     lines = set() if bad_lines else set(lines)
+    waivers = sorted(s for s in WAIVERS if f"waive: {s}" in lines)
     acc, ext, cnote = sorted(pc["accepted_external"]), (cri or {}).get("external"), None
     if not acc:  # external numbers are reported, but count only once CAPS accepts the source
         split = (cri or {}).get("test") or {}
@@ -364,13 +372,18 @@ def _gate(protocol: dict) -> dict:
     bp = (quiz or {}).get("browser_parity") or {}
     parity, pnote = bp.get("status"), None
     if parity in ("pass", "fail"):
-        if not rep or bp.get("candidate") != rep.get("candidate"):  # parity must be for the model the report evaluated
+        waived = not rep and "emotion-holdout" in waivers  # no evaluated candidate to match: parity is tied to the served bundle
+        if not waived and (not rep or bp.get("candidate") != rep.get("candidate")):  # parity must be for the model the report evaluated
             parity, pnote = None, f"parity was recorded for {bp.get('candidate')}, but the evaluated candidate is {(rep or {}).get('candidate')}"
         elif bp.get("bundle_sha256"):
             bdir = resolve(protocol, protocol["browser"]["bundle_dir"])
             stale = [f for f, h in bp["bundle_sha256"].items() if not (bdir / f).exists() or sha256_file(bdir / f) != h]
             if stale:
                 parity, pnote = None, f"bundle changed since parity was recorded: {stale}; rerun python -m qexp.browser parity"
+            elif waived:
+                pnote = "no independent report (CAPS waiver emotion-holdout): parity checked against the served bundle hashes"
+        elif waived:  # without bundle hashes, parity cannot be tied to what is served
+            parity, pnote = None, "no independent report and no bundle_sha256 in quiz-effect.json: rerun python -m qexp.browser parity"
     put("browser_parity", parity if parity in ("pass", "fail") else None,
         f"|python - browser| <= {protocol['production']['ship']['parity_tolerance']}", lambda v: v == "pass", pnote)
     try:  # the gate's own rules must be the owner's frozen ones: a tampered protocol.toml or qexp/ blocks ready
@@ -379,6 +392,11 @@ def _gate(protocol: dict) -> dict:
     except Exception as e:
         put("protocol_frozen", None, f"check_frozen at {protocol['freeze']['tag']}", lambda v: True,
             "; ".join(str(e).splitlines()[:6]))
+    for slug in waivers:
+        for c in WAIVERS[slug]:
+            if g[c]["status"] == "blocked":
+                g[c].update(status="waived", note=f"CAPS waiver '{slug}' in {pc['signoff']} (no real-student evidence yet)")
+    g["waivers"] = waivers
     g["ready"] = _ready(g)
     fin.mkdir(parents=True, exist_ok=True)
     (fin / "production-gate.json").write_text(json.dumps(g, indent=2))

@@ -1,3 +1,4 @@
+import hashlib
 import json
 
 import numpy as np
@@ -200,7 +201,71 @@ def test_gate_ready_when_all_pass(fixture_protocol):
     from qexp.final import production_gate
     _gate_inputs(fixture_protocol)
     g = production_gate(fixture_protocol)
-    assert all(v["status"] == ("report" if k == "crisis_fpr" else "pass") for k, v in g.items() if k != "ready") and g["ready"] is True
+    assert all(v["status"] == ("report" if k == "crisis_fpr" else "pass") for k, v in g.items() if k not in ("ready", "waivers")) and g["ready"] is True and g["waivers"] == []
+
+
+WAIVED = ("emotion_macro_f1", "emotion_ci_lower", "emotion_per_label", "emotion_support", "emotion_per_label_precision",
+          "emotion_vs_shipped", "ranking_non_inferior")
+
+
+def _no_student_evidence(p, waiver_line="waive: emotion-holdout", bundle=True):
+    d = resolve(p, p["final_dir"])
+    (d / "independent-report.json").unlink()
+    q = json.loads((d / "quiz-effect.json").read_text()); q.pop("ranking")
+    if bundle:  # the waived path ties parity to the served bundle's hashes
+        b = resolve(p, p["browser"]["bundle_dir"]); b.mkdir(parents=True, exist_ok=True); (b / "meta.json").write_text("{}")
+        q["browser_parity"]["bundle_sha256"] = {"meta.json": hashlib.sha256(b"{}").hexdigest()}
+    (d / "quiz-effect.json").write_text(json.dumps(q))
+    f = resolve(p, p["production"]["crisis"]["signoff"])
+    f.write_text(f.read_text() + (waiver_line + "\n" if waiver_line else ""))
+
+
+def test_caps_waiver_clears_missing_student_evidence(fixture_protocol):
+    from qexp.final import production_gate
+    _gate_inputs(fixture_protocol)
+    _no_student_evidence(fixture_protocol)
+    g = production_gate(fixture_protocol)
+    assert all(g[k]["status"] == "waived" for k in WAIVED)
+    assert g["browser_parity"]["status"] == "pass" and g["crisis_signoff"]["status"] == "pass"
+    assert g["waivers"] == ["emotion-holdout"] and g["ready"] is True
+
+
+@pytest.mark.parametrize("tamper", ["no_hashes", "stale"])
+def test_waived_parity_needs_matching_bundle_hashes(fixture_protocol, tamper):
+    from qexp.final import production_gate
+    _gate_inputs(fixture_protocol)
+    _no_student_evidence(fixture_protocol, bundle=tamper != "no_hashes")
+    if tamper == "stale":
+        (resolve(fixture_protocol, fixture_protocol["browser"]["bundle_dir"]) / "meta.json").write_text('{"x": 1}')
+    g = production_gate(fixture_protocol)
+    assert g["browser_parity"]["status"] == "blocked" and g["ready"] is False
+
+
+@pytest.mark.parametrize("line", [None, "waive: emotion-holdout-x", "# waive: emotion-holdout", "waive: emotion"])
+def test_only_the_exact_waiver_line_counts(fixture_protocol, line):
+    from qexp.final import production_gate
+    _gate_inputs(fixture_protocol)
+    _no_student_evidence(fixture_protocol, line)
+    g = production_gate(fixture_protocol)
+    assert not any(g[k]["status"] == "waived" for k in WAIVED) and g["ready"] is False
+
+
+def test_waiver_never_turns_a_fail_into_waived(fixture_protocol):
+    from qexp.final import production_gate
+    _gate_inputs(fixture_protocol, macro=0.50)
+    f = resolve(fixture_protocol, fixture_protocol["production"]["crisis"]["signoff"])
+    f.write_text(f.read_text() + "waive: emotion-holdout\n")
+    g = production_gate(fixture_protocol)
+    assert g["emotion_macro_f1"]["status"] == "fail" and g["ready"] is False
+
+
+def test_waiver_does_not_cover_crisis(fixture_protocol):
+    from qexp.final import production_gate
+    _gate_inputs(fixture_protocol, signoff=False)
+    resolve(fixture_protocol, fixture_protocol["production"]["crisis"]["signoff"]).write_text("waive: emotion-holdout\n")
+    _no_student_evidence(fixture_protocol, None)
+    g = production_gate(fixture_protocol)
+    assert g["crisis_signoff"]["status"] == "blocked" and g["ready"] is False
 
 
 @pytest.mark.parametrize("kw,gate", [({"signoff": False}, "crisis_signoff"), ({"parity": "not_applicable"}, "browser_parity")])

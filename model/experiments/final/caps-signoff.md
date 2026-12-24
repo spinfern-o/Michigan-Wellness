@@ -16,3 +16,8 @@ accept: reddit-cssrs
 # CAPS model sign-off, 2026-12-24, relayed by the project owner: the MiniLM crisis head candidate
 # checkpoints/crisis_minilm/s13/crisis-head.json (OR-ed with the shipped CNN checkpoints/crisis.pt, cutoff 0.44).
 signoff: crisis-model d191f1bab4059eaf547c9fcc4da836329ae8669e763eb4a001676a0b35cddc39
+
+# CAPS waiver, 2026-12-24, relayed by the project owner: CAPS judges the training good enough to launch without a
+# real-student holdout. The emotion checks and the ranking check have no student evidence until after release, so CAPS
+# waives them; a failing check is never waived, and crisis checks are not covered. Emotion is a tie-break only (route.js R14).
+waive: emotion-holdout
