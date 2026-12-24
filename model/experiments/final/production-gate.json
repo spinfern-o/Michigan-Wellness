@@ -71,7 +71,7 @@
     "status": "blocked",
     "value": null,
     "required": "check_frozen at exp-freeze-7",
-    "note": "freeze check failed:; frozen path changed since exp-freeze-7: experiments/protocol.toml; frozen path changed since exp-freeze-7: qexp/crisis.py; frozen path changed since exp-freeze-7: experiments/protocol.toml; frozen path changed since exp-freeze-7: qexp/crisis.py; frozen path changed since exp-freeze-7: scripts/crisis_head.py"
+    "note": "freeze check failed:; frozen path changed since exp-freeze-7: experiments/protocol.toml; frozen path changed since exp-freeze-7: qexp/browser.py; frozen path changed since exp-freeze-7: qexp/crisis.py; frozen path changed since exp-freeze-7: experiments/protocol.toml; frozen path changed since exp-freeze-7: qexp/browser.py"
   },
   "ready": false
 }
