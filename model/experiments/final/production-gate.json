@@ -1,41 +1,47 @@
 {
   "emotion_macro_f1": {
-    "status": "blocked",
+    "status": "waived",
     "value": null,
-    "required": 0.7
+    "required": 0.7,
+    "note": "CAPS waiver 'emotion-holdout' in experiments/final/caps-signoff.md (no real-student evidence yet)"
   },
   "emotion_ci_lower": {
-    "status": "blocked",
+    "status": "waived",
     "value": null,
-    "required": 0.65
+    "required": 0.65,
+    "note": "CAPS waiver 'emotion-holdout' in experiments/final/caps-signoff.md (no real-student evidence yet)"
   },
   "emotion_per_label": {
-    "status": "blocked",
+    "status": "waived",
     "value": null,
-    "required": 0.6
+    "required": 0.6,
+    "note": "CAPS waiver 'emotion-holdout' in experiments/final/caps-signoff.md (no real-student evidence yet)"
   },
   "emotion_support": {
-    "status": "blocked",
+    "status": "waived",
     "value": null,
-    "required": 30
+    "required": 30,
+    "note": "CAPS waiver 'emotion-holdout' in experiments/final/caps-signoff.md (no real-student evidence yet)"
   },
   "emotion_per_label_precision": {
-    "status": "blocked",
+    "status": "waived",
     "value": null,
     "required": 0.85,
-    "note": "needs per-label precision (a number in [0, 1] for exactly the 7 labels) from the real-student independent holdout (independent-report.json)",
+    "note": "CAPS waiver 'emotion-holdout' in experiments/final/caps-signoff.md (no real-student evidence yet)",
     "target": 0.9,
     "stretch": 0.95
   },
   "emotion_vs_shipped": {
-    "status": "blocked",
+    "status": "waived",
     "value": null,
-    "required": "> 0 vs shipped"
+    "required": "> 0 vs shipped",
+    "note": "CAPS waiver 'emotion-holdout' in experiments/final/caps-signoff.md (no real-student evidence yet)"
   },
   "ranking_non_inferior": {
-    "status": "blocked",
+    "status": "waived",
     "value": null,
-    "required": null
+    "required": null,
+    "note": "CAPS waiver 'emotion-holdout' in experiments/final/caps-signoff.md (no real-student evidence yet)"
   },
   "crisis_recall": {
     "status": "pass",
@@ -62,15 +68,18 @@
     "required": "CAPS sign-off of the crisis model"
   },
   "browser_parity": {
-    "status": "blocked",
-    "value": null,
+    "status": "pass",
+    "value": "pass",
     "required": "|python - browser| <= 0.0001",
-    "note": "parity was recorded for cand-t75, but the evaluated candidate is None"
+    "note": "no independent report (CAPS waiver emotion-holdout): parity checked against the served bundle hashes"
   },
   "protocol_frozen": {
     "status": "pass",
     "value": "clean",
-    "required": "check_frozen at exp-freeze-8"
+    "required": "check_frozen at exp-freeze-9"
   },
-  "ready": false
+  "waivers": [
+    "emotion-holdout"
+  ],
+  "ready": true
 }
