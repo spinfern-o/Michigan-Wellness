@@ -230,13 +230,35 @@ def test_caps_waiver_clears_missing_student_evidence(fixture_protocol):
     assert g["waivers"] == ["emotion-holdout"] and g["ready"] is True
 
 
-@pytest.mark.parametrize("tamper", ["no_hashes", "stale"])
+@pytest.mark.parametrize("case", ["malformed_report", "malformed_ranking"])
+def test_waiver_never_hides_present_but_broken_evidence(fixture_protocol, case):
+    from qexp.final import production_gate
+    p = fixture_protocol
+    _gate_inputs(p)
+    _no_student_evidence(p)
+    d = resolve(p, p["final_dir"])
+    if case == "malformed_report":  # 6 of 7 labels, low precision: evidence exists, so it must block, not be waived
+        per = {l: {"f1": 0.9, "support": 40, "precision": 0.30, "recall": 0.8} for l in LABELS[:6]}
+        (d / "independent-report.json").write_text(json.dumps({"evidence": "independent", "candidate": "cand", "macro_f1": 0.9,
+                                                               "ci": [0.85, 0.95], "per_label": per}))
+    else:
+        q = json.loads((d / "quiz-effect.json").read_text())
+        q["ranking"] = {"status": "ok", "candidate": "cand", "result": {"nullHitAt3": "x", "perModel": {"cand": {"hitAt3": 0.6}}}}
+        (d / "quiz-effect.json").write_text(json.dumps(q))
+    g = production_gate(p)
+    broken = ("emotion_per_label", "emotion_support", "emotion_per_label_precision") if case == "malformed_report" else ("ranking_non_inferior",)
+    assert all(g[k]["status"] == "blocked" for k in broken) and g["ready"] is False
+
+
+@pytest.mark.parametrize("tamper", ["no_hashes", "stale", "partial"])
 def test_waived_parity_needs_matching_bundle_hashes(fixture_protocol, tamper):
     from qexp.final import production_gate
     _gate_inputs(fixture_protocol)
     _no_student_evidence(fixture_protocol, bundle=tamper != "no_hashes")
     if tamper == "stale":
         (resolve(fixture_protocol, fixture_protocol["browser"]["bundle_dir"]) / "meta.json").write_text('{"x": 1}')
+    if tamper == "partial":  # a served file the hashes do not cover
+        (resolve(fixture_protocol, fixture_protocol["browser"]["bundle_dir"]) / "crisis.onnx").write_bytes(b"x")
     g = production_gate(fixture_protocol)
     assert g["browser_parity"]["status"] == "blocked" and g["ready"] is False
 

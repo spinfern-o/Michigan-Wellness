@@ -378,6 +378,8 @@ def _gate(protocol: dict) -> dict:
         elif bp.get("bundle_sha256"):
             bdir = resolve(protocol, protocol["browser"]["bundle_dir"])
             stale = [f for f, h in bp["bundle_sha256"].items() if not (bdir / f).exists() or sha256_file(bdir / f) != h]
+            if waived:  # the hashes are the only link to what is served: they must cover every served file
+                stale += sorted({f.name for f in bdir.iterdir() if f.is_file()} - set(bp["bundle_sha256"])) if bdir.is_dir() else ["<bundle_dir>"]
             if stale:
                 parity, pnote = None, f"bundle changed since parity was recorded: {stale}; rerun python -m qexp.browser parity"
             elif waived:
@@ -392,9 +394,11 @@ def _gate(protocol: dict) -> dict:
     except Exception as e:
         put("protocol_frozen", None, f"check_frozen at {protocol['freeze']['tag']}", lambda v: True,
             "; ".join(str(e).splitlines()[:6]))
+    # waive only checks whose evidence source is absent: a present but malformed report blocks, it is never waived
+    absent = {c: rep is None for c in WAIVERS["emotion-holdout"]} | {"ranking_non_inferior": _dig(quiz, "ranking", "status") != "ok"}
     for slug in waivers:
         for c in WAIVERS[slug]:
-            if g[c]["status"] == "blocked":
+            if g[c]["status"] == "blocked" and absent.get(c, False):
                 g[c].update(status="waived", note=f"CAPS waiver '{slug}' in {pc['signoff']} (no real-student evidence yet)")
     g["waivers"] = waivers
     g["ready"] = _ready(g)
