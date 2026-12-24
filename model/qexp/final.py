@@ -307,6 +307,9 @@ def _gate(protocol: dict) -> dict:
             cnote = f"accepted_external {acc} but crisis-report.json has {got}: rerun python -m qexp.crisis --external DIR"
         elif unsigned:
             cnote = fnote or f"accepted_external {unsigned} lack an 'accept: <slug>' line in {pc['signoff']}"
+        elif any(pin and ext.get("sha256") != pin for pin in  # a pinned source counts only on its held-out file
+                 ((protocol.get("crisis", {}).get("external", {}).get(s) or {}).get("heldout_sha256") for s in acc)):
+            cnote = "crisis-report.json was not scored on the pinned held-out file (heldout_sha256): rerun python -m qexp.crisis --external DIR"
         else:
             split, cnote = ext["accepted"]["group"], f"external per-user split {', '.join(acc)}"
     rci = split.get("recall_ci")

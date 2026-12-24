@@ -283,6 +283,27 @@ def test_gate_blocks_on_stale_or_unsigned_external(fixture_protocol, case):
     assert g["crisis_recall"]["status"] == "blocked" and g["crisis_fpr"]["value"] is None  # fpr is report-only: withheld, not counted
 
 
+@pytest.mark.parametrize("sha,ok", [("a" * 64, True), ("b" * 64, False), (None, False)])
+def test_gate_blocks_external_not_scored_on_pinned_heldout(fixture_protocol, sha, ok):
+    from qexp.final import production_gate
+    p = fixture_protocol
+    p["production"]["crisis"]["accepted_external"] = ["x"]
+    p["crisis"].setdefault("external", {})["x"] = {"heldout_sha256": "a" * 64}
+    _gate_inputs(p)
+    resolve(p, p["production"]["crisis"]["signoff"]).write_text("accept: x\n")
+    good = {"n_pos": 300, "n_neg": 100, "recall": 1.0, "recall_ci": [0.99, 1.0], "fpr": 0.0, "fpr_ci": [0.0, 0.04]}
+    _external(p, ["x"], 300, 300, acc={"sources": ["x"], "group": good})
+    d = resolve(p, p["final_dir"]) / "crisis-report.json"
+    r = json.loads(d.read_text())
+    if sha:
+        r["external"]["sha256"] = sha
+    d.write_text(json.dumps(r))
+    g = production_gate(p)
+    assert (g["crisis_recall"]["status"] == "pass") == ok
+    if not ok:
+        assert g["crisis_recall"]["status"] == "blocked" and "held-out" in g["crisis_recall"]["note"]
+
+
 @pytest.mark.parametrize("slug,text", [("x", "CAPS does NOT accept x\n"), ("a", "approved by CAPS\n"), ("x", "accept: xy\n"),
                                        ("x", "# accept: x\n")])
 def test_gate_signoff_needs_whole_accept_line(fixture_protocol, slug, text):

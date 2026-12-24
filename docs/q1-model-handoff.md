@@ -7,7 +7,7 @@ For whoever builds the quiz's multiple-choice questions (MCQs), resource list an
 > The model is not cleared for students until all of these are done, in this order:
 > 1. **Done: CAPS reviewed the crisis training data and vocabulary** (rulings 2026-12-22; open slang questions in `model/data/augment/crisis_slang.prompt.md`).
 > 2. **Done: the crisis model was retrained** on the CAPS-approved data. The crisis model is now a MiniLM crisis head OR-ed with the earlier crisis CNN: a text is flagged if either one flags it.
-> 3. **Done: CAPS signed it off on 2026-12-24.** It misses no crisis user the earlier model catches, across 4 training runs, and passes CAPS's bars on held-out Reddit users.
+> 3. **Done: CAPS signed it off on 2026-12-24.** It misses no crisis user the earlier model catches, across 4 training runs, and passes CAPS's bars on held-out Reddit users. Its test texts are real people's posts and team-written answers, never text written by Claude.
 > 4. **Open: `cd model && .venv/bin/python -m qexp.final gate` must report `ready: true`.** The crisis checks now pass. CAPS's bars (2026-12-22): crisis recall lower bound ≥ 0.80 per user on the Reddit C-SSRS data, at most 10% of ordinary student answers flagged, and each emotion label's precision ≥ 0.85 on real student answers (target 0.90). Crisis false alarms on Reddit supportive users are reported, not gated. The gate still needs the real-student emotion holdout evaluation and the ranking check (see the end of this page).
 >
 > Until then, the crisis keyword matcher is the crisis safety path, and the model only adds to it.
