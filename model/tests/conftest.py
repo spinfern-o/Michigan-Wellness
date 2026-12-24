@@ -28,6 +28,7 @@ def fixture_protocol(tmp_path, cnn_ckpt):
     p["final"]["bootstrap_resamples"] = 200
     p["search"]["max_trials"] = 8
     p["production"]["crisis"]["accepted_external"] = []  # tests set their own; the live list is an owner decision
+    p["crisis"]["checkpoint"] = "checkpoints/crisis.pt"  # tests build a tiny CNN here; the live checkpoint is the promoted head
     git(tmp_path, "init", "-q")
     git(tmp_path, "add", "-A")
     git(tmp_path, "commit", "-qm", "fixture")

@@ -144,7 +144,7 @@ top_ngrams = 20
 top_ngram_n = 3
 
 [crisis]
-checkpoint = "checkpoints/crisis.pt"
+checkpoint = "checkpoints/crisis_minilm/s13/crisis-head.json"  # MiniLM head OR-ed with checkpoints/crisis.pt (pinned inside the JSON); CAPS-signed 2026-12-24 (caps-signoff.md)
 seed_csv = "data/crisis_seed.csv"
 
 [crisis.external.reddit-cssrs]   # Gaur et al. 2019, zenodo.org/records/2667859, CC BY 4.0; CAPS approved training on the training-user split (scripts/crisis_retrain.py); held-out users test-only
