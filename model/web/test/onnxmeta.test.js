@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { onnxMetadata, initializerDims, crisisVocab, crisisEmoji } from '../src/onnxmeta.js';
-import { withVocab } from './craft.js';
+import { createHash } from 'node:crypto';
+import { onnxMetadata, initializerDims, crisisVocab, crisisEmoji, encoderCrisis } from '../src/onnxmeta.js';
+import { withVocab, withMeta } from './craft.js';
 
 const bytes = (n) => new Uint8Array(readFileSync(new URL(`./fixtures/${n}`, import.meta.url)));
 
@@ -38,5 +39,26 @@ describe('onnxMetadata', () => {
     expect(crisisEmoji(cb, v)).toEqual([]);
     const map = { '💀': v[2], '🔫': v[3] };
     expect(crisisEmoji(withVocab(cb, JSON.stringify(v), JSON.stringify(map)), v)).toEqual([['💀', v[2]], ['🔫', v[3]]]);
+  });
+});
+
+describe('encoderCrisis', () => {
+  const at = (d, n) => new Uint8Array(readFileSync(new URL(`./${d}/${n}`, import.meta.url)));
+  it('is null for an encoder without a head and the pair for the head fixture', () => {
+    expect(encoderCrisis(at('fixtures-encoder', 'emotion-encoder.onnx'))).toBeNull();
+    const meta = JSON.parse(new TextDecoder().decode(at('fixtures-encoder-head', 'meta.json')));
+    const sha = createHash('sha256').update(at('fixtures-encoder-head', 'crisis.onnx')).digest('hex');
+    expect(encoderCrisis(at('fixtures-encoder-head', 'emotion-encoder.onnx'))).toEqual({ threshold: meta.crisisThreshold, crisisOnnxSha256: sha });
+  });
+  it('throws on a malformed pair', () => {
+    const enc = at('fixtures-encoder', 'emotion-encoder.onnx');
+    const sha = 'a'.repeat(64);
+    expect(encoderCrisis(withMeta(enc, { crisis: JSON.stringify({ threshold: 0.5, crisisOnnxSha256: sha }) }))).toEqual({ threshold: 0.5, crisisOnnxSha256: sha });
+    for (const raw of ['{', 'null', '[]', '7', JSON.stringify({ threshold: 0.5 }), JSON.stringify({ threshold: 0.5, crisisOnnxSha256: sha, x: 1 }),
+      JSON.stringify({ threshold: 0, crisisOnnxSha256: sha }), JSON.stringify({ threshold: 1, crisisOnnxSha256: sha }),
+      JSON.stringify({ threshold: '0.5', crisisOnnxSha256: sha }), JSON.stringify({ threshold: 0.5, crisisOnnxSha256: 'A'.repeat(64) }),
+      JSON.stringify({ threshold: 0.5, crisisOnnxSha256: sha.slice(1) })]) {
+      expect(() => encoderCrisis(withMeta(enc, { crisis: raw })), raw).toThrow(/crisis head pairing is malformed/);
+    }
   });
 });

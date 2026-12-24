@@ -82,3 +82,17 @@ export function crisisEmoji(bytes, vocab) {
   if (pairs.length < 1 || pairs.length > 8 || !pairs.every(ok)) throw new Error('crisis.onnx emoji map is malformed');
   return pairs;
 }
+
+// The crisis head pairing an emotion-encoder.onnx declares ({ threshold, crisisOnnxSha256 }), or null when absent. Throws
+// unless it is exactly those two keys, a threshold in (0, 1) and 64 lowercase hex. Mirrors qexp.browser.export_encoder.
+export function encoderCrisis(bytes) {
+  const raw = onnxMetadata(bytes).crisis;
+  if (raw === undefined) return null;
+  let p = null;
+  try { p = JSON.parse(raw); } catch { /* falls through to the textless malformed error */ }
+  const ok = p && typeof p === 'object' && !Array.isArray(p) && Object.keys(p).length === 2
+    && typeof p.threshold === 'number' && Number.isFinite(p.threshold) && p.threshold > 0 && p.threshold < 1
+    && typeof p.crisisOnnxSha256 === 'string' && /^[0-9a-f]{64}$/.test(p.crisisOnnxSha256);
+  if (!ok) throw new Error('crisis head pairing is malformed');
+  return { threshold: p.threshold, crisisOnnxSha256: p.crisisOnnxSha256 };
+}

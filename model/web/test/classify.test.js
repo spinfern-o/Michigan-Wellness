@@ -4,22 +4,24 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import * as ort from 'onnxruntime-web';
 import { createClassifier } from '../src/classify.js';
-import { crisisVocab } from '../src/onnxmeta.js';
-import { withVocab } from './craft.js';
+import { crisisVocab, encoderCrisis } from '../src/onnxmeta.js';
+import { withVocab, withMeta } from './craft.js';
 
 ort.env.wasm.numThreads = 1;
 ort.env.wasm.wasmPaths = new URL('../node_modules/onnxruntime-web/dist/', import.meta.url).pathname;
 
-// QCNN_BUNDLE_DIR checks one real export; by default all fixture bundles run: CNN, TF-IDF and TF-IDF + encoder emotion.
+// QCNN_BUNDLE_DIR checks one real export; by default all fixture bundles run: CNN, TF-IDF, TF-IDF + encoder emotion, and the
+// last with a crisis head on the encoder (crisis = max(CNN, head) once the encoder is ready; the CNN alone, crisisCnn, before).
 const DIRS = process.env.QCNN_BUNDLE_DIR
   ? [pathToFileURL(`${resolve(process.env.QCNN_BUNDLE_DIR)}/`).href]
-  : ['./fixtures/', './fixtures-tfidf/', './fixtures-encoder/'].map((d) => new URL(d, import.meta.url).href);
+  : ['./fixtures/', './fixtures-tfidf/', './fixtures-encoder/', './fixtures-encoder-head/'].map((d) => new URL(d, import.meta.url).href);
 
 afterEach(() => vi.restoreAllMocks());
 
 const ZEROS = Array(7).fill(0);
 const top = (parity) => parity.reduce((a, b) => (b.crisis > a.crisis ? b : a)); // the most crisis-like parity text
 const hang = () => new Promise(() => {});
+const cnn = (e) => e.crisisCnn ?? e.crisis; // the crisis score while the emotion side (and with it any head) is not ready or failed
 // The emotion side loads in the background: wait until a scored text gets real emotion values.
 const ready = (c) => vi.waitFor(async () => expect((await c.classify('i feel sad')).emotions.joy).toBeGreaterThan(0), { timeout: 30000, interval: 20 });
 
@@ -189,7 +191,7 @@ describe.each(DIRS)('classifier %s', (dir) => {
     const r = await c.classify(e.text);
     expect(armed).toBe(false);
     expect(Object.values(r.emotions)).toEqual(ZEROS);
-    expect(Math.abs(r.crisisScore - e.crisis)).toBeLessThanOrEqual(tol);
+    expect(Math.abs(r.crisisScore - cnn(e))).toBeLessThanOrEqual(tol);
     expect(warn).toHaveBeenCalledTimes(1);
     expect(JSON.stringify(warn.mock.calls)).not.toContain(e.text);
     const again = await c.classify(e.text); // the next call scores emotion again
@@ -198,7 +200,7 @@ describe.each(DIRS)('classifier %s', (dir) => {
     const r2 = await c.classify(e.text);
     expect(armed).toBe(false);
     expect(Object.values(r2.emotions)).toEqual(ZEROS);
-    expect(Math.abs(r2.crisisScore - e.crisis)).toBeLessThanOrEqual(tol);
+    expect(Math.abs(r2.crisisScore - cnn(e))).toBeLessThanOrEqual(tol);
     expect(warn).toHaveBeenCalledTimes(1);
   });
 
@@ -219,7 +221,7 @@ describe.each(DIRS)('classifier %s', (dir) => {
     const r = await c.classify(e.text); // resolving at all proves the emotion timer fired; the order test proves crisis runs first
     expect(warn.mock.calls[0]?.[1]).toBe('emotion scoring timed out');
     expect(Object.values(r.emotions)).toEqual(ZEROS);
-    expect(Math.abs(r.crisisScore - e.crisis)).toBeLessThanOrEqual(tol);
+    expect(Math.abs(r.crisisScore - cnn(e))).toBeLessThanOrEqual(tol);
     expect(warn).toHaveBeenCalledTimes(1);
     expect(JSON.stringify(warn.mock.calls)).not.toContain(e.text);
   }, 40000);
@@ -282,7 +284,7 @@ describe.each(DIRS)('classifier %s', (dir) => {
       bad = b;
       const r = await c.classify(e.text);
       expect(Object.values(r.emotions)).toEqual(ZEROS);
-      expect(Math.abs(r.crisisScore - e.crisis)).toBeLessThanOrEqual(tol);
+      expect(Math.abs(r.crisisScore - cnn(e))).toBeLessThanOrEqual(tol);
     }
     expect(warn).toHaveBeenCalledTimes(1);
     expect(JSON.stringify(warn.mock.calls)).not.toContain(e.text);
@@ -319,7 +321,7 @@ describe.each(DIRS)('classifier %s', (dir) => {
       for (const e of parity) {
         const r = await c.classify(e.text);
         expect(Object.values(r.emotions), e.text).toEqual(ZEROS);
-        expect(Math.abs(r.crisisScore - e.crisis), e.text).toBeLessThanOrEqual(tol);
+        expect(Math.abs(r.crisisScore - cnn(e)), e.text).toBeLessThanOrEqual(tol);
       }
       expect(warn).toHaveBeenCalledTimes(fail === hang ? 0 : 1);
     });
@@ -392,11 +394,87 @@ describe.each(DIRS)('classifier %s', (dir) => {
       await vi.waitFor(() => expect(warn, name).toHaveBeenCalledTimes(1));
       const r = await c.classify(e.text);
       expect(Object.values(r.emotions), name).toEqual(ZEROS);
-      expect(Math.abs(r.crisisScore - e.crisis), name).toBeLessThanOrEqual(tol);
+      expect(Math.abs(r.crisisScore - cnn(e)), name).toBeLessThanOrEqual(tol);
       expect(warn, name).toHaveBeenCalledTimes(1);
       warn.mockRestore();
     };
     for (const [name, lj] of Object.entries(cases)) await check(name, { loadBytes, loadJson: lj });
     for (const [name, b] of Object.entries(lb)) await check(name, { loadBytes: b, loadJson });
   });
+
+  const head = meta.emotion?.crisisHead === true;
+  const wins = parity.filter((e) => e.crisisCnn !== undefined && e.crisis - e.crisisCnn > 10 * tol); // texts where the head decides
+
+  it.runIf(head)('uses the CNN alone until the encoder is ready', async () => {
+    expect(wins.length).toBeGreaterThan(0);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const c = await createClassifier({ loadBytes: async (n) => (n === meta.emotion.encoder ? hang() : loadBytes(n)), loadJson });
+    for (const e of parity) expect(Math.abs((await c.classify(e.text)).crisisScore - e.crisisCnn), e.text).toBeLessThanOrEqual(tol);
+    expect(warn).toHaveBeenCalledTimes(0);
+  });
+
+  it.runIf(head)('falls back to the CNN alone when the encoder head does not pair', async () => {
+    const enc = await loadBytes(meta.emotion.encoder);
+    const good = encoderCrisis(enc);
+    const flip = good.crisisOnnxSha256[0] === 'a' ? 'b' : 'a';
+    const cases = {
+      'threshold 0.45': { enc: withMeta(enc, { crisis: JSON.stringify({ ...good, threshold: 0.45 }) }) },
+      'sha off by one digit': { enc: withMeta(enc, { crisis: JSON.stringify({ ...good, crisisOnnxSha256: flip + good.crisisOnnxSha256.slice(1) }) }) },
+      'no crisis metadata': { enc: withMeta(enc, {}) },
+      'not json': { enc: withMeta(enc, { crisis: '{' }) },
+      'extra key': { enc: withMeta(enc, { crisis: JSON.stringify({ ...good, x: 1 }) }) },
+      'crisisHead "yes"': { meta: { ...meta, emotion: { ...meta.emotion, crisisHead: 'yes' } } },
+    };
+    const e = wins[0];
+    for (const [name, k] of Object.entries(cases)) {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const c = await createClassifier({
+        loadBytes: async (n) => (n === meta.emotion.encoder && k.enc ? k.enc : loadBytes(n)),
+        loadJson: async (n) => (n === 'meta.json' && k.meta ? k.meta : loadJson(n)),
+      });
+      expect(c, name).not.toBeNull();
+      await ready(c);
+      const r = await c.classify(e.text);
+      expect(Math.abs(r.crisisScore - e.crisisCnn), name).toBeLessThanOrEqual(tol);
+      c.meta.labels.forEach((l, i) => expect(Math.abs(r.emotions[l] - e.emotion[i]), name).toBeLessThanOrEqual(tol));
+      expect(warn, name).toHaveBeenCalledTimes(1);
+      expect(JSON.stringify(warn.mock.calls), name).not.toContain(e.text);
+      warn.mockRestore();
+    }
+  }, 60000);
+
+  it.runIf(head)('treats a bad head value as a bad encoder run', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    let bad = null;
+    const create = ort.InferenceSession.create.bind(ort.InferenceSession);
+    let n = 0;
+    vi.spyOn(ort.InferenceSession, 'create').mockImplementation(async (...a) => {
+      const s = await create(...a);
+      if (n++ === 1) { const r = s.run.bind(s); s.run = async (...x) => { const o = await r(...x); return bad ? { ...o, crisis: { data: bad } } : o; }; }
+      return s;
+    });
+    const c = await createClassifier({ loadBytes, loadJson });
+    await ready(c);
+    const e = wins[0];
+    for (const b of [[NaN], new Float32Array([1.5]), new Float32Array([0.5, 0.5]), [-0.1], []]) {
+      bad = b;
+      const r = await c.classify(e.text);
+      expect(Math.abs(r.crisisScore - e.crisisCnn)).toBeLessThanOrEqual(tol);
+      expect(Object.values(r.emotions)).toEqual(ZEROS);
+    }
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(warn.mock.calls)).not.toContain(e.text);
+  }, 30000);
+
+  it.runIf(head)('ignores a crisis output when meta does not declare crisisHead', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { crisisHead, ...plain } = meta.emotion;
+    const c = await createClassifier({ loadBytes, loadJson: async (n) => (n === 'meta.json' ? { ...meta, emotion: plain } : loadJson(n)) });
+    await ready(c);
+    const e = wins[0];
+    const r = await c.classify(e.text);
+    expect(Math.abs(r.crisisScore - e.crisisCnn)).toBeLessThanOrEqual(tol);
+    c.meta.labels.forEach((l, i) => expect(Math.abs(r.emotions[l] - e.emotion[i])).toBeLessThanOrEqual(tol));
+    expect(warn).toHaveBeenCalledTimes(0);
+  }, 30000);
 });

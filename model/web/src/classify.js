@@ -2,7 +2,7 @@ import * as ort from 'onnxruntime-web';
 import { tokenize, encode } from './tokenize.js';
 import { createTfidf } from './tfidf.js';
 import { createWordPiece } from './wordpiece.js';
-import { crisisVocab, crisisEmoji } from './onnxmeta.js';
+import { crisisVocab, crisisEmoji, encoderCrisis } from './onnxmeta.js';
 
 const get = async (path) => {
   const r = await fetch(path);
@@ -17,8 +17,23 @@ const EMOTION_MS = 2000;
 const CRISIS_MS = 3000;
 const ENGINES = ['cnn', 'tfidf_lr', 'tfidf_encoder']; // meta.emotion.type; bundles without meta.emotion run the CNN
 
-// Builds emotionScores(text, ids) -> 7 probabilities, or throws. Only ever called in the background.
-async function loadEmotion(meta, { loadBytes, loadJson }, run) {
+const hex = (buf) => Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
+
+// Whether the encoder's crisis head may be OR-ed into crisisScore: meta declares it, and the encoder names this crisis.onnx
+// and this threshold. Throws (textless) when it does not pair; the caller then warns once and runs the CNN alone.
+async function headPairs(meta, encBytes, enc, cb) {
+  const want = meta.emotion?.crisisHead;
+  if (want === undefined) return false;
+  if (want !== true || meta.emotion.type !== 'tfidf_encoder') throw new Error('bad meta.emotion.crisisHead');
+  const p = encoderCrisis(encBytes);
+  if (!p || !enc.outputNames.includes('crisis') || p.threshold !== meta.crisisThreshold
+    || p.crisisOnnxSha256 !== hex(await crypto.subtle.digest('SHA-256', cb))) throw new Error('encoder crisis head does not pair with crisis.onnx');
+  return true;
+}
+
+// Builds emotionScores(text, ids) -> { e: 7 probabilities, h: the paired crisis head's output or null }, or throws. Only
+// ever called in the background. A head that does not pair calls headOff once and leaves emotion on.
+async function loadEmotion(meta, { loadBytes, loadJson }, run, cb, headOff) {
   const engine = meta.emotion?.type ?? 'cnn';
   if (!ENGINES.includes(engine)) throw new Error(`unknown emotion type ${engine}`);
   const em = meta.emotion;
@@ -34,19 +49,21 @@ async function loadEmotion(meta, { loadBytes, loadJson }, run) {
   ]);
   if (engine === 'cnn') {
     const session = await ort.InferenceSession.create(emotionSource);
-    return async (text, ids) => run(session, ids);
+    return async (text, ids) => ({ e: await run(session, ids), h: null });
   }
   const model = createTfidf(emotionSource);
   if (model.labels.some((l, i) => l !== meta.labels[i])) throw new Error('emotion labels do not match meta');
-  if (!mix) return async (text) => model.predict(text);
+  if (!mix) return async (text) => ({ e: model.predict(text), h: null });
   const wp = createWordPiece(encVocab, em.maxTokens);
   const enc = await ort.InferenceSession.create(encBytes);
+  const head = await headPairs(meta, encBytes, enc, cb).catch((e) => headOff(e));
   const [w0, w1] = em.weights;
   return async (text) => {
     const a = model.predict(text);
     const ids = wp(text);
-    const e = (await enc.run({ ids: new ort.Tensor('int64', BigInt64Array.from(ids, BigInt), [1, ids.length]) })).probs.data;
-    return a.map((x, k) => w0 * x + w1 * e[k]);
+    const out = await enc.run({ ids: new ort.Tensor('int64', BigInt64Array.from(ids, BigInt), [1, ids.length]) });
+    const e = out.probs.data;
+    return { e: a.map((x, k) => w0 * x + w1 * e[k]), h: head ? (out.crisis?.data ?? []) : null }; // a missing output is a bad value
   };
 }
 
@@ -73,7 +90,9 @@ export async function createClassifier(loaders = defaults) {
       const late = new Promise((r) => { t = setTimeout(() => r(off(new Error('emotion scoring timed out'))), EMOTION_MS); });
       return Promise.race([p, late]).finally(() => clearTimeout(t));
     };
-    loadEmotion(meta, loaders, run).then((f) => { emotionScores = f; }, off);
+    // a head that does not pair (e.g. a cached older encoder) leaves crisis on the shipped CNN alone, with one warning
+    const headOff = (e) => { console.warn('crisis head unavailable; crisis model runs alone:', e?.message); return false; }; // never the text
+    loadEmotion(meta, loaders, run, cb, headOff).then((f) => { emotionScores = f; }, off);
 
     const classify = async (text) => {
       const s = typeof text === 'string' ? text : '';
@@ -86,9 +105,12 @@ export async function createClassifier(loaders = defaults) {
       const late = new Promise((r) => { ct = setTimeout(() => r(null), CRISIS_MS); });
       const c = await Promise.race([run(crisis, ids).catch(() => null), late]).finally(() => clearTimeout(ct));
       if (!(Number.isFinite(c?.[0]) && c[0] >= 0 && c[0] <= 1)) return null; // crisis failed or gave no probability (Number.isFinite never coerces): rules-only fallback
-      let e = ptoks.length ? await (emotionScores && timed(emotionScores(s, ptoks === ctoks ? ids : encode(ptoks, index, meta.maxLen)).catch(off))) : null;
-      if (e && !(e.length === 7 && Array.prototype.every.call(e, Number.isFinite))) e = off(new Error('bad emotion output'));
-      return { emotions: e ? Object.fromEntries(meta.labels.map((l, i) => [l, e[i]])) : zeros(), crisisScore: c[0] };
+      const r = ptoks.length ? await (emotionScores && timed(emotionScores(s, ptoks === ctoks ? ids : encode(ptoks, index, meta.maxLen)).catch(off))) : null;
+      let e = r?.e ?? null, h = r?.h ?? null;
+      if (e && !(e.length === 7 && Array.prototype.every.call(e, Number.isFinite))) { e = off(new Error('bad emotion output')); h = null; }
+      // a head value that is not one finite number in [0, 1] is a bad encoder run: zero emotions, the CNN alone
+      if (h !== null && !(h.length === 1 && typeof h[0] === 'number' && h[0] >= 0 && h[0] <= 1)) { e = off(new Error('bad crisis head output')); h = null; }
+      return { emotions: e ? Object.fromEntries(meta.labels.map((l, i) => [l, e[i]])) : zeros(), crisisScore: h === null ? c[0] : Math.max(c[0], h[0]) };
     };
     return { classify, meta };
   } catch (e) {
