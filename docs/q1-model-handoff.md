@@ -110,7 +110,7 @@ const result = route(answers, resources, { keywordHit, model: out ?? null, crisi
 - The page also downloads onnxruntime-web's WebAssembly runtime (about 4–7 MB gzip). The first visit totals about 94 MB; later visits come from cache.
 - Caching: serve `emotion-encoder.<hash>.onnx` with `Cache-Control: public, max-age=31536000, immutable`, and `meta.json` and every other `/model/` file with `Cache-Control: no-cache`. `meta.json` is the pointer to the hashed encoder, and the other files keep fixed names, so a cached old copy must be revalidated; the hashed name gets a new URL whenever its bytes change. A visitor whose old `meta.json` is still cached runs the crisis CNN alone, which is safe.
 - Check that your host allows a 90 MB static file, and whether it compresses `.onnx` (some CDNs, including Vercel, don't compress that file type).
-- Deploy the whole `model/web/public/` folder each time: a rebuild removes the old encoder file.
+- Deploy every served file in `model/web/public/` each time (all but the three test files above), replacing the old set: a rebuild removes the old encoder file.
 
 ## Before real students use it
 
