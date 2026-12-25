@@ -118,3 +118,7 @@ const result = route(answers, resources, { keywordHit, model: out ?? null, crisi
 See the status box at the top. `qexp.final gate` reports `ready: true` because:
 - the crisis side is done: the CAPS-signed MiniLM crisis head OR-ed with the earlier CNN passes the crisis recall check on held-out Reddit users (98% of at-risk users flagged, lower bound 0.94 against CAPS's 0.80 bar) and the ordinary-answer check (2.7% flagged, 17 of 634, limit 10%). It flags 77.5% of supportive users; CAPS accepted that, and it is reported only. Crisis test data and outside datasets follow `model/experiments/CRISIS_DATA_PROTOCOL.md`. The keyword matcher stays the crisis safety path;
 - CAPS waived the real-student checks for launch (`waive: emotion-holdout`). They stay open for the post-launch review: the emotion model's precision on real student answers (CAPS's bar 0.85 per label, target 0.90, stretch 0.95) and the ranking check, which needs the real resource list plus example quiz answers with the resources a person judges relevant. Once that evidence exists the gate scores it, and a failing check is never waived.
+
+## Data credit
+
+The crisis model's MiniLM head (and any later crisis head) was trained in part on the Reddit C-SSRS suicide dataset: Gaur et al., "Knowledge-aware Assessment of Severity of Suicide Risk for Early Intervention" (2019), released under CC BY 4.0 (zenodo.org/records/2667859). Keep this credit wherever the model files are distributed. Details: `model/experiments/CRISIS_DATA_PROTOCOL.md`.
