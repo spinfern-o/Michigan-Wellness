@@ -10,6 +10,8 @@ cd app/frontend/mvp-q1-model && python3 -m http.server 8000
 
 then open http://localhost:8000/. No installation, login, backend, or build step is required. The on-device Q1 model loads with `fetch()`, which browsers block on `file://`; opening `index.html` directly still works, but on keywords plus rules only. When hosting, serve the `model/` JSON files gzipped (`emotion-tfidf.json` is about 4 MB raw).
 
+**Before serving, add the encoder.** `model/emotion-encoder.c5d41a33.onnx` (about 90 MB) is not in git, because this repository is public. Copy it from `model-bundle-exp-freeze-11.zip` in the team Dropbox folder `michigan-wellness-model-weights/exp-freeze-11` (see `docs/bundle-handoff.md`). Without it the page still works: crisis detection runs on the CNN and the tf-idf head, and the emotion tie-break is off. Caching: the encoder gets `Cache-Control: public, max-age=31536000, immutable`; every other model file gets `no-cache`.
+
 Published version of the rules-only MVP (not this folder): https://wolverine-wellbeing-guide.qyou777.chatgpt.site/
 
 The experience uses Arjun's `michigan-quiz` visual system, Model of Well-being flower, questionnaire wording, transitions, responsive behavior, and reviewer drawer.
@@ -18,15 +20,15 @@ The product is framed as a private resource navigator and outreach guide. It doe
 
 ## On-device Q1 model (prototype)
 
-A small model from `model/` (branch `feat/q1-cnn-classifier`, candidate `cand-t44` plus the retrained crisis CNN) reads the optional Q1 text in the browser. Wiring follows the repository's `AGENT.md`:
+The released model from `model/` (git tag `exp-freeze-11`) reads the optional Q1 text in the browser. Its crisis score is the highest of three parts: the crisis CNN, a tf-idf crisis head (both load first, about 7 MB) and a MiniLM head inside the 90 MB encoder. Emotion is `cand-t75` (tf-idf plus MiniLM). Wiring follows the repository's `AGENT.md`:
 
 - **Crisis is add-only.** The safety screen shows when the keyword check matches *or* the model's crisis score is at least `meta.json` `crisisThreshold` (0.44). The model can add the screen, never remove one.
 - **It never changes eligibility or scores.** Its emotion scores only order resources whose reviewed total is exactly equal, using the `EMOTION_TAGS` in `js/content.js`. Those tags are empty until reviewers agree them, so today the results are the same as the rules alone.
 - **Fails safe to rules.** If the model files or runtime fail to load, or the model is still loading 3 seconds after Q1, the page runs on keywords plus rules.
 - **Private.** Q1 text and scores stay in page memory: not logged, stored, put in URLs or the DOM, or sent. After the model files load the page makes no further request. Emotion labels and scores are never shown; Reviewer Mode only says whether the tie-break was used.
-- **Not validated.** The model's test sets are team-written, it has not seen real student text, and the crisis model still needs CAPS review. The production gate in `model/` reports `ready: false`, so the Draft banner stays.
+- **Cleared, not yet validated on students.** CAPS signed off the crisis model, and the production gate in `model/` reports `ready: true` (the emotion checks are waived by CAPS). No model has seen real U-M student answers, so the Draft banner stays until the team and CAPS decide otherwise. Expect about 3.5% of ordinary answers and about 9% of sad answers to get the crisis screen.
 
-Files: `model/` (bundle: `emotion-tfidf.json`, `crisis.onnx`, `vocab.json`, `meta.json`), `js/q1/` (`classify.js`, `tokenize.js`, `tfidf.js` from `model/web/src/`, plus `load.js`), `vendor/ort/` (onnxruntime-web 1.31.1, WebAssembly build; see its README).
+Files: `model/` (bundle: `meta.json`, `crisis.onnx`, `crisis-tfidf.json`, `emotion-tfidf.json`, `encoder-vocab.json`, plus `emotion-encoder.c5d41a33.onnx` from Dropbox), `js/q1/` (`classify.js`, `tokenize.js`, `tfidf.js`, `wordpiece.js`, `sha256.js`, `onnxmeta.js` from `model/web/src/` at `exp-freeze-11`, with `classify.js` importing the vendored runtime, plus `load.js`), `vendor/ort/` (onnxruntime-web 1.31.1, WebAssembly build; see its README).
 
 The recommendation engine uses a reviewed hybrid rule system:
 

@@ -1,0 +1,2 @@
+# The 90 MB encoder is not kept in this public repo: copy it from the exp-freeze-11 bundle in the team Dropbox.
+emotion-encoder.*.onnx

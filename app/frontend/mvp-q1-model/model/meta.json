@@ -10,11 +10,20 @@
   ],
   "maxLen": 64,
   "crisisThreshold": 0.44,
-  "version": "cand-t44 2026-12-09",
+  "version": "cand-t75 2026-12-24",
   "opset": 18,
   "emotion": {
-    "type": "tfidf_lr",
-    "file": "emotion-tfidf.json"
+    "type": "tfidf_encoder",
+    "file": "emotion-tfidf.json",
+    "encoder": "emotion-encoder.c5d41a33.onnx",
+    "vocab": "encoder-vocab.json",
+    "weights": [
+      0.5,
+      0.5
+    ],
+    "maxTokens": 256,
+    "crisisHead": true
   },
-  "parityTolerance": 0.0001
+  "parityTolerance": 0.0001,
+  "crisisTfidf": true
 }
