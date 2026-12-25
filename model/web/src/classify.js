@@ -117,7 +117,7 @@ export async function createClassifier(loaders = defaults) {
     let tfc = null, tfWarned = false;
     const tfOff = (e) => { if (!tfWarned) console.warn('crisis tf-idf head unavailable; crisis model runs without it:', e?.message); tfWarned = true; tfc = null; return null; };
     if (meta.crisisTfidf !== undefined) {
-      (meta.crisisTfidf === true ? loaders.loadJson('crisis-tfidf.json').then((d) => crisisTfidf(d, meta, cbSha))
+      (meta.crisisTfidf === true ? Promise.resolve().then(() => loaders.loadJson('crisis-tfidf.json')).then((d) => crisisTfidf(d, meta, cbSha))
         : Promise.reject(new Error('bad meta.crisisTfidf'))).then((f) => { if (!tfWarned) tfc = f; }, tfOff);
     }
     loadEmotion(meta, loaders, run, cbSha, headOff).then((f) => { emotionScores = f; }, off);

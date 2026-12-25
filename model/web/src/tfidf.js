@@ -41,7 +41,12 @@ export function charWbNgrams(text, [lo, hi], space) {
 export function createTfidf(doc, n = 7) {
   if (doc?.format !== FORMAT) throw new Error(`tfidf model format ${doc?.format} is not ${FORMAT}`);
   if (doc.labels?.length !== n || doc.intercept?.length !== n || doc.coef?.length !== n) throw new Error(`need ${n} labels, intercepts and coef rows`);
+  if (typeof doc.space !== 'string' || !doc.space) throw new Error('tfidf model needs a non-empty space');
   const blocks = doc.blocks.map((b) => {
+    // same limits as qexp.crisis.load_union: a huge n-gram range would block the main thread on every answer
+    const [lo, hi] = Array.isArray(b.ngram) && b.ngram.length === 2 ? b.ngram : [];
+    if (!(Number.isInteger(lo) && Number.isInteger(hi) && lo >= 1 && lo <= hi && hi <= 10)) throw new Error(`block ${b.name}: ngram must be [lo, hi] with 1 <= lo <= hi <= 10`);
+    if (!b.terms.every((x) => typeof x === 'string') || new Set(b.terms).size !== b.terms.length) throw new Error(`block ${b.name}: terms must be unique strings`);
     if (b.terms.length !== b.idf.length) throw new Error(`block ${b.name}: ${b.terms.length} terms but ${b.idf.length} idf values`);
     return { ...b, index: new Map(b.terms.map((t, i) => [t, i])) };
   });

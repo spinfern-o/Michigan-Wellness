@@ -547,6 +547,12 @@ describe.each(DIRS)('classifier %s', (dir) => {
       'bias alone flags': { doc: { ...doc, intercept: [Math.log(meta.crisisThreshold / (1 - meta.crisisThreshold)) + 0.01] } },
       'a 404': { fail: true },
       "meta.crisisTfidf 'yes'": { meta: { ...meta, crisisTfidf: 'yes' } },
+      // the loader's limits match qexp.crisis.load_union: a huge n-gram range would block the main thread
+      'ngram [1, 11]': { doc: { ...doc, blocks: doc.blocks.map((b, i) => (i ? b : { ...b, ngram: [1, 11] })) } },
+      'ngram [5, 1]': { doc: { ...doc, blocks: doc.blocks.map((b, i) => (i ? b : { ...b, ngram: [5, 1] })) } },
+      'ngram [1, 1.5]': { doc: { ...doc, blocks: doc.blocks.map((b, i) => (i ? b : { ...b, ngram: [1, 1.5] })) } },
+      "space ''": { doc: { ...doc, space: '' } },
+      'a duplicate term': { doc: { ...doc, blocks: doc.blocks.map((b, i) => (i ? b : { ...b, terms: [b.terms[1], ...b.terms.slice(1)] })) } },
     };
     const e = tfWins[0];
     for (const [name, k] of Object.entries(cases)) {
@@ -565,6 +571,16 @@ describe.each(DIRS)('classifier %s', (dir) => {
       warn.mockRestore();
     }
   }, 60000);
+
+  it.runIf(tfb)('a loader that throws synchronously for crisis-tfidf.json still leaves the CNN on', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const lj = (n) => { if (n === 'crisis-tfidf.json') throw new Error('sync'); return hangEncJson(loadJson)(n); };
+    const c = await createClassifier({ loadBytes: hangEnc, loadJson: lj });
+    expect(c).not.toBeNull();
+    const e = tfWins[0];
+    expect(Math.abs((await c.classify(e.text)).crisisScore - cnn(e))).toBeLessThanOrEqual(tol);
+    warn.mockRestore();
+  });
 
   it.runIf(tfb)('treats a bad tf-idf value as a tf-idf failure', async () => {
     const e = tfWins[0];
