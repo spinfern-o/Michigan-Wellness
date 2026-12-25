@@ -57,6 +57,26 @@ def shift(bias: float, head_cutoff: float, threshold: float) -> float:
     return bias - logit(head_cutoff) + logit(threshold)
 
 
+def pinned_files(protocol: dict) -> list[Path]:
+    """[crisis] checkpoint and every file it pins (a head's cnn; a union's cnn and minilm), resolved. A malformed JSON pins
+    nothing more (the loaders reject it later)."""
+    ck = resolve(protocol, protocol["crisis"]["checkpoint"]).resolve()
+    out = [ck]
+    if ck.suffix == ".json" and ck.is_file():
+        try:
+            d = json.loads(ck.read_text(encoding="utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            d = None
+        if isinstance(d, dict):
+            out += [resolve(protocol, d[k]).resolve() for k in ("cnn", "minilm") if isinstance(d.get(k), str)]
+    return out
+
+
+def holds(out: Path, files: list[Path]) -> bool:
+    o = out.resolve()
+    return any(o == f or o in f.parents for f in files)
+
+
 def union(cnn: list[float], head: list[float | None]) -> list[float]:
     """The shipped rule: max(CNN, head'); head None (no tokens) scores 0, as the CNN and the browser do."""
     return [0.0 if h is None else max(c, float(h)) for c, h in zip(cnn, head)]
@@ -183,9 +203,8 @@ def main(argv=None) -> int:
     enc = protocol["defaults"]["encoder_lr"]
     embed = lambda texts: np.asarray(qexp.models._embed(list(texts), enc["model"], enc["revision"]), dtype=np.float64)
 
-    ck = resolve(protocol, protocol["crisis"]["checkpoint"]).resolve()
-    if out.resolve() == ck or out.resolve() in ck.parents:  # CAPS signed its sha256: a re-run would unlink and re-save it
-        sys.exit("--out holds the promoted crisis checkpoint ([crisis] checkpoint); it must never be re-saved")
+    if holds(out, pinned_files(protocol)):  # CAPS signed their sha256s: a re-run would unlink and re-save them
+        sys.exit("--out holds the promoted crisis checkpoint ([crisis] checkpoint) or a file it pins; it must never be re-saved")
 
     # 1. input: both dirs outside the repo before anything is read; both files pinned; the held-out dir is only ever read
     _outside_repo(protocol, a.converted)

@@ -205,3 +205,21 @@ def test_end_to_end_numbers_only_and_never_writes_heldout(tmp_path, stub):
         if f.is_file():
             b = f.read_bytes()
             assert b"zqmarker" not in b and b"zqUSER" not in b and not any(x in b for x in leaks), f
+
+
+def test_refuses_out_holding_the_union_minilm_member(tmp_path, stub, monkeypatch):
+    from qexp.protocol import load_protocol
+    m = _ch()
+    _, sha, hsha = _data(tmp_path)
+    member = tmp_path / "out" / "s13" / "crisis-head.json"  # a re-run would unlink and re-save it
+    member.parent.mkdir(parents=True)
+    member.write_bytes(b'{"signed": true}')
+    union = tmp_path / "u" / "crisis-union.json"
+    union.parent.mkdir()
+    union.write_text(json.dumps({"format": "crisis_union/1", "cnn": "checkpoints/crisis.pt", "minilm": str(member)}))
+    p = load_protocol()
+    p["crisis"]["checkpoint"] = str(union)
+    monkeypatch.setattr(m, "load_protocol", lambda *a: p)
+    with pytest.raises(SystemExit, match="promoted crisis checkpoint"):
+        m.main(_args(tmp_path, sha, hsha))
+    assert member.read_bytes() == b'{"signed": true}' and not stub
