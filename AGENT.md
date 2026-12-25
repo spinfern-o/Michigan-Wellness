@@ -2,6 +2,20 @@
 
 This file is for any agent (or person) who takes a model release into the quiz website, `app/frontend/mvp-q1-model/`. Read it fully before editing. The model itself (`model/`) has one owner; the quiz, its questions, the resource catalog and the crisis keyword list belong to the rest of the team. If a task needs a change inside `model/`, stop and ask the model owner instead.
 
+## Start here: Haiyue (2026-12-25)
+
+The model owner has already updated `app/frontend/mvp-q1-model/` on `main` to the released model, `exp-freeze-11`, and tested it in the browser. You do not need to rewire anything. To take it over:
+
+1. `git pull` on `main` before you edit that folder (the bundle, `js/q1/`, `index.html` and the README changed).
+2. Accept the model owner's invite to the U-M Dropbox folder `michigan-wellness-model-weights` (umich.edu sign-in).
+3. From `exp-freeze-11/`, download `model-bundle-exp-freeze-11.zip` and `SHA256SUMS`, run `shasum -a 256 -c SHA256SUMS --ignore-missing` (every line `OK`), then copy `model/emotion-encoder.c5d41a33.onnx` from the zip into `app/frontend/mvp-q1-model/model/`. Git ignores it; never commit it.
+4. Serve the folder (`cd app/frontend/mvp-q1-model && python3 -m http.server 8000`) and run "Check before you commit" below.
+5. When you deploy, use HTTPS and the caching headers under "Model handoff" below.
+
+If you use a coding agent, you can give it this prompt:
+
+> Read `AGENT.md` at the repository root in full and follow its rules. The Q1 model in `app/frontend/mvp-q1-model/` is already updated to `exp-freeze-11`; do not change anything under `model/`, the files in `app/frontend/mvp-q1-model/model/`, or the crisis rule (keywords OR model score at least `meta.crisisThreshold`). Check that `app/frontend/mvp-q1-model/model/emotion-encoder.c5d41a33.onnx` exists (I copied it from the team Dropbox; it is git-ignored and must never be committed). Serve the folder over HTTP and run every item in AGENT.md's "Check before you commit", reporting each result. Do not log, store or send any Q1 text or score. Report problems with the model to the model owner instead of fixing them.
+
 ## Current state (checked 2026-12-25)
 
 - **Released model: `exp-freeze-11`** (git tag). The production gate (`cd model && .venv/bin/python -m qexp.final gate`) reports `ready: true`. CAPS signed off the crisis model; the emotion checks are waived by CAPS (`waive: emotion-holdout`) because no real student answers exist yet. See `docs/q1-model-handoff.md`.
