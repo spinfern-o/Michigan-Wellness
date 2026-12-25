@@ -95,7 +95,7 @@ const result = route(answers, resources, { keywordHit, model: out ?? null, crisi
 ## Hosting
 
 - Build the bundle with `cd model && HF_HUB_OFFLINE=1 .venv/bin/python -m qexp.browser bundle cand-t75`. It needs the `sentence-transformers/all-MiniLM-L6-v2` weights in the local Hugging Face cache.
-- Get the files from the team's U-M Dropbox folder, subfolder `exp-freeze-10`, and check them against its `SHA256SUMS` (steps in `docs/bundle-handoff.md`). They are built into `model/web/public/` and are not in git.
+- Get the files from the team's U-M Dropbox folder `michigan-wellness-model-weights`, subfolder `exp-freeze-10`, and check them against its `SHA256SUMS` (steps in `docs/bundle-handoff.md`). They are built into `model/web/public/` and are not in git.
 - Serve these files at `/model/`:
 
   | File | Raw | gzip |
