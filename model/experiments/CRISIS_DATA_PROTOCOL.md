@@ -138,3 +138,55 @@ Converter counts (users per label, of 500): Supportive 108, Indicator 99, Ideati
 - **Grouped 5-fold CV on training users only** (secondary, never gated; folds keyed `sha256("crisis-head-cv:" + user)` per label; 21 training-fold posts dropped as near-duplicates of an evaluation-fold post; cutoff per fold from seed dev): union recall 0.928–0.934 (11–12 of 166 positive users missed), lower bound 0.878–0.885, supportive FPR 0.814–0.831.
 - **Selection disclosure:** the recipe (5,000 GoEmotions negatives instead of 200) was chosen by the planner on CV recall over training users and a GoEmotions-dev flag-rate proxy; the planner also saw the probe rate for those variants. No held-out user was loaded before this run, and the held-out set was scored once per run with the pinned recipe.
 - **Domain-shortcut caveat:** supportive users are flagged at 0.775 held out (0.81–0.83 in CV), against 0.225 for the shipped CNN. The head largely separates "mental-health Reddit register" from ordinary text, and part of its Reddit recall comes from that. Held-out recall is in-domain for Reddit and says nothing more about U-M quiz answers than the shipped model's external numbers do. On quiz-like text the cost is false alarms: ordinary answers 1.4% → 2.7–3.0%, sad answers 2.2% → 7.6–9.8%, masked-laughter negatives 0% → 10–15%. CAPS accepted this false-alarm profile on 2026-12-23 (report-only).
+
+### tf-idf crisis head, 2026-12-24 (candidate, not promoted)
+
+`scripts/crisis_tfidf_head.py` (plan `docs/superpowers/plans/2026-12-24-better-crisis-fallback.md`). A crisis head that loads before the 90 MB encoder: it is OR-ed with the shipped CNN while the encoder loads, fails, or cannot pair. Once the encoder is ready, it is also OR-ed with the CAPS-signed MiniLM head (`checkpoints/crisis_minilm/s13/crisis-head.json`, sha `d191f1ba…dc39`). Each run's `crisis_union/1` checkpoint pins both of those files by sha.
+
+- **Recipe (pre-registered in commit `761d00a`, before any held-out scoring; not changed after it):**
+  - Vocabulary: word 1–2-grams plus char_wb 2–5-grams, sublinear tf, `min_df` 3. It is fit on the non-Reddit training singles only: seed train, 5,000 GoEmotions negatives, and unretired augment train rows, with near-duplicates of the held-out posts, seed dev/test and `crisis_test_*` dropped. No served term can come only from Reddit text.
+  - Head: one logistic unit on the sparse rows, max-pooled multiple-instance bags (as for the MiniLM head). Init uniform ±1/√D; Adam lr 1e-2, weight decay 1e-4; 64 bags per batch; at most 200 epochs; patience 10 on seed-dev BCE; best state restored.
+  - Export: idf and coef are rounded to 7 decimals. The cutoff `c_t` is the dev rule on the exported scores. The bias is shifted with `b′ = b − logit(c_t) + logit(0.44)`, and a run fails if `sigmoid(b′) ≥ 0.44`.
+  - Runs: s13, s14, s15 and s13-shuffled; s13 ships.
+- **Union rule:**
+  - Fallback state: `crisisScore = max(CNN, tf-idf′)`.
+  - Full state: `max(CNN, tf-idf′, MiniLM′)`.
+  - Text with no tokens scores 0 in both.
+- **Pre-registered verdict rule:** ship-eligible only if all of these hold:
+  - exit 0;
+  - the fallback state's own held-out Wilson lower bound is ≥ 0.80 in all 4 runs (CAPS's bar, owner 2026-12-24);
+  - the full union passes the gate;
+  - `no_regression` is true.
+
+| Held-out users (gate unit), min–max over 4 runs | Shipped CNN (0.44) | Signed union (CNN ∪ MiniLM) | **Fallback: CNN ∪ tf-idf** | Full: CNN ∪ tf-idf ∪ MiniLM |
+|---|---|---|---|---|
+| Recall | 0.518 | 0.982 | **0.893–0.938** | 0.991 |
+| Recall Wilson 95% lower bound (bar 0.80) | 0.426 | 0.937 | **0.822–0.877** | 0.951 |
+| Positive users missed (of 112) | 54 | 2 | 7–12 | 1 |
+| FPR, supportive users (report-only) | 0.225 | 0.775 | 0.550–0.600 | 0.825–0.850 |
+| Ordinary-answer probe flagged (gate ≤ 0.10) | 0.014 | 0.027 | 0.022–0.027 | 0.033–0.038 |
+| Sad-answer probe flagged (budget 0.03, report-only) | 0.022 | 0.076 | 0.043–0.054 | 0.087–0.098 |
+| `crisis_test_masked` FPR | 0.0 | 0.10 | 0.10 | 0.20 |
+
+- **Per run, fallback held-out lower bound:** s13 0.877 (7 misses), s14 0.843 (10), s15 0.822 (12), s13-shuffled 0.843 (10).
+- **tf-idf head's own scale:** cutoffs 0.29–0.38; the bias-only score after the shift is 0.037–0.131, below 0.44.
+- **Verdict: ship-eligible** under the pre-registered rule:
+  - exit 0;
+  - `crisis_recall` and `crisis_probe_flag_rate` pass in all 4 runs;
+  - `no_regression` is true in all 4 runs: the fallback against the shipped CNN, and the full union against the signed union, on both the team test plus `crisis_test_*` (CAPS view) and the held-out users;
+  - the fallback lower bound is ≥ 0.80 in all 4 runs.
+
+  `crisis_signoff` stays `blocked` until CAPS signs the union file. Not promoted.
+- **Grouped 5-fold CV on training users only** (secondary, never gated; this run's near-duplicate pool includes held-out posts, so it has 225 training users against 227 in the planner's probe):
+  - fallback: recall 0.886–0.904, lower bound 0.828–0.849, misses 16–19 of 166;
+  - full union (MiniLM retrained per fold): recall 0.964–0.970, lower bound 0.923–0.931.
+
+  The planner's probe, with held-out posts excluded from the pool, measured fallback lower bounds of 0.830–0.865. CV under-predicted the held-out bound in 3 of 4 runs.
+- **Selection disclosure:** the planner chose this variant from five (shared t44 vocabulary; own vocabulary on all text with `min_df` 1 or 3; with weight decay 1e-3; own vocabulary on non-Reddit text). The choice used CV on training users and a GoEmotions-dev proxy. The planner also saw each variant's ordinary-answer probe rate, which is the gate's false-alarm set. The stated rule (fallback CV lower bound ≥ 0.80 in all runs, the GoEmotions proxy within 0.5 points of the CNN's, no Reddit-only served term) picks the same variant without the probe rates. No held-out user was loaded before this run.
+- **Token flag for CAPS:** `lmao` ranks in the top 2.4–3.7% of word terms toward crisis (planner's probe). This is the masked-laughter pattern ("kms lmao") of the CAPS-list rows, and it matches the fallback's 0.10 masked FPR.
+- **Domain-shortcut caveat (as for the MiniLM head):**
+  - The fallback flags 55–60% of supportive users, against 22.5% for the CNN alone.
+  - The full union flags 82.5–85%, against 77.5% for the signed union.
+  - Part of the Reddit recall comes from mental-health register rather than risk.
+- `model/web/public/`, `checkpoints/crisis.pt`, the signed head and `experiments/final/` are byte-identical to before the run.
+- **held-out uses: 1 CNN retrain (2026-12-23), 2 MiniLM head (2026-12-23), 3 tf-idf head (this run, 2026-12-24; CAPS agreed, `caps-signoff.md`); a fourth needs new held-out data or explicit CAPS acceptance.**
