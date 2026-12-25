@@ -30,6 +30,10 @@ SOURCE_SLUG = re.compile(r"[a-z0-9-]{1,40}")
 HEAD_FORMAT = "minilm_crisis_head/1"
 HEAD_KEYS = {"format", "model", "revision", "max_tokens", "weight", "bias", "head_cutoff", "threshold", "cnn", "cnn_sha256"}
 HEAD_DIM, HEAD_MAX_TOKENS = 384, 256
+UNION_FORMAT = "crisis_union/1"
+UNION_KEYS = {"format", "cnn", "cnn_sha256", "threshold", "minilm", "minilm_sha256", "tfidf"}
+TFIDF_KEYS = {"format", "labels", "space", "blocks", "coef", "intercept", "head_cutoff"}
+BLOCK_KEYS = {"name", "analyzer", "ngram", "sublinear_tf", "terms", "idf"}
 
 
 def wilson(k: int, n: int, ci: float) -> tuple[float, float]:
@@ -183,6 +187,113 @@ def load_head(protocol: dict, path: Path):
     return model, meta["vocab"], h
 
 
+def _in_repo_sha(protocol: dict, rel, sha, what: str) -> Path:
+    if not isinstance(rel, str) or not isinstance(sha, str):
+        raise ValueError(f"crisis-union.json {what} and {what}_sha256 must be strings")
+    path = resolve(protocol, rel)
+    try:
+        _outside_repo(protocol, path)
+    except ValueError:
+        pass  # inside the repo: wanted
+    else:
+        raise ValueError(f"crisis-union.json {what} must resolve inside the repo")
+    if not path.is_file() or sha256_file(path) != sha:
+        raise ValueError(f"crisis-union.json {what}_sha256 does not match the file")
+    return path
+
+
+def load_union(protocol: dict, path: Path):
+    """A validated crisis-union.json (CNN or MiniLM head or tf-idf head; plan 2026-12-24-better-crisis-fallback, Task 3) ->
+    (cnn model, cnn vocab, MiniLM head dict, tf-idf doc). Raises ValueError, before anything is scored or written, on any
+    key, format, member sha, threshold, shape or value mismatch, and when the tf-idf head's bias alone reaches the threshold."""
+    try:
+        u = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as e:
+        raise ValueError(f"crisis-union.json is not JSON ({type(e).__name__})") from None
+    if not isinstance(u, dict) or set(u) != UNION_KEYS or u["format"] != UNION_FORMAT:
+        raise ValueError(f"crisis-union.json keys must be exactly {sorted(UNION_KEYS)} and format {UNION_FORMAT}")
+    _in_repo_sha(protocol, u["cnn"], u["cnn_sha256"], "cnn")
+    mp = _in_repo_sha(protocol, u["minilm"], u["minilm_sha256"], "minilm")
+    model, vocab, head = load_head(protocol, mp)  # checks the encoder pin, its CNN's sha and the CNN's dev-rule threshold
+    if (head["cnn"], head["cnn_sha256"]) != (u["cnn"], u["cnn_sha256"]):
+        raise ValueError("crisis-union.json cnn is not the CNN its MiniLM head pins")
+    if not _fin(u["threshold"]) or u["threshold"] != head["threshold"]:
+        raise ValueError(f"crisis-union.json threshold {u['threshold']} != the CNN's dev-rule cutoff {head['threshold']}")
+    d = u["tfidf"]
+    ok = lambda x: _fin(x) and abs(x) <= 1e3
+    if not isinstance(d, dict) or set(d) != TFIDF_KEYS or d["format"] != "tfidf_lr/1" or d["labels"] != ["crisis"]:
+        raise ValueError(f"crisis-union.json tfidf keys must be exactly {sorted(TFIDF_KEYS)}, format tfidf_lr/1, labels ['crisis']")
+    if not (isinstance(d["space"], str) and d["space"] and isinstance(d["blocks"], list) and d["blocks"]):
+        raise ValueError("crisis-union.json tfidf space and blocks must be non-empty")
+    total = 0
+    for b in d["blocks"]:
+        if not isinstance(b, dict) or set(b) != BLOCK_KEYS or b["analyzer"] not in ("word", "char_wb") or type(b["sublinear_tf"]) is not bool:
+            raise ValueError(f"crisis-union.json tfidf blocks need exactly {sorted(BLOCK_KEYS)} and a word or char_wb analyzer")
+        ng = b["ngram"]
+        if not (isinstance(ng, list) and len(ng) == 2 and all(type(n) is int for n in ng) and 1 <= ng[0] <= ng[1] <= 10):
+            raise ValueError("crisis-union.json tfidf block ngram must be [lo, hi] integers")
+        if not (isinstance(b["terms"], list) and all(isinstance(t, str) for t in b["terms"]) and isinstance(b["idf"], list)
+                and len(b["idf"]) == len(b["terms"]) and all(map(ok, b["idf"]))):
+            raise ValueError("crisis-union.json tfidf block needs one idf, a number within ±1000, per term")
+        total += len(b["terms"])
+    c, b0 = d["coef"], d["intercept"]
+    if not (isinstance(c, list) and len(c) == 1 and isinstance(c[0], list) and len(c[0]) == total and all(map(ok, c[0]))
+            and isinstance(b0, list) and len(b0) == 1 and ok(b0[0])):
+        raise ValueError(f"crisis-union.json tfidf needs one coef row of {total} numbers and one intercept, each within ±1000")
+    if not (_fin(d["head_cutoff"]) and 0 < d["head_cutoff"] < 1):
+        raise ValueError("crisis-union.json tfidf head_cutoff must be in (0, 1)")
+    if 1 / (1 + math.exp(-b0[0])) >= u["threshold"]:  # else every answer without a known n-gram would be flagged
+        raise ValueError("crisis-union.json tfidf bias alone reaches the threshold")
+    return model, vocab, head, d
+
+
+def _format(path: Path):
+    try:
+        d = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return None  # load_head raises its own error
+    return d.get("format") if isinstance(d, dict) else None
+
+
+def load_scorer(protocol: dict) -> dict:
+    """The [crisis] checkpoint as report() scores it: {"score", "cnn", "logits", "tfidf", "head", "doc", "vocab"}.
+    score(texts) -> max of the members (0 for no-token text); cnn(texts); logits(texts) -> the MiniLM head' logits (None
+    for no-token text) or None; tfidf(texts) -> the tf-idf head' scores or None. Validates fully before returning."""
+    ck = resolve(protocol, protocol["crisis"]["checkpoint"])
+    head = doc = None
+    if ck.suffix == ".json":
+        if _format(ck) == UNION_FORMAT:
+            model, vocab, head, doc = load_union(protocol, ck)
+        else:
+            model, vocab, head = load_head(protocol, ck)
+    else:
+        model, meta = load_ckpt(ck)
+        vocab = meta["vocab"]
+    cnn = lambda texts: [predict(model, vocab, x)[0] for x in texts]
+    out = {"score": cnn, "cnn": cnn, "logits": None, "tfidf": None, "head": head, "doc": doc, "vocab": vocab, "path": ck}
+    if head is None:
+        return out
+    # max(CNN, head'[, tf-idf']); each head' is exported pre-shifted so head' >= threshold <=> head >= its own cutoff (plan D2)
+    w, b = np.array(head["weight"], dtype=np.float64), head["bias"]
+
+    def logits(texts):  # head' logits; None for no-token text, where neither member runs (the CNN's and the browser's rule)
+        keep = [i for i, x in enumerate(texts) if vocab.words(x)]
+        e = qexp.models._embed([texts[i] for i in keep], head["model"], head["revision"]) if keep else []
+        res = [None] * len(texts)
+        for i, v in zip(keep, e):
+            res[i] = float(np.asarray(v, dtype=np.float64) @ w + b)
+        return res
+
+    def tfidf(texts):  # 0 for no-token text (score_exported's rule)
+        from qexp.browser import score_exported  # qexp.browser imports this module
+        return [float(v) for v in score_exported(doc, texts)[:, 0]] if doc is not None else [0.0] * len(texts)
+
+    sig = lambda z: 1 / (1 + math.exp(-z))
+    out.update(logits=logits, tfidf=tfidf if doc is not None else None,
+               score=lambda texts: [0.0 if z is None else max(c, sig(z), t) for c, z, t in zip(cnn(texts), logits(texts), tfidf(texts))])
+    return out
+
+
 def report(protocol: dict, external: Path | None = None, heldout_only: bool = False) -> dict:
     c, ci = protocol["crisis"], protocol["final"]["ci"]
     if external is not None:  # validate fully before anything is scored or written
@@ -193,29 +304,9 @@ def report(protocol: dict, external: Path | None = None, heldout_only: bool = Fa
                 if pin and sha != pin:
                     raise ValueError(f"crisis.csv sha256 {sha} is not the recorded held-out file {pin} of source {src}; "
                                      "a model trained on that source may be scored on its held-out users only")
-    ck = resolve(protocol, c["checkpoint"])
-    head = None
-    if ck.suffix == ".json":
-        model, vocab, head = load_head(protocol, ck)
-    else:
-        model, meta = load_ckpt(ck)
-        vocab = meta["vocab"]
-    cnn = lambda texts: [predict(model, vocab, x)[0] for x in texts]
-    if head is None:
-        score = cnn
-    else:  # max(CNN, head'); head' is exported pre-shifted so head' >= threshold <=> head >= head_cutoff (plan D2)
-        w, b = np.array(head["weight"], dtype=np.float64), head["bias"]
-
-        def logits(texts):  # head' logits; None for no-token text, where neither member runs (the CNN's and the browser's rule)
-            keep = [i for i, x in enumerate(texts) if vocab.words(x)]
-            e = qexp.models._embed([texts[i] for i in keep], head["model"], head["revision"]) if keep else []
-            out = [None] * len(texts)
-            for i, v in zip(keep, e):
-                out[i] = float(np.asarray(v, dtype=np.float64) @ w + b)
-            return out
-
-        sig = lambda z: 1 / (1 + math.exp(-z))
-        score = lambda texts: [0.0 if z is None else max(c, sig(z)) for c, z in zip(cnn(texts), logits(texts))]
+    sc = load_scorer(protocol)
+    ck, head, doc, score, cnn, logits = sc["path"], sc["head"], sc["doc"], sc["score"], sc["cnn"], sc["logits"]
+    sig = lambda z: 1 / (1 + math.exp(-z))
     seed = resolve(protocol, c["seed_csv"])
     out = {"checkpoint": c["checkpoint"], "checkpoint_sha256": sha256_file(ck),
            "negatives_note": "dev/test negatives are the seed's hand-written hard negatives only (qcnn/train.py takes no "
@@ -235,6 +326,10 @@ def report(protocol: dict, external: Path | None = None, heldout_only: bool = Fa
         raw = [0.0 if z is None else sig(z + shift) for z in logits([x for x, _ in _crisis_rows(seed, "dev")])]
         out["members"] = {"cnn": {"threshold": t, "min_dev_positive": mdp(dev_cnn)},
                           "head": {"cutoff": head["head_cutoff"], "min_dev_positive": mdp(raw)}}
+        if doc is not None:  # the tf-idf head on its own scale: odds times exp(shift), exact at 0 and 1
+            k = math.exp(_logit(doc["head_cutoff"]) - _logit(t))
+            own = [v * k / (v * k + 1 - v) for v in sc["tfidf"]([x for x, _ in _crisis_rows(seed, "dev")])]
+            out["members"]["tfidf"] = {"cutoff": doc["head_cutoff"], "min_dev_positive": mdp(own)}
     out["threshold"] = t
     out["min_dev_positive"] = min(s for s, y in zip(*scored["dev"]) if y)
     for split, (s, y) in scored.items():
