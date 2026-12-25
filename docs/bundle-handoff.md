@@ -1,6 +1,6 @@
 # Model bundle and weights: how teammates get them
 
-The model files are not in git (they are large build outputs and checkpoints). They are shared in the team's **U-M Dropbox** folder (sign in with your umich.edu account), one subfolder per freeze tag (for example `exp-freeze-10/`). Ask the model owner to share the folder with your umich.edu address. The folder is shared with named teammates only, never by an "anyone with the link" link, because the weights are deliberately kept out of the public repo.
+The model files are not in git (they are large build outputs and checkpoints). They are shared in the team's **U-M Dropbox** folder `michigan-wellness-model-weights` (sign in with your umich.edu account), one subfolder per freeze tag (for example `exp-freeze-10/`). Ask the model owner to share the folder with your umich.edu address. The folder is shared with named teammates only, never by an "anyone with the link" link, because the weights are deliberately kept out of the public repo.
 
 Each subfolder holds three files:
 
