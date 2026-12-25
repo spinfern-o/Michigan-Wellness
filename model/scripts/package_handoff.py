@@ -4,7 +4,8 @@
 
 Writes <out>/<freeze tag>/ (outside the repo) holding:
   model-bundle-<tag>.zip     the served files of web/public (never the three test files), each matching quiz-effect.json
-  model-weights-<tag>.tar.gz checkpoints/crisis.pt, the CAPS-signed crisis head, and cand-t75's two .joblib members
+  model-weights-<tag>.tar.gz checkpoints/crisis.pt, the CAPS-signed crisis checkpoint (a head, or a union plus every file it
+                             pins, each checked against its pinned sha), and cand-t75's two .joblib members
   SHA256SUMS                 every archive and every file inside them
 Refuses unless the committed gate is ready, the head is the one CAPS signed, and the protocol is frozen.
 No dataset file is ever packaged.
@@ -25,7 +26,7 @@ from qexp.protocol import check_frozen, load_protocol, resolve  # noqa: E402
 
 TEST_FILES = {"parity.json", "analyzer.json", "encoder-cases.json"}  # parity fixtures: never deployed
 WEIGHTS = ["checkpoints/crisis.pt", "experiments/frozen/cand-t75/member0/model.joblib",
-           "experiments/frozen/cand-t75/member1/head.joblib"]  # plus [crisis] checkpoint (the signed head)
+           "experiments/frozen/cand-t75/member1/head.joblib"]  # plus [crisis] checkpoint (signed) and a union's pinned members
 
 
 def _sha(b: bytes) -> str:
@@ -57,6 +58,23 @@ def check_ready(protocol: dict) -> tuple[dict, dict]:
     return gate, bundle_sha
 
 
+def union_members(protocol: dict, ck_bytes: bytes) -> dict[str, bytes]:
+    """A crisis_union/1 checkpoint's pinned files (cnn, minilm), each matching its pinned sha; {} for any other checkpoint."""
+    try:
+        u = json.loads(ck_bytes)
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return {}
+    if not isinstance(u, dict) or u.get("format") != "crisis_union/1":
+        return {}
+    out = {}
+    for k in ("cnn", "minilm"):
+        b = resolve(protocol, u[k]).read_bytes()
+        if _sha(b) != u[f"{k}_sha256"]:
+            raise SystemExit(f"{u[k]} does not match the sha256 the signed union pins")
+        out[u[k]] = b
+    return out
+
+
 def package(protocol: dict, out: Path) -> Path:
     check_frozen(protocol)
     _, bundle_sha = check_ready(protocol)
@@ -65,6 +83,7 @@ def package(protocol: dict, out: Path) -> Path:
     lines = resolve(protocol, protocol["production"]["crisis"]["signoff"]).read_text().splitlines()
     if f"signoff: crisis-model {_sha(head_b)}" not in lines:
         raise SystemExit(f"{head} is not the crisis model CAPS signed in caps-signoff.md")
+    members = union_members(protocol, head_b)
     files = served(bundle_sha, resolve(protocol, protocol["browser"]["bundle_dir"]))  # every check runs before anything is written
     tag = protocol["freeze"]["tag"]
     d = _outside_repo(protocol, out) / tag
@@ -75,7 +94,7 @@ def package(protocol: dict, out: Path) -> Path:
         for name, b in files.items():
             z.writestr(zipfile.ZipInfo(f"model/{name}", date_time=(2026, 1, 1, 0, 0, 0)), b)  # fixed time: same bytes in, same zip out
             sums.append((_sha(b), f"bundle/model/{name}"))
-    weights = {p: resolve(protocol, p).read_bytes() for p in WEIGHTS} | {head: head_b}
+    weights = {p: resolve(protocol, p).read_bytes() for p in WEIGHTS} | members | {head: head_b}
     tbuf = io.BytesIO()
     with tarfile.open(fileobj=tbuf, mode="w:gz") as t:
         for p, b in sorted(weights.items()):
