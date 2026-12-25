@@ -303,7 +303,7 @@ def test_head_bundle_files_and_meta(head_fixture_dir):
     import json
     import onnx
     d = head_fixture_dir
-    assert {p.name for p in d.iterdir()} == ENCODER_FILES
+    assert {p.name for p in d.iterdir()} == ENCODER_FILES | {"crisis-tfidf.json"}
     meta = json.loads((d / "meta.json").read_text())
     assert meta["emotion"] == {"type": "tfidf_encoder", "file": "emotion-tfidf.json", "encoder": "emotion-encoder.onnx",
                                "vocab": "encoder-vocab.json", "weights": [0.5, 0.5], "maxTokens": 256, "crisisHead": True}
@@ -376,12 +376,21 @@ def test_head_bundle_has_no_paths_users_or_text(head_fixture_dir):
     assert set(_onnx_meta(head_fixture_dir / "emotion-encoder.onnx")) == {"crisis"}
 
 
+def _served_dir():
+    """web/public, or the bundle QCNN_BUNDLE_DIR names (as the vitest suites take it; e.g. a candidate bundle)."""
+    import os
+    from qexp.browser import HERE
+    return Path(os.environ["QCNN_BUNDLE_DIR"]).resolve() if os.environ.get("QCNN_BUNDLE_DIR") else HERE / "web" / "public"
+
+
 def test_served_bundle_has_no_paths_users_or_text():
     import json
     from qexp.browser import HERE
-    d = HERE / "web" / "public"
+    d = _served_dir()
     if not (d / "meta.json").exists():
         pytest.skip("no served bundle in web/public")
+    meta = json.loads((d / "meta.json").read_text())
+    assert (d / "crisis-tfidf.json").exists() == (meta.get("crisisTfidf") is True)  # the scan below covers it when served
     shown = {r["text"] for r in json.loads((d / "parity.json").read_text())}
     seeds = [HERE / "data" / "crisis_seed.csv", *sorted((HERE / "data" / "augment").glob("crisis_*.csv"))]
     _assert_clean_bundle(d, seeds, shown, json.loads((d / "meta.json").read_text())["emotion"]["encoder"])
@@ -411,3 +420,80 @@ def test_write_bundle_head_needs_encoder(tfidf_model, tmp_path, fixture_protocol
         write_bundle(tfidf_model, tmp_path / "b", FIXTURE_CNN / "crisis.onnx", 0.53, "t", fixture_protocol, PARITY_TEXTS,
                      crisis_head={"weight": [0.0] * 8, "bias": 0.0, "threshold": 0.53})
     assert not (tmp_path / "b").exists()
+
+
+# --- tf-idf crisis head (plan 2026-12-24-better-crisis-fallback, Task 6): crisis-tfidf.json, paired to crisis.onnx ---
+def _tiny_crisis_tfidf(threshold, bias=-4.0):
+    terms = ["kill", "myself", "die"]
+    return {"doc": {"format": "tfidf_lr/1", "labels": ["crisis"], "space": " ",
+                    "blocks": [{"name": "word", "analyzer": "word", "ngram": [1, 1], "sublinear_tf": True, "terms": terms, "idf": [1.0, 1.0, 1.0]}],
+                    "coef": [[6.0, 6.0, 6.0]], "intercept": [bias], "head_cutoff": 0.3}, "threshold": threshold}
+
+
+def test_tfidf_crisis_bundle_files_and_meta(head_fixture_dir):
+    import hashlib
+    import json
+    from qcnn.tokenize import tokenize
+    from qexp.browser import score_exported
+    d = head_fixture_dir
+    meta = json.loads((d / "meta.json").read_text())
+    assert meta["crisisTfidf"] is True
+    doc = json.loads((d / "crisis-tfidf.json").read_text())
+    assert set(doc) == {"format", "labels", "space", "blocks", "coef", "intercept", "pair"} and doc["labels"] == ["crisis"]
+    assert doc["pair"] == {"threshold": meta["crisisThreshold"], "crisisOnnxSha256": hashlib.sha256((d / "crisis.onnx").read_bytes()).hexdigest()}
+    assert 1 / (1 + np.exp(-doc["intercept"][0])) < meta["crisisThreshold"]
+    rows = json.loads((d / "parity.json").read_text())
+    tf = score_exported(doc, [r["text"] for r in rows])[:, 0]
+    tol = meta["parityTolerance"]
+    for r, t in zip(rows, tf):
+        early = max(r["crisisCnn"], float(t)) if tokenize(r["text"]) else r["crisisCnn"]
+        assert r["crisisEarly"] == pytest.approx(early, abs=1e-12) and r["crisis"] >= r["crisisEarly"] >= r["crisisCnn"]
+    assert any(r["crisisEarly"] - r["crisisCnn"] > 10 * tol for r in rows)  # the tf-idf head decides some parity text
+
+
+def test_tfidf_crisis_refuses_threshold_mismatch_and_bias_only_flag(tfidf_model, tmp_path, fixture_protocol):
+    import math
+    from qexp.browser import FIXTURE_CNN, write_bundle
+    for bad in (_tiny_crisis_tfidf(0.45), _tiny_crisis_tfidf(0.5, bias=math.log(0.6 / 0.4))):
+        with pytest.raises(ValueError, match="crisis tf-idf"):
+            write_bundle(tfidf_model, tmp_path / "b", FIXTURE_CNN / "crisis.onnx", 0.5, "t", fixture_protocol, PARITY_TEXTS, crisis_tfidf=bad)
+        assert not (tmp_path / "b").exists()
+    hashes = write_bundle(tfidf_model, tmp_path / "b", FIXTURE_CNN / "crisis.onnx", 0.5, "t", fixture_protocol, PARITY_TEXTS,
+                          crisis_tfidf=_tiny_crisis_tfidf(0.5))
+    assert set(hashes) == BUNDLE_FILES | {"crisis-tfidf.json"}  # no encoder needed: the tf-idf head loads on its own
+
+
+def test_bundle_without_union_removes_stale_crisis_tfidf(tfidf_model, tmp_path, fixture_protocol):
+    import json
+    from qexp.browser import FIXTURE_CNN, write_bundle
+    out = tmp_path / "b"
+    out.mkdir()
+    (out / "crisis-tfidf.json").write_bytes(b"stale")
+    hashes = write_bundle(tfidf_model, out, FIXTURE_CNN / "crisis.onnx", 0.5, "t", fixture_protocol, PARITY_TEXTS)
+    assert not (out / "crisis-tfidf.json").exists() and set(hashes) == BUNDLE_FILES
+    assert "crisisTfidf" not in json.loads((out / "meta.json").read_text())
+    assert all("crisisEarly" not in r for r in json.loads((out / "parity.json").read_text()))
+
+
+def test_crisis_tfidf_vocab_has_no_reddit_only_terms():
+    """Every served term occurs among the matching analyzer's n-grams of the non-Reddit crisis training text (seed train,
+    augment crisis_*.csv, GoEmotions train.tsv: a superset of crisis_tfidf_head.py's fit text). Needs no Reddit data."""
+    import csv
+    import json
+    from qexp.browser import HERE, _char_wb_ngrams, _word_ngrams
+    d = _served_dir()
+    gtsv = HERE / ".cache" / "train.tsv"
+    if not (d / "crisis-tfidf.json").exists() or not gtsv.exists():
+        pytest.skip("no served crisis-tfidf.json or no GoEmotions train.tsv")
+    doc = json.loads((d / "crisis-tfidf.json").read_text())
+    texts = []
+    for f in [HERE / "data" / "crisis_seed.csv", *sorted((HERE / "data" / "augment").glob("crisis_*.csv"))]:
+        with open(f, newline="", encoding="utf-8") as fh:
+            texts += [r["text"] for r in csv.DictReader(fh) if r.get("split", "train") == "train"]
+    texts += [line.split("\t")[0] for line in gtsv.read_text(encoding="utf-8").splitlines()]
+    for b in doc["blocks"]:
+        seen = set()
+        for t in texts:
+            seen.update(_word_ngrams(t, b["ngram"]) if b["analyzer"] == "word" else _char_wb_ngrams(t, b["ngram"], doc["space"]))
+        missing = sum(t not in seen for t in b["terms"])
+        assert missing == 0, f"block {b['name']}: {missing} served terms not in the non-Reddit training text"  # counts only

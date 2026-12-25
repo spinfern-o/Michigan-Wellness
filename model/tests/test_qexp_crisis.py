@@ -382,3 +382,145 @@ def test_head_checkpoint_rejects_crafted(head_protocol, tmp_path_factory, case):
     with pytest.raises(ValueError):
         report(p2)
     assert not rp.exists()
+
+
+# --- crisis_union/1: CNN or MiniLM head or tf-idf head, members pinned by sha (plan 2026-12-24-better-crisis-fallback, Task 3) ---
+def _sig(z):
+    return 1 / (1 + math.exp(-z))
+
+
+def _tfdoc(**over):
+    d = {"format": "tfidf_lr/1", "labels": ["crisis"], "space": " \t\n",
+         "blocks": [{"name": "word", "analyzer": "word", "ngram": [1, 1], "sublinear_tf": True, "terms": ["pos", "calm", "alpha"], "idf": [1.0, 1.5, 2.0]},
+                    {"name": "char", "analyzer": "char_wb", "ngram": [2, 2], "sublinear_tf": True, "terms": [" p", "po", "ca"], "idf": [1.1, 1.2, 1.3]}],
+         "coef": [[1.0, -2.0, 9.0, 0.5, 0.5, -0.5]], "intercept": [_logit(0.01)], "head_cutoff": 0.3}
+    d.update(over)
+    return d
+
+
+def _union(p, tf=None, head_over=None, **over):
+    """Writes the signed-member stand-in (a MiniLM head JSON) and returns a union dict pinning it and the CNN."""
+    from qexp.protocol import sha256_file
+    t = _cnn_report(p)["threshold"]
+    hp = resolve(p, "checkpoints/head/crisis-head.json")
+    hp.parent.mkdir(parents=True, exist_ok=True)
+    hp.write_text(json.dumps(_head(p, **{"threshold": t, "bias": _logit(0.2), **(head_over or {})})))
+    cnn = p["crisis"]["checkpoint"]
+    u = {"format": "crisis_union/1", "cnn": cnn, "cnn_sha256": sha256_file(resolve(p, cnn)), "threshold": t,
+         "minilm": "checkpoints/head/crisis-head.json", "minilm_sha256": sha256_file(hp), "tfidf": tf or _tfdoc()}
+    u.update(over)
+    return u
+
+
+def _with_union(p, u, raw=None):
+    path = resolve(p, "checkpoints/union/crisis-union.json")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(raw if raw is not None else json.dumps(u))
+    return {**p, "crisis": {**p["crisis"], "checkpoint": "checkpoints/union/crisis-union.json"}}
+
+
+def _tf_set(path, value):
+    def f(u):
+        x = u["tfidf"]
+        for k in path[:-1]:
+            x = x[k]
+        x[path[-1]] = value
+    return f
+
+
+UNION_BAD = {
+    "missing_key": lambda u: u.pop("minilm_sha256"),
+    "extra_key": lambda u: u.update(note="x"),
+    "format": lambda u: u.update(format="crisis_union/2"),
+    "cnn_sha": lambda u: u.update(cnn_sha256=("1" if u["cnn_sha256"][0] != "1" else "2") + u["cnn_sha256"][1:]),
+    "cnn_not_the_heads": lambda u: u.update(cnn="checkpoints/other.pt"),
+    "minilm_sha": lambda u: u.update(minilm_sha256=("1" if u["minilm_sha256"][0] != "1" else "2") + u["minilm_sha256"][1:]),
+    "minilm_threshold_045": None,  # the head file itself fails load_head (threshold not the CNN's dev rule)
+    "threshold_045": lambda u: u.update(threshold=0.45),
+    "tfidf_extra_key": _tf_set(["x"], 1),
+    "tfidf_missing_key": lambda u: u["tfidf"].pop("head_cutoff"),
+    "tfidf_format": _tf_set(["format"], "tfidf_lr/2"),
+    "tfidf_two_labels": _tf_set(["labels"], ["crisis", "x"]),
+    "coef_short": lambda u: u["tfidf"]["coef"][0].pop(),
+    "coef_two_rows": lambda u: u["tfidf"].update(coef=u["tfidf"]["coef"] * 2),
+    "idf_short": lambda u: u["tfidf"]["blocks"][0]["idf"].pop(),
+    "nan_coef": lambda u: u["tfidf"]["coef"][0].__setitem__(0, float("nan")),
+    "huge_idf": lambda u: u["tfidf"]["blocks"][1]["idf"].__setitem__(0, 1e4),
+    "string_idf": lambda u: u["tfidf"]["blocks"][1]["idf"].__setitem__(0, "1"),
+    "analyzer_char": lambda u: u["tfidf"]["blocks"][1].update(analyzer="char"),
+    "bias_only_flags": _tf_set(["intercept"], [_logit(0.99)]),
+    "head_cutoff_1": _tf_set(["head_cutoff"], 1),
+    "not_json": None,
+}
+
+
+@pytest.mark.parametrize("case", sorted(UNION_BAD))
+def test_union_refuses(head_protocol, case):
+    p = head_protocol
+    t = _cnn_report(p)["threshold"]
+    assert t != 0.45
+    u = _union(p, head_over={"threshold": 0.45} if case == "minilm_threshold_045" else None)
+    if case == "minilm_threshold_045":
+        from qexp.protocol import sha256_file
+        u["minilm_sha256"] = sha256_file(resolve(p, u["minilm"]))
+    elif case == "cnn_not_the_heads":
+        shutil.copy(resolve(p, p["crisis"]["checkpoint"]), resolve(p, "checkpoints/other.pt"))  # same sha, other path
+        UNION_BAD[case](u)
+    elif UNION_BAD[case]:
+        UNION_BAD[case](u)
+    p2 = _with_union(p, u, "{not json" if case == "not_json" else None)
+    rp = resolve(p, p["final_dir"]) / "crisis-report.json"
+    rp.unlink()
+    with pytest.raises(ValueError):
+        report(p2)
+    assert not rp.exists()
+
+
+TEXTS = ["pos 1", "calm 2", "alpha", "calm alpha", "pos pos calm", "zz qq"]
+
+
+def test_union_scores_max_of_three(head_protocol):
+    from qcnn.export import predict
+    from qcnn.model import load_ckpt
+    from qexp.browser import score_exported
+    from qexp.crisis import load_scorer
+    p = head_protocol
+    u = _union(p)
+    s = load_scorer(_with_union(p, u))
+    model, meta = load_ckpt(resolve(p, p["crisis"]["checkpoint"]))
+    h = json.loads(resolve(p, u["minilm"]).read_text())
+    e = _hash_embed(TEXTS, None, None)
+    tf = score_exported(u["tfidf"], TEXTS)[:, 0]
+    want = [max(predict(model, meta["vocab"], x)[0], _sig(float(np.asarray(v, dtype=np.float64) @ np.array(h["weight"]) + h["bias"])), float(t))
+            for x, v, t in zip(TEXTS, e, tf)]
+    assert s["score"](TEXTS) == pytest.approx(want, abs=1e-12)
+    assert max(tf) > max(max(predict(model, meta["vocab"], x)[0], 0.2) for x in TEXTS)  # the tf-idf member decides at least one text
+    r = report(_with_union(p, u))
+    assert set(r["members"]) == {"cnn", "head", "tfidf"} and r["members"]["tfidf"]["cutoff"] == 0.3
+    t = r["threshold"]
+    dev = [f"pos {i}" for i in range(20)]
+    tfd = score_exported(u["tfidf"], dev)[:, 0]
+    raw = [v * math.exp(_logit(0.3) - _logit(t)) / (v * math.exp(_logit(0.3) - _logit(t)) + 1 - v) for v in tfd]  # own scale
+    assert r["members"]["tfidf"]["min_dev_positive"] == pytest.approx(min(raw))
+
+
+def test_union_no_token_text_scores_zero(head_protocol):
+    from qexp.crisis import load_scorer
+    p = head_protocol
+    hi = _tfdoc(intercept=[_logit(0.4) if _cnn_report(p)["threshold"] > 0.4 else _logit(0.01)])
+    s = load_scorer(_with_union(p, _union(p, tf=hi)))
+    assert s["score"](["💀", "", "   "]) == [0.0, 0.0, 0.0]
+    r = report(_with_union(p, _union(p)))
+    assert r["dev"]["n_neg"] == 6 and r["dev"]["fpr"] < 1  # the no-token dev row stays 0
+
+
+def test_head_reports_unchanged(head_protocol):
+    p = head_protocol
+    t = _cnn_report(p)["threshold"]
+    p2 = _with_head(p, _head(p, bias=_logit(0.6), threshold=t))
+    path = resolve(p, p["final_dir"]) / "crisis-report.json"
+    report(p2)
+    before = path.read_bytes()
+    report(p2)
+    assert path.read_bytes() == before
+    assert "tfidf" not in json.loads(before)["members"]

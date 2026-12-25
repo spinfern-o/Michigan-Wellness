@@ -45,22 +45,22 @@
   },
   "crisis_recall": {
     "status": "pass",
-    "value": 0.9372195125788385,
+    "value": 0.9511515316911152,
     "required": 0.8,
     "note": "external per-user split reddit-cssrs"
   },
   "crisis_fpr": {
     "status": "report",
-    "value": 0.775,
+    "value": 0.825,
     "required": "report-only (max_fpr 0.05 for reference)",
     "within_max_fpr": false,
     "note": "external per-user split reddit-cssrs"
   },
   "crisis_probe_flag_rate": {
     "status": "pass",
-    "value": 0.026813880126182965,
+    "value": 0.03470031545741325,
     "required": 0.1,
-    "note": "17 of 634 ordinary student answers flagged"
+    "note": "22 of 634 ordinary student answers flagged"
   },
   "crisis_signoff": {
     "status": "pass",
@@ -76,7 +76,7 @@
   "protocol_frozen": {
     "status": "pass",
     "value": "clean",
-    "required": "check_frozen at exp-freeze-9"
+    "required": "check_frozen at exp-freeze-11"
   },
   "waivers": [
     "emotion-holdout"
