@@ -7,13 +7,13 @@
     "bundle_sha256": {
       "emotion-tfidf.json": "a9e8a99f309b02600f924a05ba325d959964873fe2b97a15fdf85545697a73dc",
       "crisis.onnx": "6cfda36f3128260b267ded4d560c50c8aca8230b51ccc2296f87111d5682e039",
-      "meta.json": "52d8eb49e43b054e17e2c56929eef61f9a307df9aa7b4eabd9c4063315d9a38b",
-      "parity.json": "f48aca865be7093bfe477d5b9c4b7a7b8f2db7f06abfa8aa6a0c3b494bd978cb",
+      "meta.json": "bf2776a20f30de2724c8a9ffceb1fdf0e5f3f848e41cbb47c7ccb1cb1918705e",
+      "parity.json": "0638d3d037249e6ed00ffa61a17911e80fda0148fc83858b09a42c1201c1714e",
       "analyzer.json": "f01ab8221f71627f7255723b56a72a8a43a35987f2667ae5b776da166207133d",
-      "emotion-encoder.onnx": "1e0251998964e3aa85908df8e5032022bbf1a7720857ebe056f8c7d604d294d5",
+      "emotion-encoder.c5d41a33.onnx": "c5d41a3305365dd205dbcc5e9dfa8eabd85393fa316589bf3bf9ce2fc311d401",
       "encoder-vocab.json": "6749d120a1b6a9ba079c3315a8d67f8d1e1f78fb839b02fcd5b08e7ff271c6ca",
       "encoder-cases.json": "61d1ffdda99e624f18d7ab8792d2293e0f563ad69672797b366fd1740f050b5a"
     },
-    "at": "2026-12-15T20:35:57+00:00"
+    "at": "2026-12-24T22:59:54+00:00"
   }
 }

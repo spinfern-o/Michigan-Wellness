@@ -1,0 +1,28 @@
+{
+  "labels": [
+    "anger",
+    "disgust",
+    "fear",
+    "joy",
+    "sadness",
+    "surprise",
+    "neutral"
+  ],
+  "maxLen": 64,
+  "crisisThreshold": 0.53,
+  "version": "fixture-encoder-head",
+  "opset": 18,
+  "emotion": {
+    "type": "tfidf_encoder",
+    "file": "emotion-tfidf.json",
+    "encoder": "emotion-encoder.onnx",
+    "vocab": "encoder-vocab.json",
+    "weights": [
+      0.5,
+      0.5
+    ],
+    "maxTokens": 256,
+    "crisisHead": true
+  },
+  "parityTolerance": 0.0001
+}

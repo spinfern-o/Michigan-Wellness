@@ -53,14 +53,14 @@ def save_ckpt(model: TextCNN, path, labels, vocab_path, vocab: Vocab | None = No
     if vp.is_absolute() and vp.is_relative_to(ROOT):
         vp = vp.relative_to(ROOT)  # no user home paths inside checkpoints
     torch.save({"state_dict": model.state_dict(), "config": cfg, "labels": list(labels), "vocab_path": str(vp),
-                "vocab": vocab.tokens}, path)
+                "vocab": vocab.tokens, **({"emoji": vocab.emoji} if vocab.emoji else {})}, path)
 
 
 def load_ckpt(path, vocab_path=None):
     """-> (model, ck) with ck["vocab"] a Vocab. An embedded vocab always wins over vocab_path."""
     ck = torch.load(path, weights_only=False)
     if "vocab" in ck:
-        ck["vocab"] = Vocab(ck["vocab"])
+        ck["vocab"] = Vocab(ck["vocab"], ck.get("emoji"))
     else:
         # legacy: checkpoints saved before 2026-12-15 (shipped crisis.pt, emotion*.pt, frozen 'shipped'); their bytes are pinned, so size-check only
         vp = Path(vocab_path or ck["vocab_path"])

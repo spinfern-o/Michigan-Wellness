@@ -49,3 +49,11 @@ def test_emotion_seed_unknown_label_raises(tmp_path):
     p.write_text("text,labels,split\nhello there,joyy,train\n")
     with pytest.raises(ValueError, match="joyy"):
         load_emotion_seed(p, "train")
+
+
+def test_load_crisis_refuses_external_test_file(tmp_path):
+    import pytest
+    ext = tmp_path / "crisis.csv"
+    ext.write_text("text,label,group,source\nsynthetic post,1,g1,a\n")
+    with pytest.raises(ValueError, match="test-only"):
+        load_crisis(FIX_SEED, FIX, "train", 3, cssrs=ext)

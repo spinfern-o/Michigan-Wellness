@@ -77,3 +77,16 @@ def test_save_ckpt_takes_a_vocab_without_reading_the_file(tmp_path):
     assert load_ckpt(tmp_path / "c.pt")[1]["vocab"].tokens == VOCAB.tokens
     with pytest.raises(ValueError, match="vocab"):
         save_ckpt(TextCNN(6, 1), tmp_path / "c.pt", ["crisis"], tmp_path / "missing.json", VOCAB)
+
+
+def test_ckpt_round_trips_emoji(tmp_path):
+    v = Vocab(["<pad>", "<unk>", "skull", "gun", "x"], {"💀": "skull", "🔫": "gun"})
+    save_ckpt(TextCNN(5, 1), tmp_path / "c.pt", ["crisis"], tmp_path / "missing.json", v)
+    assert torch.load(tmp_path / "c.pt", weights_only=False)["emoji"] == v.emoji
+    assert load_ckpt(tmp_path / "c.pt")[1]["vocab"].emoji == v.emoji
+
+
+def test_legacy_ckpt_has_no_emoji(tmp_path):
+    save_ckpt(TextCNN(5, 1), tmp_path / "c.pt", ["crisis"], tmp_path / "missing.json", VOCAB)
+    assert "emoji" not in torch.load(tmp_path / "c.pt", weights_only=False)
+    assert load_ckpt(tmp_path / "c.pt")[1]["vocab"].emoji == {}

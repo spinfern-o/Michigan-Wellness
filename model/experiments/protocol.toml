@@ -120,10 +120,15 @@ min_support_per_label = 30
 agreement_floor = 0.75          # below this, macro_f1 gate = agreement - agreement_margin
 agreement_margin = 0.05
 compare_to = "shipped"          # frozen name of the CNN that ships today (t02)
+per_label_precision = 0.85     # CAPS 2026-12-22: every label's precision point estimate, real-student holdout only
+per_label_precision_target = 0.90   # CAPS target, reported as info
+per_label_precision_stretch = 0.95  # CAPS stretch, reported as info
 [production.crisis]
-recall_ci_lower = 0.95
-max_fpr = 0.05
+recall_ci_lower = 0.80  # CAPS 2026-12-22: C-SSRS psychiatrists agree pairwise about 0.79, so the bar sits at the label-agreement ceiling; Wilson lower bound per user, accepted external split
+max_fpr = 0.05          # report-only (CAPS 2026-12-22 accepts crisis false alarms on Reddit supportive users): crisis_fpr never blocks ready
+max_probe_flag_rate = 0.10  # gating (CAPS 2026-12-22): share of ordinary student answers flagged at the report threshold (crisis-report.json probe)
 signoff = "experiments/final/caps-signoff.md"
+accepted_external = ["reddit-cssrs"]  # sources CAPS accepted in caps-signoff.md (accept: <slug>); owner edits + tag bump
 [production.ship]
 parity_tolerance = 1e-4
 
@@ -139,11 +144,17 @@ top_ngrams = 20
 top_ngram_n = 3
 
 [crisis]
-checkpoint = "checkpoints/crisis.pt"
+checkpoint = "checkpoints/crisis_minilm/s13/crisis-head.json"  # MiniLM head OR-ed with checkpoints/crisis.pt (pinned inside the JSON); CAPS-signed 2026-12-24 (caps-signoff.md)
 seed_csv = "data/crisis_seed.csv"
 
+[crisis.external.reddit-cssrs]   # Gaur et al. 2019, zenodo.org/records/2667859, CC BY 4.0; CAPS approved training on the training-user split (scripts/crisis_retrain.py); held-out users test-only
+md5 = "be0addddd2bb64129d866ac41b625d04"
+heldout_sha256 = "57809eebe59fccf527128f8a7833cb70244984f197e5244234c76973be89f2f9"  # held-out users' crisis.csv: python -m qexp.crisis --external scores this source on this file only (training users would inflate recall)
+columns = ["User", "Post", "Label"]   # exact header, in order
+labels = { Supportive = "0", Ideation = "1", Behavior = "1", Attempt = "1", Indicator = "exclude" }  # ratified by CAPS 2026-12-22 (caps-signoff.md)
+
 [freeze]
-tag = "exp-freeze-4"  # exp-freeze-2: t44 browser port; exp-freeze-3: t75 port, vocab-in-model, crisis-slang candidate, append-only augment; exp-freeze-4: crisis-first loading
+tag = "exp-freeze-9"  # exp-freeze-2: t44 browser port; exp-freeze-3: t75 port, vocab-in-model, crisis-slang candidate, append-only augment; exp-freeze-4: crisis-first loading; exp-freeze-5: crisis-first scoring, C-SSRS external test, CAPS gate decisions; exp-freeze-6: CAPS crisis retrain candidate, emoji map; exp-freeze-7: MiniLM crisis head candidate (CNN or head); exp-freeze-8: CAPS-signed MiniLM crisis head promoted, held-out pin, content-hashed encoder; exp-freeze-9: CAPS emotion-holdout waiver in the gate
 frozen = ["experiments/protocol.toml", "experiments/AGENT.md", "experiments/loop-settings.json", "qexp", "qcnn",
           "data/umich_emotion_seed.csv", "data/umich_emotion_dev.csv", "data/umich_emotion_eval.csv",
           "data/MANIFEST.json", "data/groups.csv", "experiments/runs/baseline"]

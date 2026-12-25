@@ -1,6 +1,9 @@
 """Phase 5: freeze a candidate, confirm it on the benchmark (capped), and evaluate it once."""
 import argparse
+import csv
 import json
+import math
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -9,11 +12,18 @@ import numpy as np
 from qcnn.data import LABELS
 from qexp.data import _csv_rows, check_data_unchanged, load_pool
 from qexp.audit import row_id
+from qexp.crisis import wilson
 from qexp.holdout import load_holdout
 from qexp.metrics import bootstrap, score
 from qexp.models import build, load_model
-from qexp.protocol import load_protocol, provenance, resolve, sha256_file
+from qexp.protocol import check_frozen, load_protocol, provenance, resolve, sha256_file
 from qexp.trials import gates, read_metrics, resolved
+
+SIGNOFF_LINE = re.compile(r"(#.*|accept: [a-z0-9-]+|waive: [a-z0-9-]+|signoff: crisis-model [0-9a-f]{64})?")
+# CAPS may waive checks whose evidence does not exist yet (a whole `waive: <slug>` line in caps-signoff.md). A waiver only
+# turns `blocked` into `waived`: a check that has evidence and fails stays failed, and crisis checks are never waivable.
+WAIVERS = {"emotion-holdout": ("emotion_macro_f1", "emotion_ci_lower", "emotion_per_label", "emotion_support",
+                               "emotion_per_label_precision", "emotion_vs_shipped", "ranking_non_inferior")}
 
 PREPROCESSING = {"normalize": "qcnn.tokenize.normalize (NFKC, curly apostrophes -> ', lowercase)",
                  "tokenize": "qcnn.tokenize.tokenize ([a-z0-9']+)", "no_token_rule": "no tokens -> all-zero scores",
@@ -166,7 +176,64 @@ def _read(path: Path) -> dict | None:
     return json.loads(path.read_text()) if path.exists() else None
 
 
+def _prob(v):
+    """v if it is a finite, non-bool number in [0, 1], else None: crafted report values (5.0, true, "0.9", NaN) never pass."""
+    return _num(v, 0, 1)
+
+
+def _count(v):
+    return v if isinstance(v, int) and not isinstance(v, bool) and v >= 0 else None
+
+
+def _num(v, lo: float, hi: float):
+    """v if it is a finite, non-bool number in [lo, hi], else None (for signed values such as a paired macro-F1 delta)."""
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or (isinstance(v, int) and abs(v) > 2**53):  # huge ints overflow isfinite
+        return None
+    return v if math.isfinite(v) and lo <= v <= hi else None
+
+
+def _dig(obj, *keys):
+    """obj[k1][k2]... or None, never raising on a missing key, a wrong type or a short list."""
+    for k in keys:
+        if isinstance(obj, dict) and isinstance(k, str):
+            obj = obj.get(k)
+        elif isinstance(obj, list) and isinstance(k, int) and -len(obj) <= k < len(obj):
+            obj = obj[k]
+        else:
+            return None
+    return obj
+
+
+def _per_label(rep, key, check):
+    """check() of `key` for exactly the 7 labels, or None if any is missing or invalid."""
+    pl = _dig(rep, "per_label")
+    if not isinstance(pl, dict) or set(pl) != set(LABELS):
+        return None
+    vals = [check(_dig(pl, l, key)) for l in LABELS]
+    return None if any(v is None for v in vals) else vals
+
+
+def _ready(g: dict) -> bool:
+    """Every check must pass, except crisis_fpr, which must be exactly 'report' (CAPS: false alarms are reported, not gated),
+    and checks CAPS waived (status 'waived', only ever set from WAIVERS)."""
+    waivable = {c for slug in g.get("waivers", []) for c in WAIVERS[slug]}
+    return all(v["status"] == "report" if k == "crisis_fpr" else v["status"] == "pass" or (k in waivable and v["status"] == "waived")
+               for k, v in g.items() if k not in ("ready", "waivers"))
+
+
 def production_gate(protocol: dict) -> dict:
+    """Every production gate as pass / fail / blocked / report. If the gate itself raises, production-gate.json still gets
+    {"ready": false, "error": ...} before the exception propagates, so a stale ready:true file never survives."""
+    try:
+        return _gate(protocol)
+    except Exception as e:
+        fin = resolve(protocol, protocol["final_dir"])
+        fin.mkdir(parents=True, exist_ok=True)
+        (fin / "production-gate.json").write_text(json.dumps({"ready": False, "error": type(e).__name__}, indent=2))
+        raise
+
+
+def _gate(protocol: dict) -> dict:
     """Every production gate as pass / fail / blocked. A missing input blocks its gates; it never passes them."""
     pe, pc = protocol["production"]["emotion"], protocol["production"]["crisis"]
     fin = resolve(protocol, protocol["final_dir"])
@@ -180,39 +247,161 @@ def production_gate(protocol: dict) -> dict:
         if note:
             g[name]["note"] = note
 
+    def bad(src, what):  # a present report whose value is missing or not a valid number blocks, with this note
+        return f"invalid or missing {what} in {src}" if src else None
+
+    IR = "independent-report.json"
     macro_req, note = pe["macro_f1"], None
-    if agree and agree.get("macro_f1_a_vs_b") is not None and agree["macro_f1_a_vs_b"] < pe["agreement_floor"]:
-        macro_req = min(macro_req, agree["macro_f1_a_vs_b"] - pe["agreement_margin"])
-        note = f"lowered: human agreement {agree['macro_f1_a_vs_b']:.3f} < {pe['agreement_floor']}"
-    put("emotion_macro_f1", rep and rep["macro_f1"], macro_req, lambda v: v >= macro_req, note)
-    put("emotion_ci_lower", rep and rep["ci"][0], pe["ci_lower"], lambda v: v >= pe["ci_lower"])
-    put("emotion_per_label", rep and min(v["f1"] for v in rep["per_label"].values()), pe["per_label_f1"], lambda v: v >= pe["per_label_f1"])
-    put("emotion_support", rep and min(v["support"] for v in rep["per_label"].values()), pe["min_support_per_label"],
-        lambda v: v >= pe["min_support_per_label"])
-    paired = (rep or {}).get("paired", {}).get(pe["compare_to"])
-    put("emotion_vs_shipped", paired and paired["diff_ci"][0], f"> 0 vs {pe['compare_to']}", lambda v: v > 0)
-    rank = (quiz or {}).get("ranking") or {}
-    res = rank.get("result") if rank.get("status") == "ok" else None
-    cand_hit = res and res["perModel"][rank["candidate"]]["hitAt3"]
-    put("ranking_non_inferior", cand_hit, res and f">= rules-only hit@3 {res['nullHitAt3']}", lambda v: v >= res["nullHitAt3"])
-    test = (cri or {}).get("test") or {}
-    put("crisis_recall", test.get("recall_ci", [None])[0], pc["recall_ci_lower"], lambda v: v >= pc["recall_ci_lower"])
-    put("crisis_fpr", test.get("fpr"), pc["max_fpr"], lambda v: v <= pc["max_fpr"])
-    signed = signoff.exists() and signoff.read_text().strip() != ""
-    put("crisis_signoff", str(signoff) if signed else None, "CAPS sign-off file", lambda v: True)
+    raw_agree = _dig(agree, "macro_f1_a_vs_b")
+    a_val = _prob(raw_agree)
+    if raw_agree is not None and a_val is None:  # an invalid agreement never lowers the bar
+        note = "invalid macro_f1_a_vs_b in the holdout agreement file: ignored, bar not lowered"
+    elif a_val is not None and a_val < pe["agreement_floor"]:
+        macro_req = max(min(macro_req, a_val - pe["agreement_margin"]), pe["per_label_f1"])  # floored at the per-label F1 floor
+        note = f"lowered: human agreement {a_val:.3f} < {pe['agreement_floor']}"
+    mf = _prob(_dig(rep, "macro_f1"))
+    put("emotion_macro_f1", mf, macro_req, lambda v: v >= macro_req, note if mf is not None or rep is None else
+        "; ".join(x for x in (bad(IR, "macro_f1"), note) if x))
+    cl = _prob(_dig(rep, "ci", 0))
+    put("emotion_ci_lower", cl, pe["ci_lower"], lambda v: v >= pe["ci_lower"], bad(rep and cl is None and IR, "ci[0]"))
+    f1s = _per_label(rep, "f1", _prob)
+    put("emotion_per_label", f1s and min(f1s), pe["per_label_f1"], lambda v: v >= pe["per_label_f1"],
+        bad(rep and f1s is None and IR, "per-label f1 (7 labels, each in [0, 1])"))
+    sup = _per_label(rep, "support", _count)
+    put("emotion_support", sup and min(sup), pe["min_support_per_label"], lambda v: v >= pe["min_support_per_label"],
+        bad(rep and sup is None and IR, "per-label support (7 labels, each a non-negative integer)"))
+    # CAPS 2026-12-22: every label's precision point estimate, on the real-student holdout only (never the synthetic report)
+    pl = (rep or {}).get("per_label")
+    prec = {l: _prob(v.get("precision")) for l, v in pl.items() if isinstance(v, dict)} if isinstance(pl, dict) else {}
+    pval = (min(prec.values()) if rep and rep.get("evidence") == "independent" and set(prec) == set(LABELS) and len(prec) == len(pl)
+            and all(isinstance(v, (int, float)) for v in prec.values()) else None)
+    pnote_e = (f"lowest: {min(prec, key=prec.get)}; CAPS target {pe['per_label_precision_target']}, stretch {pe['per_label_precision_stretch']}"
+               if pval is not None else "needs per-label precision (a number in [0, 1] for exactly the 7 labels) from the real-student independent holdout (independent-report.json)")
+    put("emotion_per_label_precision", pval, pe["per_label_precision"], lambda v: v >= pe["per_label_precision"], pnote_e)
+    g["emotion_per_label_precision"].update(target=pe["per_label_precision_target"], stretch=pe["per_label_precision_stretch"])
+    dlo = _num(_dig(rep, "paired", pe["compare_to"], "diff_ci", 0), -1, 1)  # a macro-F1 difference: may be negative
+    put("emotion_vs_shipped", dlo, f"> 0 vs {pe['compare_to']}", lambda v: v > 0,
+        bad(rep and dlo is None and IR, f"paired.{pe['compare_to']}.diff_ci[0] (a number in [-1, 1])"))
+    res = _dig(quiz, "ranking", "result") if _dig(quiz, "ranking", "status") == "ok" else None
+    cand_hit = _prob(_dig(res, "perModel", _dig(quiz, "ranking", "candidate"), "hitAt3"))
+    null_hit = _prob(_dig(res, "nullHitAt3"))
+    rank_ok = cand_hit is not None and null_hit is not None
+    put("ranking_non_inferior", cand_hit if rank_ok else None, f">= rules-only hit@3 {null_hit}" if rank_ok else None,
+        lambda v: v >= null_hit, bad(res is not None and not rank_ok and "quiz-effect.json", "ranking hitAt3 / nullHitAt3 (each in [0, 1])"))
+    # caps-signoff.md: only `# comment`, blank, `accept: <slug>` and `signoff: crisis-model <sha256>` lines. Any other line
+    # (an HTML comment, a code fence, a U+2028 trick) makes the whole file count for nothing: fail closed.
+    # read bytes and split on \n only: read_text would turn a lone \r into a line break. A leading space voids the
+    # file too (Markdown shows an indented line as a code example, not a sign-off).
+    try:
+        raw = signoff.read_bytes().decode("utf-8").split("\n") if signoff.exists() else []
+        lines = [l.rstrip(" \r") for l in raw]
+        bad_lines = [n for n, l in enumerate(lines, 1) if not SIGNOFF_LINE.fullmatch(l)]
+        fnote = (f"{pc['signoff']} lines {bad_lines[:10]} are not '# ...', 'accept: <slug>' or 'signoff: crisis-model "
+                 "<sha256>'; nothing in it counts") if bad_lines else None
+    except UnicodeDecodeError:
+        lines, bad_lines, fnote = [], ["utf-8"], f"{pc['signoff']} is not UTF-8; nothing in it counts"
+    lines = set() if bad_lines else set(lines)
+    waivers = sorted(s for s in WAIVERS if f"waive: {s}" in lines)
+    acc, ext, cnote = sorted(pc["accepted_external"]), (cri or {}).get("external"), None
+    if not acc:  # external numbers are reported, but count only once CAPS accepts the source
+        split = (cri or {}).get("test") or {}
+        if ext:
+            cnote = f"external sources {', '.join(sorted(ext['by_source']))} reported, not counted: not in production.crisis.accepted_external"
+    else:  # accepted sources never fall back to test: a missing, stale or unsigned external split blocks
+        got = sorted(((ext or {}).get("accepted") or {}).get("sources", []))
+        unsigned = [s for s in acc if f"accept: {s}" not in lines]  # one whole `accept: <slug>` line per source, never a substring
+        split = {}
+        if got != acc:
+            cnote = f"accepted_external {acc} but crisis-report.json has {got}: rerun python -m qexp.crisis --external DIR"
+        elif unsigned:
+            cnote = fnote or f"accepted_external {unsigned} lack an 'accept: <slug>' line in {pc['signoff']}"
+        elif any(pin and ext.get("sha256") != pin for pin in  # a pinned source counts only on its held-out file
+                 ((protocol.get("crisis", {}).get("external", {}).get(s) or {}).get("heldout_sha256") for s in acc)):
+            cnote = "crisis-report.json was not scored on the pinned held-out file (heldout_sha256): rerun python -m qexp.crisis --external DIR"
+        else:
+            split, cnote = ext["accepted"]["group"], f"external per-user split {', '.join(acc)}"
+    rci = split.get("recall_ci")
+    raw_lo = rci[0] if isinstance(rci, list) and rci else None
+    lo, rnote = _prob(raw_lo), cnote
+    if raw_lo is not None and lo is None:
+        rnote = f"{cnote + '; ' if cnote else ''}invalid recall lower bound in crisis-report.json (needs a number in [0, 1]): rerun python -m qexp.crisis"
+    elif lo is not None and lo < pc["recall_ci_lower"]:
+        n = next(n for n in range(1, 100000) if wilson(n, n, protocol["final"]["ci"])[0] >= pc["recall_ci_lower"])
+        npos, rec = _count(split.get("n_pos")) or 0, _prob(split.get("recall"))
+        why = (f"recall lower bound needs at least {n} positives, all caught" if npos < n or rec is None
+               else f"{round(npos * (1 - rec))} of {npos} positives missed")  # enough positives: the misses are the problem
+        rnote = f"{cnote + '; ' if cnote else ''}{why}"
+    put("crisis_recall", lo, pc["recall_ci_lower"], lambda v: v >= pc["recall_ci_lower"], rnote)
+    raw_fpr = split.get("fpr")  # report-only: CAPS accepts crisis false alarms on Reddit supportive users
+    fpr = _prob(raw_fpr)
+    g["crisis_fpr"] = {"status": "report", "value": fpr, "required": f"report-only (max_fpr {pc['max_fpr']} for reference)",
+                       "within_max_fpr": None if fpr is None else fpr <= pc["max_fpr"]}
+    fnote_fpr = "invalid fpr in crisis-report.json (needs a number in [0, 1]): reported as null" if raw_fpr is not None and fpr is None else None
+    if cnote or fnote_fpr:
+        g["crisis_fpr"]["note"] = "; ".join(x for x in (cnote, fnote_fpr) if x)
+    # the rate is recomputed from validated counts; the stored rate is never trusted, and the probe must be the protocol's set
+    pr = (cri or {}).get("probe")
+    pr = pr if isinstance(pr, dict) else {}
+    pc_, pn = _count(pr.get("count")), _count(pr.get("n"))
+    real_n = 0  # the probe must be the whole set: count its rows (no text is read out)
+    for key in ("seed_csv", "dev_csv"):
+        f = resolve(protocol, protocol["data"][key])
+        if f.exists():
+            with open(f, newline="", encoding="utf-8") as fh:
+                real_n += sum(1 for _ in csv.DictReader(fh))
+    probe_ok = (pc_ is not None and pn is not None and 0 <= pc_ <= pn and pn > 0 and pn == real_n
+                and _prob(pr.get("rate")) is not None and abs(pr["rate"] - pc_ / pn) < 1e-12  # a stored rate that disagrees blocks
+                and pr.get("sources") == [protocol["data"]["seed_csv"], protocol["data"]["dev_csv"]])
+    put("crisis_probe_flag_rate", pc_ / pn if probe_ok else None, pc["max_probe_flag_rate"], lambda v: v <= pc["max_probe_flag_rate"],
+        f"{pc_} of {pn} ordinary student answers flagged" if probe_ok
+        else f"crisis-report.json has no valid probe (integer count and n, 0 <= count <= n, n = {real_n} probe rows, the protocol's probe sources): rerun python -m qexp.crisis")
+    # the model sign-off names the exact checkpoint the report scored; a dataset `accept:` line or any other text is not one
+    ck_sha, ck = (cri or {}).get("checkpoint_sha256"), resolve(protocol, protocol["crisis"]["checkpoint"])
+    if cri is None:
+        snote = "crisis-report.json missing: run python -m qexp.crisis"
+    elif not (isinstance(ck_sha, str) and re.fullmatch(r"[0-9a-f]{64}", ck_sha)) or not ck.exists() or sha256_file(ck) != ck_sha:
+        snote = f"crisis-report.json checkpoint_sha256 does not match {protocol['crisis']['checkpoint']}: rerun python -m qexp.crisis"
+    elif fnote:
+        snote = fnote
+    elif f"signoff: crisis-model {ck_sha}" not in lines:
+        snote = f"needs a line 'signoff: crisis-model {ck_sha}' in {pc['signoff']} (the checkpoint_sha256 in crisis-report.json); a missing or stale line blocks"
+    else:
+        snote = None
+    signed = snote is None
+    put("crisis_signoff", pc["signoff"] if signed else None, "CAPS sign-off of the crisis model", lambda v: True, snote)
     bp = (quiz or {}).get("browser_parity") or {}
     parity, pnote = bp.get("status"), None
     if parity in ("pass", "fail"):
-        if not rep or bp.get("candidate") != rep.get("candidate"):  # parity must be for the model the report evaluated
+        waived = not rep and "emotion-holdout" in waivers  # no evaluated candidate to match: parity is tied to the served bundle
+        if not waived and (not rep or bp.get("candidate") != rep.get("candidate")):  # parity must be for the model the report evaluated
             parity, pnote = None, f"parity was recorded for {bp.get('candidate')}, but the evaluated candidate is {(rep or {}).get('candidate')}"
         elif bp.get("bundle_sha256"):
             bdir = resolve(protocol, protocol["browser"]["bundle_dir"])
             stale = [f for f, h in bp["bundle_sha256"].items() if not (bdir / f).exists() or sha256_file(bdir / f) != h]
+            if waived:  # the hashes are the only link to what is served: they must cover every served file
+                stale += sorted({f.name for f in bdir.iterdir() if f.is_file()} - set(bp["bundle_sha256"])) if bdir.is_dir() else ["<bundle_dir>"]
             if stale:
                 parity, pnote = None, f"bundle changed since parity was recorded: {stale}; rerun python -m qexp.browser parity"
+            elif waived:
+                pnote = "no independent report (CAPS waiver emotion-holdout): parity checked against the served bundle hashes"
+        elif waived:  # without bundle hashes, parity cannot be tied to what is served
+            parity, pnote = None, "no independent report and no bundle_sha256 in quiz-effect.json: rerun python -m qexp.browser parity"
     put("browser_parity", parity if parity in ("pass", "fail") else None,
         f"|python - browser| <= {protocol['production']['ship']['parity_tolerance']}", lambda v: v == "pass", pnote)
-    g["ready"] = all(v["status"] == "pass" for v in g.values())
+    try:  # the gate's own rules must be the owner's frozen ones: a tampered protocol.toml or qexp/ blocks ready
+        check_frozen(protocol)
+        put("protocol_frozen", "clean", f"check_frozen at {protocol['freeze']['tag']}", lambda v: True)
+    except Exception as e:
+        put("protocol_frozen", None, f"check_frozen at {protocol['freeze']['tag']}", lambda v: True,
+            "; ".join(str(e).splitlines()[:6]))
+    # waive only checks whose evidence source is absent: a present but malformed report blocks, it is never waived
+    absent = {c: rep is None for c in WAIVERS["emotion-holdout"]} | {"ranking_non_inferior": _dig(quiz, "ranking", "status") != "ok"}
+    for slug in waivers:
+        for c in WAIVERS[slug]:
+            if g[c]["status"] == "blocked" and absent.get(c, False):
+                g[c].update(status="waived", note=f"CAPS waiver '{slug}' in {pc['signoff']} (no real-student evidence yet)")
+    g["waivers"] = waivers
+    g["ready"] = _ready(g)
     fin.mkdir(parents=True, exist_ok=True)
     (fin / "production-gate.json").write_text(json.dumps(g, indent=2))
     return g

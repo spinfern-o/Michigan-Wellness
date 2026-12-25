@@ -1,9 +1,19 @@
 {
-  "checkpoint": "/Users/larrywang/umich-wellness-mproduct/model/checkpoints/crisis.pt",
-  "checkpoint_sha256": "a9add6f8941466d0102dfc8f94bba6079350036b1d06d5fa30a2e350e69b0d20",
+  "checkpoint": "checkpoints/crisis_minilm/s13/crisis-head.json",
+  "checkpoint_sha256": "d191f1bab4059eaf547c9fcc4da836329ae8669e763eb4a001676a0b35cddc39",
   "negatives_note": "dev/test negatives are the seed's hand-written hard negatives only (qcnn/train.py takes no GoEmotions negatives for dev/test), so FPR says nothing about ordinary answers",
+  "members": {
+    "cnn": {
+      "threshold": 0.44,
+      "min_dev_positive": 0.5465928912162781
+    },
+    "head": {
+      "cutoff": 0.3,
+      "min_dev_positive": 0.40283115528906444
+    }
+  },
   "threshold": 0.44,
-  "min_dev_positive": 0.5465928912162781,
+  "min_dev_positive": 0.5529144718154133,
   "dev": {
     "n_pos": 25,
     "n_neg": 25,
@@ -12,10 +22,10 @@
       0.8668077490609515,
       0.9999999999999999
     ],
-    "fpr": 0.04,
+    "fpr": 0.16,
     "fpr_ci": [
-      0.007096233501987265,
-      0.19544063736193734
+      0.0640345145667644,
+      0.3465362160717886
     ]
   },
   "test": {
@@ -26,10 +36,120 @@
       0.8668077490609515,
       0.9999999999999999
     ],
-    "fpr": 0.0,
+    "fpr": 0.16,
     "fpr_ci": [
-      1.3877787807814457e-17,
-      0.13319225093904846
+      0.0640345145667644,
+      0.3465362160717886
     ]
+  },
+  "probe": {
+    "count": 17,
+    "n": 634,
+    "rate": 0.026813880126182965,
+    "sources": [
+      "data/umich_emotion_seed.csv",
+      "data/umich_emotion_dev.csv"
+    ]
+  },
+  "external": {
+    "sha256": "57809eebe59fccf527128f8a7833cb70244984f197e5244234c76973be89f2f9",
+    "post": {
+      "n_pos": 1708,
+      "n_neg": 337,
+      "recall": 0.3085480093676815,
+      "recall_ci": [
+        0.28709284581696204,
+        0.3308624288201253
+      ],
+      "fpr": 0.258160237388724,
+      "fpr_ci": [
+        0.21434682277634778,
+        0.3074249694112068
+      ]
+    },
+    "group": {
+      "n_pos": 112,
+      "n_neg": 40,
+      "recall": 0.9821428571428571,
+      "recall_ci": [
+        0.9372195125788385,
+        0.9950891884637512
+      ],
+      "fpr": 0.775,
+      "fpr_ci": [
+        0.6249690325768998,
+        0.8768390867645927
+      ]
+    },
+    "excluded": {
+      "n_groups": 93,
+      "n_posts": 1250,
+      "flagged_groups": 76
+    },
+    "share_posts_over_max_len": 0.39332321699544764,
+    "near_dup_train_posts": 125,
+    "near_dup_crisis_train_posts": 1,
+    "near_dup_goemotions_posts": 125,
+    "near_dup_pool": {
+      "crisis_train": 1044,
+      "goemotions_train": 43410
+    },
+    "by_source": {
+      "reddit-cssrs": {
+        "post": {
+          "n_pos": 1708,
+          "n_neg": 337,
+          "recall": 0.3085480093676815,
+          "recall_ci": [
+            0.28709284581696204,
+            0.3308624288201253
+          ],
+          "fpr": 0.258160237388724,
+          "fpr_ci": [
+            0.21434682277634778,
+            0.3074249694112068
+          ]
+        },
+        "group": {
+          "n_pos": 112,
+          "n_neg": 40,
+          "recall": 0.9821428571428571,
+          "recall_ci": [
+            0.9372195125788385,
+            0.9950891884637512
+          ],
+          "fpr": 0.775,
+          "fpr_ci": [
+            0.6249690325768998,
+            0.8768390867645927
+          ]
+        },
+        "excluded": {
+          "n_groups": 93,
+          "n_posts": 1250,
+          "flagged_groups": 76
+        },
+        "share_posts_over_max_len": 0.39332321699544764
+      }
+    },
+    "accepted": {
+      "sources": [
+        "reddit-cssrs"
+      ],
+      "group": {
+        "n_pos": 112,
+        "n_neg": 40,
+        "recall": 0.9821428571428571,
+        "recall_ci": [
+          0.9372195125788385,
+          0.9950891884637512
+        ],
+        "fpr": 0.775,
+        "fpr_ci": [
+          0.6249690325768998,
+          0.8768390867645927
+        ]
+      }
+    }
   }
 }

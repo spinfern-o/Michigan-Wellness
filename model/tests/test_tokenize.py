@@ -14,3 +14,9 @@ def test_save_load_roundtrip(tmp_path):
     assert Vocab.load(tmp_path / "v.json").tokens == v.tokens
 def test_vocab_size_counts_words_only():
     assert Vocab.build(["b a a", "b a c"], size=1, min_count=1).tokens == ["<pad>", "<unk>", "a"]
+def test_vocab_emoji_maps_before_tokenizing():
+    v = Vocab(["<pad>", "<unk>", "skull", "gun", "dead"], {"💀": "skull", "🔫": "gun"})
+    assert v.words("dead💀🔫") == ["dead", "skull", "gun"]
+    assert v.encode("💀", 4) == [2, 0, 0, 0] and v.words("😭") == []
+    assert Vocab(["<pad>", "<unk>", "skull", "dead"]).words("dead💀") == ["dead"]
+    assert Vocab(["<pad>", "<unk>", "skull", "dead"]).emoji == {}

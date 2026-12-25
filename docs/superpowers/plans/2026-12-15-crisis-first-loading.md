@@ -32,7 +32,7 @@
 
 Callers of `createClassifier`: `grep -rn createClassifier --exclude-dir=node_modules` shows only the handoff doc, plans/specs and `classify.test.js`. No in-repo app code calls it.
 
-## Measurements (all measured on this tree, prototype in `/private/tmp/claude-501/s/082386693297/scratchpad/crisis-first/web/`)
+## Measurements (all measured on this tree, prototype in `<scratchpad>/crisis-first/web/`)
 
 - Baseline, repo, `cd model/web && npx vitest run`: **measured** `Tests 63 passed | 1 skipped (64)`. `QCNN_BUNDLE_DIR=public npx vitest run test/classify.test.js`: **measured** `10 passed (10)`.
 - New tests against the **current** `classify.js` (prototype tests plus old src): **measured** 11 failed on fixtures (`emotion throws on one call` x3, `never resolves` x3 (by timeout), `rejects` x3, `bad emotion bundle` x2) and 4 failed on public. So the tests catch the bug.
@@ -68,7 +68,7 @@ Test hygiene invariant: every test whose classifier's emotion side fails awaits 
 
 Check (repo, still on today's `classify.js`):
 ```
-cd /Users/larrywang/umich-wellness-mproduct/model/web && npx vitest run test/classify.test.js test/route.test.js
+cd model/web && npx vitest run test/classify.test.js test/route.test.js
 ```
 Expected: **measured** (same tests with the old src in the scratchpad): 11 failed. They are `keeps the crisis score…` x3, `…never resolves` x3, `…rejects` x3, and `scores crisis alone for a bad emotion bundle` x2 (tfidf, encoder; skipped on CNN). The route test passes, because `route.js` already behaves this way.
 
@@ -82,8 +82,8 @@ File: `model/web/src/classify.js`. Replace the file with Appendix A. Shape:
 
 Check:
 ```
-cd /Users/larrywang/umich-wellness-mproduct/model/web && npx vitest run
-cd /Users/larrywang/umich-wellness-mproduct/model/web && QCNN_BUNDLE_DIR=public npx vitest run test/classify.test.js test/tfidf.test.js test/wordpiece.test.js
+cd model/web && npx vitest run
+cd model/web && QCNN_BUNDLE_DIR=public npx vitest run test/classify.test.js test/tfidf.test.js test/wordpiece.test.js
 ```
 Expected: **measured** in the scratchpad copy: `Test Files 7 passed (7)`, `Tests 75 passed | 1 skipped (76)` (actual: 76); public `21 passed (21)`.
 
@@ -97,16 +97,16 @@ File: `docs/q1-model-handoff.md`.
 
 Check:
 ```
-grep -n "before the encoder" /Users/larrywang/umich-wellness-mproduct/docs/q1-model-handoff.md
-grep -c "exp-freeze-4" /Users/larrywang/umich-wellness-mproduct/docs/q1-model-handoff.md
+grep -n "before the encoder" docs/q1-model-handoff.md
+grep -c "exp-freeze-4" docs/q1-model-handoff.md
 ```
 Expected: **predicted** (text written in this task): 1 matching line; count `1`.
 
 ### Task 4: scope and freeze check (integrator), then the owner re-tags
 
 ```
-cd /Users/larrywang/umich-wellness-mproduct && git status --porcelain model/web/public model/experiments
-cd /Users/larrywang/umich-wellness-mproduct/model && .venv/bin/python -c "from qexp.protocol import load_protocol, check_frozen; check_frozen(load_protocol())"
+cd ~/umich-wellness-mproduct && git status --porcelain model/web/public model/experiments
+cd model && .venv/bin/python -c "from qexp.protocol import load_protocol, check_frozen; check_frozen(load_protocol())"
 ```
 Expected: **predicted**. The first command prints nothing, because no bundle or experiment file is touched. The second raises `RuntimeError: freeze check failed:` and lists exactly `frozen path changed since exp-freeze-3: web/src/classify.js`, `web/test/classify.test.js` and `web/test/route.test.js`. The deciding condition is `protocol.py:85-87` (path not under append_only, regenerated or unfrozen). **Measured** today: `check_frozen ok`.
 
@@ -220,7 +220,7 @@ export async function createClassifier(loaders = defaults) {
 ### B. Task 1 diff (`classify.test.js`, `route.test.js`)
 
 ```diff
---- /Users/larrywang/umich-wellness-mproduct/model/web/test/classify.test.js	2026-12-15 15:35:21
+--- model/web/test/classify.test.js	2026-12-15 15:35:21
 +++ b/model/web/test/classify.test.js	2026-12-15 21:05:01
 @@ -17,6 +17,12 @@
  
@@ -362,7 +362,7 @@ export async function createClassifier(loaders = defaults) {
 +    for (const [name, b] of Object.entries(lb)) await check(name, { loadBytes: b, loadJson });
    });
  });
---- /Users/larrywang/umich-wellness-mproduct/model/web/test/route.test.js	2026-12-01 18:42:07
+--- model/web/test/route.test.js	2026-12-01 18:42:07
 +++ b/model/web/test/route.test.js	2026-12-15 21:06:17
 @@ -23,6 +23,10 @@
      expect(route(A, R, opts).screen).toBe('results');

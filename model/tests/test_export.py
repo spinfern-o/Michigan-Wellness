@@ -123,3 +123,50 @@ def test_exported_onnx_has_no_local_paths(bundle):
         b = (bundle / f).read_bytes()
         assert b"/Users/" not in b and str(Path.home()).encode() not in b and str(Path(__file__).parent.parent).encode() not in b, f
         assert not any(n.metadata_props for n in onnx.load(str(bundle / f)).graph.node)
+
+
+EMOJI = {"💀": "skull", "🔫": "gun"}
+
+
+def _mapped(tokens):
+    v = list(tokens)
+    for w in ("skull", "gun"):
+        if w not in v:
+            v[-1 if w == "skull" else -2] = w
+    return Vocab(v, EMOJI)
+
+
+def test_emoji_map_predict_and_onnx_round_trip(bundle, tmp_path):
+    import onnx
+    import shutil
+    from qcnn import export
+    from qcnn.export import finish_onnx
+    m, ck = load_ckpt(export._fixture_ckpts / "crisis.pt")
+    vm = _mapped(ck["vocab"].tokens)
+    assert predict(m, vm, "💀") == predict(m, vm, "skull") and predict(m, ck["vocab"], "💀") == [0.0]
+    shutil.copy(bundle / "crisis.onnx", tmp_path / "c.onnx")
+    finish_onnx(tmp_path / "c.onnx", vm)
+    assert {p.key for p in onnx.load(str(tmp_path / "c.onnx")).metadata_props} == {"vocab", "emoji"}
+    got = onnx_vocab(tmp_path / "c.onnx")
+    assert got.emoji == EMOJI and got.tokens == vm.tokens
+    assert onnx_vocab(bundle / "crisis.onnx").emoji == {}
+
+
+BAD_EMOJI = ["[]", "{}", "null", '"x"', '{"💀":"notinvocab"}', '{"a":"skull"}', '{"💀":"Skull"}', '{"💀":7}',
+             '{"\\ud83d":"skull"}', '{"💀":"<unk>"}', "NINE", "not json",
+             '{" ":"skull"}', '{".":"skull"}', '{"\\u200d":"skull"}', '{"\\u00a0":"skull"}', '{"💀 ":"skull"}']
+
+
+@pytest.mark.parametrize("raw", BAD_EMOJI)
+def test_onnx_vocab_rejects_malformed_emoji_map(bundle, tmp_path, raw):
+    import onnx
+    vm = _mapped(onnx_vocab(bundle / "crisis.onnx").tokens)
+    if raw == "NINE":
+        raw = json.dumps({chr(0x1F600 + i): "skull" for i in range(9)})
+    m = onnx.load(str(bundle / "crisis.onnx"))
+    del m.metadata_props[:]
+    m.metadata_props.add(key="vocab", value=json.dumps(vm.tokens))
+    m.metadata_props.add(key="emoji", value=raw)
+    onnx.save(m, str(tmp_path / "c.onnx"))
+    with pytest.raises(ValueError):
+        onnx_vocab(tmp_path / "c.onnx")

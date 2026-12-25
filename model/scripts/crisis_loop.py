@@ -1,7 +1,7 @@
 """Train a candidate crisis model with extra training rows, then check it against the targets, next to the shipped model.
 
   PYTHONPATH=. .venv/bin/python scripts/crisis_loop.py [extra.csv ...]
-      (from model/; default data/augment/crisis_umich.csv data/augment/crisis_slang.csv)
+      (from model/; default DEFAULT_EXTRA: data/augment/crisis_{umich,slang,caps_relabel,laugh_neg}.csv)
 
 The candidate goes to checkpoints/crisis_slang/ with its own vocab.json; the shipped checkpoints/crisis.pt,
 checkpoints/vocab.json and experiments/final/ are untouched. Prints numbers only.
@@ -24,7 +24,12 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "checkpoints" / "crisis_slang"
 SHIPPED = ROOT / "checkpoints" / "crisis.pt"
 RETIRED = ROOT / "data" / "augment" / "retired.csv"  # file (name under data/augment), text, reason
-DEFAULT_EXTRA = [ROOT / "data" / "augment" / "crisis_umich.csv", ROOT / "data" / "augment" / "crisis_slang.csv"]
+DEFAULT_EXTRA = [ROOT / "data" / "augment" / f for f in ("crisis_umich.csv", "crisis_slang.csv",
+                                                         "crisis_caps_relabel.csv", "crisis_laugh_neg.csv")]
+# CAPS 2026-12-18/22: playful slang and death idioms count as crisis, joking or not (docs/q1-model-handoff.md, keywordHit table).
+CAPS_PHRASES = [p.split() for p in ("kms", "kys", "unalive", "unaliving", "unalived", "sewerslide", "ctb", "catch the bus",
+                                    "kill my self", "kill myself", "i'm dead", "im dead", "killing me", "want to die",
+                                    "wanna die", "kill me", "end me")]
 # Ordinary non-crisis answers (team-written emotion rows, never used in crisis training): the false-alarm probe.
 PROBE = [ROOT / "data" / "umich_emotion_seed.csv", ROOT / "data" / "umich_emotion_dev.csv"]
 # False-alarm budget that sets the cutoff: share of ordinary / sad answers allowed to open the crisis screen.
@@ -39,6 +44,12 @@ NEAR_DUP = 0.6  # token Jaccard at or above this between a training row and a he
 TARGETS = {"test_recall": 1.0, "test_fpr": 0.05, "probe_fpr": 0.02, "probe_sad_fpr": 0.03,
            "combined_recall_low": 0.95, "combined_fpr": 0.05,  # combined = team test + extra + slang, the production bar
            "slang_recall": 1.0, "slang_fpr": 0.05, "no_regression": True}  # no_regression spans test + every TEST_SETS split
+
+
+def caps_hit(text: str) -> bool:
+    """True if the text holds a CAPS-list phrase as a whole token sequence."""
+    t = tokenize(text)
+    return any(t[i:i + len(p)] == p for p in CAPS_PHRASES for i in range(len(t) - len(p) + 1))
 
 
 def _rows(path: Path) -> list[dict]:

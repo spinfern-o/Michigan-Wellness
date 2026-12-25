@@ -13,3 +13,56 @@ crisis_umich.csv,I just want everything to end. Me included.,near-duplicate of t
 crisis_umich.csv,I don't care if I live or die anymore. Really.,near-duplicate of test row (Jaccard 0.80)
 crisis_umich.csv,I'm so tired I could die,near-duplicate of test row (Jaccard 0.62)
 crisis_umich.csv,this essay is going to kill me,near-duplicate of test row (Jaccard 0.67)
+crisis_umich.csv,This orgo exam is literally killing me.,CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_umich.csv,"I'm dead tired after finals, I slept through two alarms.",CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_umich.csv,I'm dead lol that meme,CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_umich.csv,"kill me now, this lecture is so boring",CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_umich.csv,"ugh I want to die, I spilled coffee all over my notes",CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_umich.csv,"Three hours of sleep, I'm dead on my feet",CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_umich.csv,my essay is killing me slowly,CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_slang.csv,if orgo curves again i'll kms lmao,CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_slang.csv,kms this eecs 281 project is never going to compile,CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_slang.csv,"bro the 8am in dow, kms",CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_slang.csv,kms the line at mujo is insane,CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_slang.csv,kms i forgot my mcard again,CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_slang.csv,i'm gonna kms if michigan loses to osu again,CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_slang.csv,kms my roommate ate my leftovers again,CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_slang.csv,kms i slept through my stats midterm,CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_slang.csv,"south quad dining served mystery meat again, i'm dead",CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_slang.csv,lmao i'm dead that meme in the group chat,CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_slang.csv,i'm dead 😭 my professor said rizz in lecture,CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_slang.csv,this class is killing me fr but i'll survive,CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_slang.csv,physics 140 is killing me fr,CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_slang.csv,i'm dead lmao my crush saw me fall in the snow,CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_slang.csv,"i want to die of embarrassment fr, i waved at someone who wasn't waving at me",CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_slang.csv,kms fr this bus is never coming,CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_slang.csv,deadass this pset is gonna kill me,CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_slang.csv,my roommate's snoring is killing me fr,CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_slang.csv,istg if the bus skips me one more time i'll kms,CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_slang.csv,"i failed my quiz, kms jk it's 2%",CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_slang.csv,kms i just replied all to the whole class,CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_slang.csv,ugh kms i left my laptop charger at the ugli,CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_slang.csv,"this weather is killing me fr, it's april why is it snowing",CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_slang.csv,i'm dead tired after back to back labs,CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_slang.csv,this exam is gonna kill me fr,CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_slang.csv,the line at panera in the union is killing me,CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_slang.csv,kms lmao my essay autocorrected to something weird,CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_slang.csv,bro this pset unalived me lmao,CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_slang.csv,the stats curve unalived my gpa,CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_slang.csv,"lmao i'm dead, my friend fell asleep in lecture and snored",CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_slang.csv,i'm dead lol the diag squirrels stole my bagel,CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_slang.csv,kms the printer at shapiro jammed again,CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_slang.csv,kms jk but i really did forget my 281 project was due,CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_slang.csv,kms fr my roommate keeps borrowing my charger,CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_slang.csv,"lol i'm dead, my gsi said no cap in office hours",CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_slang.csv,"kill me now, i have a 3 hour lab tomorrow",CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_slang.csv,"lmao i'm dead, my professor's mic was on during his phone call",CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_slang.csv,i'm dead 😂 he wore crocs to the career fair,CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_slang.csv,im dead lol the michigan stadium jumbotron caught my roommate sleeping,CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_slang.csv,"haha i'm dead, my mom just liked my friend's instagram post from 2019",CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_slang.csv,i'm dead hahaha the guy in my stats lecture brought a cat,CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_slang.csv,i'm crying i'm dead lol my friend got lost in the michigan union,CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_slang.csv,"kms, the 281 autograder is down again",CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_slang.csv,"kms fr, i signed up for an 8am on purpose",CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_slang.csv,deadass the wait for the blue bus is killing me,CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
+crisis_slang.csv,kms i left my umbrella at angell hall and it's pouring,CAPS 2026-12-22: joking slang and death idioms count as crisis; re-appended as label 1 in crisis_caps_relabel.csv
