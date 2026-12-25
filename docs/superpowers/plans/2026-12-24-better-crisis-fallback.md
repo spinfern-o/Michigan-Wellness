@@ -1,4 +1,4 @@
-**Status:** approved (owner, 2026-12-24). Decisions: (1) work on branch `feat/crisis-tfidf-fallback`, merged only after CAPS signs; (2) the fallback must meet CAPS's 0.80 lower bound on its own (Task 5 step 3), not 0.608; (3) keep the pure-JS SHA-256 task (HTTPS is not guaranteed); (4) the owner tells CAPS this is the third use of the held-out users before Task 5 runs; (5) freeze tag exp-freeze-11 (exp-freeze-10 is the handoff packaging).
+**Status:** implemented (2026-12-24; approved by the owner the same day). Decisions: (1) work on branch `feat/crisis-tfidf-fallback`, merged only after CAPS signs; (2) the fallback must meet CAPS's 0.80 lower bound on its own (Task 5 step 3), not 0.608; (3) keep the pure-JS SHA-256 task (HTTPS is not guaranteed); (4) the owner tells CAPS this is the third use of the held-out users before Task 5 runs; (5) freeze tag exp-freeze-11 (exp-freeze-10 is the handoff packaging).
 
 # A better crisis fallback: an early-loading tf-idf crisis head OR-ed with the CNN
 
@@ -33,7 +33,7 @@
 
   Fixture and candidate-bundle vitest pass (Task 7 check, Task 8 step 3).
 - [x] The candidate bundle's size, load time and reached parity are measured. `web/public/` is byte-identical to before Task 8 (Task 8 check).
-- [ ] After the CAPS line `signoff: crisis-model <sha256 of crisis-union.json>` exists:
+- [x] After the CAPS line `signoff: crisis-model <sha256 of crisis-union.json>` exists:
   - `[crisis] checkpoint` names `crisis-union.json`;
   - the regenerated `crisis-report.json` equals the run's report;
   - the bundle is rebuilt with parity recorded;
@@ -410,21 +410,21 @@ Probes are in `/private/tmp/claude-501/s/082386693297/scratchpad/better-crisis-f
 
 ### Task 9: Promote under `exp-freeze-11`
 
-- [ ] **Step 1: precondition.** `cd /Users/larrywang/umich-wellness-mproduct/model && grep -c "^signoff: crisis-model $(shasum -a 256 checkpoints/crisis_tfidf/s13/crisis-union.json | cut -d' ' -f1)$" experiments/final/caps-signoff.md`. Expected: `1`. Stop at `0`.
-- [ ] **Step 2: point the gate.** Set `[crisis] checkpoint = "checkpoints/crisis_tfidf/s13/crisis-union.json"` with the comment "CNN or tf-idf head or MiniLM head (members pinned); CAPS-signed 2026-12-2x".
-- [ ] **Step 3: report.** `HF_HUB_OFFLINE=1 .venv/bin/python -m qexp.crisis --external "$HOME/data/reddit-cssrs/heldout" > /dev/null && cmp experiments/final/crisis-report.json checkpoints/crisis_tfidf/s13/crisis-report.json && echo identical`. Expected (**predicted**: same `report()` on the same inputs): `identical`. This rescoring is not a new use of the held-out set: it is the same model and the same numbers.
-- [ ] **Step 4: bundle and parity.** `HF_HUB_OFFLINE=1 .venv/bin/python -m qexp.browser parity cand-t75 | .venv/bin/python -c "import json,sys;r=json.load(sys.stdin);print(r['status'],sorted(r['bundle_sha256']))"`. Expected (**predicted**): `pass`, today's 8 files plus `crisis-tfidf.json`. `crisis.onnx` and the encoder are byte-identical to today's.
-- [ ] **Step 5: package.** In `scripts/package_handoff.py`, pack every file a union pins (`cnn`, `minilm`) next to `[crisis] checkpoint`. Add the test `test_weights_include_union_members` to `tests/test_package_handoff.py`. Run `.venv/bin/python -m pytest -q tests/test_package_handoff.py`. Expected (**predicted**): the new test fails before the change and passes after.
-- [ ] **Step 6: handoff** (`docs/q1-model-handoff.md`):
+- [x] **Step 1: precondition.** `cd /Users/larrywang/umich-wellness-mproduct/model && grep -c "^signoff: crisis-model $(shasum -a 256 checkpoints/crisis_tfidf/s13/crisis-union.json | cut -d' ' -f1)$" experiments/final/caps-signoff.md`. Expected: `1`. Stop at `0`.
+- [x] **Step 2: point the gate.** Set `[crisis] checkpoint = "checkpoints/crisis_tfidf/s13/crisis-union.json"` with the comment "CNN or tf-idf head or MiniLM head (members pinned); CAPS-signed 2026-12-2x".
+- [x] **Step 3: report.** `HF_HUB_OFFLINE=1 .venv/bin/python -m qexp.crisis --external "$HOME/data/reddit-cssrs/heldout" > /dev/null && cmp experiments/final/crisis-report.json checkpoints/crisis_tfidf/s13/crisis-report.json && echo identical`. Expected (**predicted**: same `report()` on the same inputs): `identical`. This rescoring is not a new use of the held-out set: it is the same model and the same numbers.
+- [x] **Step 4: bundle and parity.** `HF_HUB_OFFLINE=1 .venv/bin/python -m qexp.browser parity cand-t75 | .venv/bin/python -c "import json,sys;r=json.load(sys.stdin);print(r['status'],sorted(r['bundle_sha256']))"`. Expected (**predicted**): `pass`, today's 8 files plus `crisis-tfidf.json`. `crisis.onnx` and the encoder are byte-identical to today's.
+- [x] **Step 5: package.** In `scripts/package_handoff.py`, pack every file a union pins (`cnn`, `minilm`) next to `[crisis] checkpoint`. Add the test `test_weights_include_union_members` to `tests/test_package_handoff.py`. Run `.venv/bin/python -m pytest -q tests/test_package_handoff.py`. Expected (**predicted**): the new test fails before the change and passes after.
+- [x] **Step 6: handoff** (`docs/q1-model-handoff.md`):
   - Status box step 2: the crisis model is now CNN or tf-idf head or MiniLM head, CAPS-signed on the new date.
   - The `:40` paragraph: before the encoder loads, when it fails, and on HTTP, crisis comes from the CNN plus the tf-idf head, with held-out recall from Task 5 instead of 0.52. HTTPS is still advised.
   - Hosting table: `crisis-tfidf.json` with its measured sizes, `no-cache`.
   - Updated false-alarm numbers.
 
   Check: `cd /Users/larrywang/umich-wellness-mproduct && grep -c "crisis-tfidf.json" docs/q1-model-handoff.md`. Expected ≥ 2.
-- [ ] **Step 7: tests.** `cd /Users/larrywang/umich-wellness-mproduct/model && .venv/bin/python -m pytest -q && cd web && npx vitest run && QCNN_BUNDLE_DIR=public npx vitest run`. Expected (**predicted**): all pass.
-- [ ] **Step 8 (owner):** merge the branch, set `[freeze] tag = "exp-freeze-11"`, extending the comment with `exp-freeze-11: tf-idf crisis head (early fallback) in a CAPS-signed crisis union; pure-JS SHA-256 pairing`. Commit, `git tag exp-freeze-11`, then `.venv/bin/python -c "from qexp.protocol import load_protocol, check_frozen; check_frozen(load_protocol())"`. Expected: no output.
-- [ ] **Step 9: final gate.** `.venv/bin/python -m qexp.final gate > /dev/null; .venv/bin/python -c "import json;g=json.load(open('experiments/final/production-gate.json'));print({k:(v if k in ('ready','waivers') else v['status']) for k,v in g.items()})"`. Expected (**predicted**, `final.py:216-221`, `:334`, `:355`, `:371`, `:389`, `:392`):
+- [x] **Step 7: tests.** `cd /Users/larrywang/umich-wellness-mproduct/model && .venv/bin/python -m pytest -q && cd web && npx vitest run && QCNN_BUNDLE_DIR=public npx vitest run`. Expected (**predicted**): all pass.
+- [x] **Step 8 (owner):** merge the branch, set `[freeze] tag = "exp-freeze-11"`, extending the comment with `exp-freeze-11: tf-idf crisis head (early fallback) in a CAPS-signed crisis union; pure-JS SHA-256 pairing`. Commit, `git tag exp-freeze-11`, then `.venv/bin/python -c "from qexp.protocol import load_protocol, check_frozen; check_frozen(load_protocol())"`. Expected: no output.
+- [x] **Step 9: final gate.** `.venv/bin/python -m qexp.final gate > /dev/null; .venv/bin/python -c "import json;g=json.load(open('experiments/final/production-gate.json'));print({k:(v if k in ('ready','waivers') else v['status']) for k,v in g.items()})"`. Expected (**predicted**, `final.py:216-221`, `:334`, `:355`, `:371`, `:389`, `:392`):
   - `crisis_recall`, `crisis_probe_flag_rate`, `crisis_signoff`, `browser_parity` and `protocol_frozen` `pass`;
   - `crisis_fpr` `report`;
   - the 7 emotion and ranking checks `waived`;
