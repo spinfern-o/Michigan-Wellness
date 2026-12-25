@@ -443,6 +443,20 @@ describe.each(DIRS)('classifier %s', (dir) => {
     }
   }, 60000);
 
+  it.runIf(head)('pairs the encoder head without crypto.subtle', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.stubGlobal('crypto', { getRandomValues: crypto.getRandomValues.bind(crypto) }); // plain HTTP: no crypto.subtle
+    try {
+      const c = await createClassifier({ loadBytes, loadJson });
+      await ready(c);
+      const e = wins[0];
+      expect(Math.abs((await c.classify(e.text)).crisisScore - e.crisis)).toBeLessThanOrEqual(tol);
+      expect(warn).toHaveBeenCalledTimes(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  }, 30000);
+
   it.runIf(head)('treats a bad head value as a bad encoder run', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     let bad = null;

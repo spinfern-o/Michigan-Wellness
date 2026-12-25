@@ -2,6 +2,7 @@ import * as ort from 'onnxruntime-web';
 import { tokenize, encode } from './tokenize.js';
 import { createTfidf } from './tfidf.js';
 import { createWordPiece } from './wordpiece.js';
+import { sha256hex } from './sha256.js';
 import { crisisVocab, crisisEmoji, encoderCrisis } from './onnxmeta.js';
 
 const get = async (path) => {
@@ -18,22 +19,24 @@ const CRISIS_MS = 3000;
 const ENGINES = ['cnn', 'tfidf_lr', 'tfidf_encoder']; // meta.emotion.type; bundles without meta.emotion run the CNN
 
 const hex = (buf) => Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
+// crypto.subtle exists only in a secure context; on plain HTTP the pure-JS hash keeps the same byte-identity check
+const digest = async (bytes) => (globalThis.crypto?.subtle ? hex(await crypto.subtle.digest('SHA-256', bytes)) : sha256hex(bytes));
 
 // Whether the encoder's crisis head may be OR-ed into crisisScore: meta declares it, and the encoder names this crisis.onnx
 // and this threshold. Throws (textless) when it does not pair; the caller then warns once and runs the CNN alone.
-async function headPairs(meta, encBytes, enc, cb) {
+async function headPairs(meta, encBytes, enc, cbSha) {
   const want = meta.emotion?.crisisHead;
   if (want === undefined) return false;
   if (want !== true || meta.emotion.type !== 'tfidf_encoder') throw new Error('bad meta.emotion.crisisHead');
   const p = encoderCrisis(encBytes);
   if (!p || !enc.outputNames.includes('crisis') || p.threshold !== meta.crisisThreshold
-    || p.crisisOnnxSha256 !== hex(await crypto.subtle.digest('SHA-256', cb))) throw new Error('encoder crisis head does not pair with crisis.onnx');
+    || p.crisisOnnxSha256 !== await cbSha()) throw new Error('encoder crisis head does not pair with crisis.onnx');
   return true;
 }
 
 // Builds emotionScores(text, ids) -> { e: 7 probabilities, h: the paired crisis head's output or null }, or throws. Only
 // ever called in the background. A head that does not pair calls headOff once and leaves emotion on.
-async function loadEmotion(meta, { loadBytes, loadJson }, run, cb, headOff) {
+async function loadEmotion(meta, { loadBytes, loadJson }, run, cbSha, headOff) {
   const engine = meta.emotion?.type ?? 'cnn';
   if (!ENGINES.includes(engine)) throw new Error(`unknown emotion type ${engine}`);
   const em = meta.emotion;
@@ -56,7 +59,7 @@ async function loadEmotion(meta, { loadBytes, loadJson }, run, cb, headOff) {
   if (!mix) return async (text) => ({ e: model.predict(text), h: null });
   const wp = createWordPiece(encVocab, em.maxTokens);
   const enc = await ort.InferenceSession.create(encBytes);
-  const head = await headPairs(meta, encBytes, enc, cb).catch((e) => headOff(e));
+  const head = await headPairs(meta, encBytes, enc, cbSha).catch((e) => headOff(e));
   const [w0, w1] = em.weights;
   return async (text) => {
     const a = model.predict(text);
@@ -92,7 +95,9 @@ export async function createClassifier(loaders = defaults) {
     };
     // a head that does not pair (e.g. a cached older encoder) leaves crisis on the shipped CNN alone, with one warning
     const headOff = (e) => { console.warn('crisis head unavailable; crisis model runs alone:', e?.message); return false; }; // never the text
-    loadEmotion(meta, loaders, run, cb, headOff).then((f) => { emotionScores = f; }, off);
+    let cbHash = null;
+    const cbSha = () => (cbHash ??= digest(cb)); // crisis.onnx is hashed at most once per classifier
+    loadEmotion(meta, loaders, run, cbSha, headOff).then((f) => { emotionScores = f; }, off);
 
     const classify = async (text) => {
       const s = typeof text === 'string' ? text : '';
