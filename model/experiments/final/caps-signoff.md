@@ -21,3 +21,6 @@ signoff: crisis-model d191f1bab4059eaf547c9fcc4da836329ae8669e763eb4a001676a0b35
 # real-student holdout. The emotion checks and the ranking check have no student evidence until after release, so CAPS
 # waives them; a failing check is never waived, and crisis checks are not covered. Emotion is a tie-break only (route.js R14).
 waive: emotion-holdout
+
+# CAPS decision, 2026-12-24, relayed by the project owner: CAPS agrees to a third use of the held-out Reddit C-SSRS
+# users, for the tf-idf crisis fallback, scored once under the pre-registered rule (fallback lower bound >= 0.80 in all 4 runs).

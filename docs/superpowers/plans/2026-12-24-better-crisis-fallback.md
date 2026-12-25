@@ -19,10 +19,10 @@
 
 ## Acceptance criteria
 
-- [ ] `web/src/sha256.js` returns the same hex as `node:crypto` for the test vectors and for the fixture `crisis.onnx`. With `crypto.subtle` removed, a head bundle still pairs the MiniLM head (Task 1 check).
-- [ ] `createTfidf(doc, 1)` scores a one-label doc exactly like `qexp.browser.score_exported`, and `createTfidf(doc)` still rejects anything but 7 labels (Task 2 check).
-- [ ] `load_union` refuses (raises before scoring or writing) every malformed or mismatched `crisis-union.json`. `report()` on a union scores exactly `max(CNN, tfidf′, MiniLM′)`, with 0 for no-token text (Task 3 check).
-- [ ] `scripts/crisis_tfidf_head.py` fits the vocabulary on non-Reddit text only. It writes numbers and hashes only, never writes the held-out file, and refuses an `--out` that holds the promoted checkpoint or a file the checkpoint pins. `crisis_head.py` refuses an `--out` holding a file the union pins (Task 4 check).
+- [x] `web/src/sha256.js` returns the same hex as `node:crypto` for the test vectors and for the fixture `crisis.onnx`. With `crypto.subtle` removed, a head bundle still pairs the MiniLM head (Task 1 check).
+- [x] `createTfidf(doc, 1)` scores a one-label doc exactly like `qexp.browser.score_exported`, and `createTfidf(doc)` still rejects anything but 7 labels (Task 2 check).
+- [x] `load_union` refuses (raises before scoring or writing) every malformed or mismatched `crisis-union.json`. `report()` on a union scores exactly `max(CNN, tfidf′, MiniLM′)`, with 0 for no-token text (Task 3 check).
+- [x] `scripts/crisis_tfidf_head.py` fits the vocabulary on non-Reddit text only. It writes numbers and hashes only, never writes the held-out file, and refuses an `--out` that holds the promoted checkpoint or a file the checkpoint pins. `crisis_head.py` refuses an `--out` holding a file the union pins (Task 4 check).
 - [ ] One held-out run (3 seeds + 1 shuffled) is recorded in `checkpoints/crisis_tfidf/summary.json` and in a new `CRISIS_DATA_PROTOCOL.md` section with the held-out-use count. `no_regression` is true in all 4 runs and the pre-registered verdict is stated (Task 5 check).
 - [ ] `write_bundle` writes `crisis-tfidf.json` and sets `meta.crisisTfidf: true`. `parity.json` carries `crisisEarly`. Export refuses a bias-only score at or above the threshold, and a head that does not pair. The served-file scan covers `crisis-tfidf.json` and proves that its vocabulary contains no Reddit-only term (Task 6 check).
 - [ ] `classify()`:
@@ -238,21 +238,21 @@ Probes are in `/private/tmp/claude-501/s/082386693297/scratchpad/better-crisis-f
 
 **Files:** `model/web/src/sha256.js` (new; the prototype is `js/sha256.mjs`), `model/web/src/classify.js` (a `digest(bytes)` helper: `crypto.subtle` when present, else `sha256hex`; memoized per classifier and used by `headPairs`), tests `model/web/test/sha256.test.js` (new) and `model/web/test/classify.test.js`.
 
-- [ ] **Step 1: failing tests.**
+- [x] **Step 1: failing tests.**
   - `sha256.test.js`: equals `createHash('sha256')` for `''`, `'abc'`, lengths 55, 56, 64 and 1000, and the fixture `crisis.onnx` bytes.
   - `classify.test.js` `it.runIf(head)('pairs the encoder head without crypto.subtle')`: `vi.stubGlobal('crypto', { getRandomValues: crypto.getRandomValues.bind(crypto) })`, then `ready(c)`, then `wins[0]` scores `e.crisis` within `tol`, with 0 warnings.
-- [ ] **Step 2: run** `cd /Users/larrywang/umich-wellness-mproduct/model/web && npx vitest run test/sha256.test.js test/classify.test.js`. Expected (**predicted**): `sha256.test.js` fails to import, and the new classify test fails because `headPairs` throws (`classify.js:30`).
-- [ ] **Step 3: implement. Step 4: re-run.** Expected (**predicted**): all pass.
-- [ ] **Step 5: commit** `feat(web): pair the crisis head without crypto.subtle (pure-JS SHA-256 fallback)`.
+- [x] **Step 2: run** `cd /Users/larrywang/umich-wellness-mproduct/model/web && npx vitest run test/sha256.test.js test/classify.test.js`. Expected (**predicted**): `sha256.test.js` fails to import, and the new classify test fails because `headPairs` throws (`classify.js:30`).
+- [x] **Step 3: implement. Step 4: re-run.** Expected (**predicted**): all pass.
+- [x] **Step 5: commit** `feat(web): pair the crisis head without crypto.subtle (pure-JS SHA-256 fallback)`.
 
 ### Task 2: `createTfidf` accepts a one-label doc
 
 **Files:** `model/web/src/tfidf.js` (`createTfidf(doc, n = 7)`: label, intercept and coef counts must equal `n`), test `model/web/test/tfidf.test.js`.
 
-- [ ] **Step 1: failing tests.** A crafted 1-label doc (two blocks, three terms each, known idf, coef and intercept): `createTfidf(doc, 1).predict(t)` equals the hand-computed sigmoid within 1e-12 for 3 texts, including one with no known n-gram (expected `sigmoid(intercept)`). `createTfidf(doc)` throws `need 7 labels`.
-- [ ] **Step 2: run** `cd /Users/larrywang/umich-wellness-mproduct/model/web && npx vitest run test/tfidf.test.js`. Expected (**predicted**): the 1-label test fails at `tfidf.js:42`.
-- [ ] **Step 3–4: implement; re-run.** Expected (**predicted**): all pass.
-- [ ] **Step 5: commit** `feat(web): createTfidf scores docs with any declared label count`.
+- [x] **Step 1: failing tests.** A crafted 1-label doc (two blocks, three terms each, known idf, coef and intercept): `createTfidf(doc, 1).predict(t)` equals the hand-computed sigmoid within 1e-12 for 3 texts, including one with no known n-gram (expected `sigmoid(intercept)`). `createTfidf(doc)` throws `need 7 labels`.
+- [x] **Step 2: run** `cd /Users/larrywang/umich-wellness-mproduct/model/web && npx vitest run test/tfidf.test.js`. Expected (**predicted**): the 1-label test fails at `tfidf.js:42`.
+- [x] **Step 3–4: implement; re-run.** Expected (**predicted**): all pass.
+- [x] **Step 5: commit** `feat(web): createTfidf scores docs with any declared label count`.
 
 ### Task 3: Union checkpoint format and three-way scoring
 
@@ -270,14 +270,14 @@ Probes are in `/private/tmp/claude-501/s/082386693297/scratchpad/better-crisis-f
   - `sigmoid(b′) >= threshold`.
 - `report()` dispatches on `format` (head → as today; union → `load_union`). It scores `max(cnn, sigmoid(minilm z), score_exported(tfidf))`, with 0 for no-token text. It adds `members.tfidf = {cutoff, min_dev_positive}` on the head's own scale.
 
-- [ ] **Step 1: failing tests** (reuse the fixture CNN and the existing head fixtures in `test_qexp_crisis.py`, and a 2-block tiny tf-idf doc):
+- [x] **Step 1: failing tests** (reuse the fixture CNN and the existing head fixtures in `test_qexp_crisis.py`, and a 2-block tiny tf-idf doc):
   - `test_union_refuses` parametrized over each refusal above: raises `ValueError`, and `final_dir` holds no `crisis-report.json`;
   - `test_union_scores_max_of_three`: on 6 texts, the report's dev scores equal `max` of the three hand-computed members;
   - `test_union_no_token_text_scores_zero`;
   - `test_head_reports_unchanged`: an existing `crisis-head.json` gives a byte-identical report.
-- [ ] **Step 2: run** `cd /Users/larrywang/umich-wellness-mproduct/model && .venv/bin/python -m pytest -q tests/test_qexp_crisis.py`. Expected (**predicted**): the new tests fail (no `load_union`), and existing tests pass.
-- [ ] **Step 3–4: implement; re-run.** Expected (**predicted**): all pass.
-- [ ] **Step 5: commit** `feat(crisis): crisis_union/1 checkpoint: CNN or MiniLM head or tf-idf head, members pinned by sha`.
+- [x] **Step 2: run** `cd /Users/larrywang/umich-wellness-mproduct/model && .venv/bin/python -m pytest -q tests/test_qexp_crisis.py`. Expected (**predicted**): the new tests fail (no `load_union`), and existing tests pass.
+- [x] **Step 3–4: implement; re-run.** Expected (**predicted**): all pass.
+- [x] **Step 5: commit** `feat(crisis): crisis_union/1 checkpoint: CNN or MiniLM head or tf-idf head, members pinned by sha`.
 
 ### Task 4: `scripts/crisis_tfidf_head.py` (pre-registered recipe)
 
@@ -302,16 +302,16 @@ Probes are in `/private/tmp/claude-501/s/082386693297/scratchpad/better-crisis-f
 - **`--out` guard:** `--out` defaults to `checkpoints/crisis_tfidf`. The script refuses an `--out` that is, or contains, the `[crisis] checkpoint` or any file it pins.
 - **`crisis_head.py` guard:** extend the guard at `crisis_head.py:186-188`. When `[crisis] checkpoint` is a union, also refuse an `--out` that contains its `minilm` path.
 
-- [ ] **Step 1: failing tests** (mirror `tests/test_crisis_head.py`; synthetic converted and held-out files in `tmp_path`, `_embed` stubbed):
+- [x] **Step 1: failing tests** (mirror `tests/test_crisis_head.py`; synthetic converted and held-out files in `tmp_path`, `_embed` stubbed):
   - `test_refuses_dirs_inside_the_repo`, `test_refuses_changed_converted_or_heldout_file`, `test_refuses_out_holding_a_pinned_file`;
   - `test_vocab_fit_on_non_reddit_text_only`: a token present only in synthetic Reddit posts is absent from the union's `tfidf.blocks` terms;
   - `test_union_never_loses_a_cnn_or_signed_union_catch`;
   - `test_bias_only_at_or_above_threshold_fails_the_run`;
   - `test_end_to_end_numbers_only_and_never_writes_heldout`: no row text, group id or data path in any written file; held-out mtime and sha unchanged.
   - In `test_crisis_head.py`: `test_refuses_out_holding_the_union_minilm_member`.
-- [ ] **Step 2: run** `cd /Users/larrywang/umich-wellness-mproduct/model && .venv/bin/python -m pytest -q tests/test_crisis_tfidf_head.py tests/test_crisis_head.py`. Expected (**predicted**): the new tests fail (no script; the guard only checks `[crisis] checkpoint`), and the existing ones pass.
-- [ ] **Step 3–4: implement; re-run.** Expected (**predicted**): all pass.
-- [ ] **Step 5: commit** `feat(crisis): tf-idf crisis head candidate (non-Reddit vocabulary, MIL), OR-ed with the CNN and the signed MiniLM head`.
+- [x] **Step 2: run** `cd /Users/larrywang/umich-wellness-mproduct/model && .venv/bin/python -m pytest -q tests/test_crisis_tfidf_head.py tests/test_crisis_head.py`. Expected (**predicted**): the new tests fail (no script; the guard only checks `[crisis] checkpoint`), and the existing ones pass.
+- [x] **Step 3–4: implement; re-run.** Expected (**predicted**): all pass.
+- [x] **Step 5: commit** `feat(crisis): tf-idf crisis head candidate (non-Reddit vocabulary, MIL), OR-ed with the CNN and the signed MiniLM head`.
 
 ### Task 5: The one held-out run, recorded
 
