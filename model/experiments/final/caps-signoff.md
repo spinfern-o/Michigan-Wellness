@@ -24,3 +24,7 @@ waive: emotion-holdout
 
 # CAPS decision, 2026-12-24, relayed by the project owner: CAPS agrees to a third use of the held-out Reddit C-SSRS
 # users, for the tf-idf crisis fallback, scored once under the pre-registered rule (fallback lower bound >= 0.80 in all 4 runs).
+
+# CAPS model sign-off, 2026-12-24, relayed by the project owner: the crisis union checkpoints/crisis_tfidf/s13/crisis-union.json
+# (shipped CNN OR tf-idf crisis head OR the signed MiniLM head, cutoff 0.44).
+signoff: crisis-model 5fe5de603dce9652b3454eefbdd391294e0e971000f454723b9567b254e38cb2
