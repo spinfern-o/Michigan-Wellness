@@ -37,9 +37,10 @@ export function charWbNgrams(text, [lo, hi], space) {
   return out;
 }
 
-export function createTfidf(doc) {
-  if (doc?.format !== FORMAT) throw new Error(`emotion model format ${doc?.format} is not ${FORMAT}`);
-  if (doc.labels?.length !== 7 || doc.intercept?.length !== 7 || doc.coef?.length !== 7) throw new Error('need 7 labels, intercepts and coef rows');
+// n: the label count the caller expects (7 emotions; 1 for the crisis head)
+export function createTfidf(doc, n = 7) {
+  if (doc?.format !== FORMAT) throw new Error(`tfidf model format ${doc?.format} is not ${FORMAT}`);
+  if (doc.labels?.length !== n || doc.intercept?.length !== n || doc.coef?.length !== n) throw new Error(`need ${n} labels, intercepts and coef rows`);
   const blocks = doc.blocks.map((b) => {
     if (b.terms.length !== b.idf.length) throw new Error(`block ${b.name}: ${b.terms.length} terms but ${b.idf.length} idf values`);
     return { ...b, index: new Map(b.terms.map((t, i) => [t, i])) };
