@@ -23,16 +23,16 @@
 - [x] `createTfidf(doc, 1)` scores a one-label doc exactly like `qexp.browser.score_exported`, and `createTfidf(doc)` still rejects anything but 7 labels (Task 2 check).
 - [x] `load_union` refuses (raises before scoring or writing) every malformed or mismatched `crisis-union.json`. `report()` on a union scores exactly `max(CNN, tfidf′, MiniLM′)`, with 0 for no-token text (Task 3 check).
 - [x] `scripts/crisis_tfidf_head.py` fits the vocabulary on non-Reddit text only. It writes numbers and hashes only, never writes the held-out file, and refuses an `--out` that holds the promoted checkpoint or a file the checkpoint pins. `crisis_head.py` refuses an `--out` holding a file the union pins (Task 4 check).
-- [ ] One held-out run (3 seeds + 1 shuffled) is recorded in `checkpoints/crisis_tfidf/summary.json` and in a new `CRISIS_DATA_PROTOCOL.md` section with the held-out-use count. `no_regression` is true in all 4 runs and the pre-registered verdict is stated (Task 5 check).
-- [ ] `write_bundle` writes `crisis-tfidf.json` and sets `meta.crisisTfidf: true`. `parity.json` carries `crisisEarly`. Export refuses a bias-only score at or above the threshold, and a head that does not pair. The served-file scan covers `crisis-tfidf.json` and proves that its vocabulary contains no Reddit-only term (Task 6 check).
-- [ ] `classify()`:
+- [x] One held-out run (3 seeds + 1 shuffled) is recorded in `checkpoints/crisis_tfidf/summary.json` and in a new `CRISIS_DATA_PROTOCOL.md` section with the held-out-use count. `no_regression` is true in all 4 runs and the pre-registered verdict is stated (Task 5 check).
+- [x] `write_bundle` writes `crisis-tfidf.json` and sets `meta.crisisTfidf: true`. `parity.json` carries `crisisEarly`. Export refuses a bias-only score at or above the threshold, and a head that does not pair. The served-file scan covers `crisis-tfidf.json` and proves that its vocabulary contains no Reddit-only term (Task 6 check).
+- [x] `classify()`:
   - returns `max(CNN, tfidf′)` while the encoder hangs, and `max(CNN, tfidf′, MiniLM′)` once it is ready;
   - is never below the CNN;
   - falls back to the CNN alone, with one textless warning, on every malformed or unpaired `crisis-tfidf.json`;
   - still returns `null` on any crisis-side failure.
 
   Fixture and candidate-bundle vitest pass (Task 7 check, Task 8 step 3).
-- [ ] The candidate bundle's size, load time and reached parity are measured. `web/public/` is byte-identical to before Task 8 (Task 8 check).
+- [x] The candidate bundle's size, load time and reached parity are measured. `web/public/` is byte-identical to before Task 8 (Task 8 check).
 - [ ] After the CAPS line `signoff: crisis-model <sha256 of crisis-union.json>` exists:
   - `[crisis] checkpoint` names `crisis-union.json`;
   - the regenerated `crisis-report.json` equals the run's report;
@@ -315,8 +315,8 @@ Probes are in `/private/tmp/claude-501/s/082386693297/scratchpad/better-crisis-f
 
 ### Task 5: The one held-out run, recorded
 
-- [ ] **Step 1: verify inputs.** `shasum -a 256 "$HOME/data/reddit-cssrs/converted/crisis.csv" "$HOME/data/reddit-cssrs/heldout/crisis.csv" /Users/larrywang/umich-wellness-mproduct/model/checkpoints/crisis_minilm/s13/crisis-head.json`. Expected (**measured** today): `7593f71c…2606`, `57809eeb…f2f9`, `d191f1ba…dc39`. Stop on any difference.
-- [ ] **Step 2: run once.** `cd /Users/larrywang/umich-wellness-mproduct/model && HF_HUB_OFFLINE=1 PYTHONPATH=. .venv/bin/python scripts/crisis_tfidf_head.py "$HOME/data/reddit-cssrs/converted" "$HOME/data/reddit-cssrs/heldout"; echo "exit $?"`
+- [x] **Step 1: verify inputs.** `shasum -a 256 "$HOME/data/reddit-cssrs/converted/crisis.csv" "$HOME/data/reddit-cssrs/heldout/crisis.csv" /Users/larrywang/umich-wellness-mproduct/model/checkpoints/crisis_minilm/s13/crisis-head.json`. Expected (**measured** today): `7593f71c…2606`, `57809eeb…f2f9`, `d191f1ba…dc39`. Stop on any difference.
+- [x] **Step 2: run once.** `cd /Users/larrywang/umich-wellness-mproduct/model && HF_HUB_OFFLINE=1 PYTHONPATH=. .venv/bin/python scripts/crisis_tfidf_head.py "$HOME/data/reddit-cssrs/converted" "$HOME/data/reddit-cssrs/heldout"; echo "exit $?"`
   - Expected runtime (**predicted**): under 15 minutes. The CV and full fits for all 4 runs, including MiniLM embeddings, took 168 s in `cv_probe3.py`; scoring the held-out users adds about one MiniLM pass per run (2026-12-23 plan F3: about 15 s per 5,400 texts) plus the near-duplicate pass.
   - Expected values (**predicted**):
     - full-union held-out recall ≥ 0.982 and LB ≥ 0.937 in every run (superset of the signed union);
@@ -324,18 +324,18 @@ Probes are in `/private/tmp/claude-501/s/082386693297/scratchpad/better-crisis-f
     - `no_regression` true;
     - fallback held-out recall clearly above the CNN's 0.518. Its LB is uncertain: MiniLM's CV LB under-predicted its held-out LB, and 112 held-out positives give a wider interval than 168, so it is predicted only to lie above 0.608, the shipped CNN's upper CI.
   - Exit code: predicted 0.
-- [ ] **Step 3: pre-registered verdict** (written before Step 2 runs, in the commit message of Task 4):
+- [x] **Step 3: pre-registered verdict** (written before Step 2 runs, in the commit message of Task 4):
   - **ship-eligible (owner, 2026-12-24: CAPS's bar):** exit 0, and the fallback's own held-out Wilson LB ≥ 0.80 in all 4 runs, with the full union passing the gate and `no_regression` true;
   - **otherwise:** recorded as failed, not re-tuned (Q3), and nothing is promoted.
-- [ ] **Step 4: record.** Append a section to `model/experiments/CRISIS_DATA_PROTOCOL.md`: "tf-idf crisis head, 2026-12-2x (candidate, not promoted)". It contains:
+- [x] **Step 4: record.** Append a section to `model/experiments/CRISIS_DATA_PROTOCOL.md`: "tf-idf crisis head, 2026-12-2x (candidate, not promoted)". It contains:
   - the recipe and the selection disclosure (F4);
   - the CV table (F1);
   - the held-out table: shipped CNN, signed union, fallback and full union, min–max over 4 runs;
   - the line "held-out uses: 1 CNN retrain (2026-12-23), 2 MiniLM head (2026-12-23), 3 tf-idf head (this run); a fourth needs new held-out data or explicit CAPS acceptance";
   - the `lmao` flag (F7).
-- [ ] **Step 5: CAPS packet.** In the commit message, list for the owner to relay: the s13 `crisis-union.json` sha, the side-by-side table, the false-alarm deltas (probe, sad, masked, supportive), the third held-out use, the probe exposure, `lmao`, and the line CAPS would add.
-- [ ] **Step 6: check.** `cd /Users/larrywang/umich-wellness-mproduct/model && .venv/bin/python -c "import json;s=json.load(open('checkpoints/crisis_tfidf/summary.json'));print(s['exit_code'],s['runs'],s['min_max']['fallback_recall_lower_bound'],s['min_max']['probe'])" && git diff --stat -- web/public experiments/final`. Expected: the numbers above; no diff under `experiments/final`; `web/public` is gitignored and unchanged.
-- [ ] **Step 7: commit** `exp(crisis): tf-idf crisis head scored once on held-out users (third use, recorded)`.
+- [x] **Step 5: CAPS packet.** In the commit message, list for the owner to relay: the s13 `crisis-union.json` sha, the side-by-side table, the false-alarm deltas (probe, sad, masked, supportive), the third held-out use, the probe exposure, `lmao`, and the line CAPS would add.
+- [x] **Step 6: check.** `cd /Users/larrywang/umich-wellness-mproduct/model && .venv/bin/python -c "import json;s=json.load(open('checkpoints/crisis_tfidf/summary.json'));print(s['exit_code'],s['runs'],s['min_max']['fallback_recall_lower_bound'],s['min_max']['probe'])" && git diff --stat -- web/public experiments/final`. Expected: the numbers above; no diff under `experiments/final`; `web/public` is gitignored and unchanged.
+- [x] **Step 7: commit** `exp(crisis): tf-idf crisis head scored once on held-out users (third use, recorded)`.
 
 ### Task 6: Export `crisis-tfidf.json`; fixtures; served-file checks
 
@@ -351,16 +351,16 @@ Probes are in `/private/tmp/claude-501/s/082386693297/scratchpad/better-crisis-f
   - the exported tf-idf′ drifts from `score_exported` by more than `parity_tolerance/10`.
 - `crisis-tfidf.json` is in `written`, and the stale loop removes it from a bundle without a union.
 
-- [ ] **Step 1: failing tests:**
+- [x] **Step 1: failing tests:**
   - `test_tfidf_crisis_bundle_files_and_meta`;
   - `test_tfidf_crisis_refuses_threshold_mismatch_and_bias_only_flag`;
   - `test_bundle_without_union_removes_stale_crisis_tfidf`;
   - `test_served_bundle_has_no_paths_users_or_text`, now also covering `crisis-tfidf.json`;
   - `test_crisis_tfidf_vocab_has_no_reddit_only_terms`: skipped when `web/public/crisis-tfidf.json` or `.cache/train.tsv` is missing. Otherwise every served term must occur among the matching analyzer's n-grams of `data/crisis_seed.csv` train, `data/augment/crisis_*.csv` and GoEmotions `train.tsv`. `crisis_head.training_singles` samples its negatives from that file, so the set is a superset of the fit text.
-- [ ] **Step 2: run** `cd /Users/larrywang/umich-wellness-mproduct/model && .venv/bin/python -m pytest -q tests/test_qexp_browser.py`. Expected (**predicted**): the 3 new export tests fail; the scan tests pass or skip (the file does not exist yet).
-- [ ] **Step 3: implement**, then regenerate the fixtures: `HF_HUB_OFFLINE=1 .venv/bin/python -m qexp.browser fixture`.
-- [ ] **Step 4: run** `.venv/bin/python -m pytest -q && git status --porcelain web/test`. Expected (**predicted**): all pass. Only `web/test/fixtures-encoder-head/{meta.json,parity.json,crisis-tfidf.json}` change; the fixed-name encoder and the other fixture dirs are byte-identical (deterministic export).
-- [ ] **Step 5: commit** `feat(browser): export the tf-idf crisis head as crisis-tfidf.json, paired to crisis.onnx`.
+- [x] **Step 2: run** `cd /Users/larrywang/umich-wellness-mproduct/model && .venv/bin/python -m pytest -q tests/test_qexp_browser.py`. Expected (**predicted**): the 3 new export tests fail; the scan tests pass or skip (the file does not exist yet).
+- [x] **Step 3: implement**, then regenerate the fixtures: `HF_HUB_OFFLINE=1 .venv/bin/python -m qexp.browser fixture`.
+- [x] **Step 4: run** `.venv/bin/python -m pytest -q && git status --porcelain web/test`. Expected (**predicted**): all pass. Only `web/test/fixtures-encoder-head/{meta.json,parity.json,crisis-tfidf.json}` change; the fixed-name encoder and the other fixture dirs are byte-identical (deterministic export).
+- [x] **Step 5: commit** `feat(browser): export the tf-idf crisis head as crisis-tfidf.json, paired to crisis.onnx`.
 
 ### Task 7: `classify.js` loads and scores the tf-idf crisis head
 
@@ -374,7 +374,7 @@ Probes are in `/private/tmp/claude-501/s/082386693297/scratchpad/better-crisis-f
 - In `classify`, after the CNN check at `:107`: `t = tfc && tokenize(s).length ? tfc(s) : null`. A throw, or a value outside [0, 1] or non-finite, warns once, sets `tfc = null`, and `t = null`.
 - `crisisScore = Math.max(c[0], t ?? 0, h === null ? 0 : h[0])`.
 
-- [ ] **Step 1: failing tests** (run on every bundle with `meta.crisisTfidf`; `early = (e) => e.crisisEarly ?? cnn(e)`):
+- [x] **Step 1: failing tests** (run on every bundle with `meta.crisisTfidf`; `early = (e) => e.crisisEarly ?? cnn(e)`):
   - `'scores max(CNN, tf-idf head) while the encoder is not ready'`: the encoder load hangs; every parity text's `crisisScore` is within `tol` of `early(e)`; 0 warnings.
   - `'never scores below the CNN'`: after `ready`, every parity text has `crisisScore >= e.crisisCnn - tol`.
   - `'falls back to the CNN alone when crisis-tfidf.json does not pair or is malformed'`. Cases:
@@ -392,19 +392,19 @@ Probes are in `/private/tmp/claude-501/s/082386693297/scratchpad/better-crisis-f
     With the encoder hanging, the text where tf-idf decides scores `cnn(e)`, with one warning, and the warning text does not contain the answer.
   - `'treats a bad tf-idf value as a tf-idf failure'`: `predict` is stubbed to return `[NaN]`, `[1.5]` or `[]`, and the score is `cnn(e)` or the CNN plus MiniLM.
   - Existing tests where the encoder fails or hangs but the tf-idf file loads now expect `early(e)`. Those where `crisis-tfidf.json` itself fails expect `cnn(e)`.
-- [ ] **Step 2: run** `cd /Users/larrywang/umich-wellness-mproduct/model/web && npx vitest run`. Expected (**predicted**): the new tests fail on `fixtures-encoder-head`; the other fixture dirs pass.
-- [ ] **Step 3–4: implement; re-run.** Expected (**predicted**): all pass.
-- [ ] **Step 5: commit** `feat(web): crisis = max(CNN, tf-idf head, MiniLM head when ready); tf-idf loads right after crisis.onnx`.
+- [x] **Step 2: run** `cd /Users/larrywang/umich-wellness-mproduct/model/web && npx vitest run`. Expected (**predicted**): the new tests fail on `fixtures-encoder-head`; the other fixture dirs pass.
+- [x] **Step 3–4: implement; re-run.** Expected (**predicted**): all pass.
+- [x] **Step 5: commit** `feat(web): crisis = max(CNN, tf-idf head, MiniLM head when ready); tf-idf loads right after crisis.onnx`.
 
 ### Task 8: Candidate bundle in the scratchpad; parity and cost
 
-- [ ] **Step 1: record.** `cd /Users/larrywang/umich-wellness-mproduct/model && shasum -a 256 web/public/* > /private/tmp/claude-501/s/082386693297/scratchpad/better-crisis-fallback/public-pre.sha`
-- [ ] **Step 2: build into the scratchpad** (protocol dict override; `resolve()` keeps absolute paths, `qexp/protocol.py:27-28`):
+- [x] **Step 1: record.** `cd /Users/larrywang/umich-wellness-mproduct/model && shasum -a 256 web/public/* > /private/tmp/claude-501/s/082386693297/scratchpad/better-crisis-fallback/public-pre.sha`
+- [x] **Step 2: build into the scratchpad** (protocol dict override; `resolve()` keeps absolute paths, `qexp/protocol.py:27-28`):
   `HF_HUB_OFFLINE=1 .venv/bin/python -c "from qexp.protocol import load_protocol; from qexp.browser import bundle; p=load_protocol(); q={**p,'crisis':{**p['crisis'],'checkpoint':'checkpoints/crisis_tfidf/s13/crisis-union.json'},'final_dir':'checkpoints/crisis_tfidf/s13','browser':{**p['browser'],'bundle_dir':'/private/tmp/claude-501/s/082386693297/scratchpad/better-crisis-fallback/cand-bundle'}}; print(sorted(bundle('cand-t75', q)))"`
   Expected (**predicted**): the same file list as today, plus `crisis-tfidf.json`.
-- [ ] **Step 3: parity.** `cd web && QCNN_BUNDLE_DIR=/private/tmp/claude-501/s/082386693297/scratchpad/better-crisis-fallback/cand-bundle npx vitest run 2>&1 | grep -E "Tests |Test Files"`. Expected (**predicted**): all pass.
-- [ ] **Step 4: cost.** Use `reach.mjs` from the 2026-12-24 plan's scratchpad, extended to print the time to tf-idf pairing and max |Δ crisisEarly|. Expected (**predicted**): `crisis-tfidf.json` ≈ 0.82 MB raw / 0.23 MB gzip; tf-idf paired within about 50 ms of crisis ready on this Mac; max |Δ| ≤ 1e-5.
-- [ ] **Step 5: served bundle untouched.** `shasum -a 256 -c /private/tmp/claude-501/s/082386693297/scratchpad/better-crisis-fallback/public-pre.sha`. Expected: every line `OK`.
+- [x] **Step 3: parity.** `cd web && QCNN_BUNDLE_DIR=/private/tmp/claude-501/s/082386693297/scratchpad/better-crisis-fallback/cand-bundle npx vitest run 2>&1 | grep -E "Tests |Test Files"`. Expected (**predicted**): all pass.
+- [x] **Step 4: cost.** Use `reach.mjs` from the 2026-12-24 plan's scratchpad, extended to print the time to tf-idf pairing and max |Δ crisisEarly|. Expected (**predicted**): `crisis-tfidf.json` ≈ 0.82 MB raw / 0.23 MB gzip; tf-idf paired within about 50 ms of crisis ready on this Mac; max |Δ| ≤ 1e-5.
+- [x] **Step 5: served bundle untouched.** `shasum -a 256 -c /private/tmp/claude-501/s/082386693297/scratchpad/better-crisis-fallback/public-pre.sha`. Expected: every line `OK`.
 
 ## Phase B: promotion (only after CAPS signs)
 
